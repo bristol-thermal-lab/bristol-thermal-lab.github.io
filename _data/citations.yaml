@@ -1,1 +1,937 @@
-[]
+# DO NOT EDIT, GENERATED AUTOMATICALLY
+
+- id: doi:10.1016/j.egyai.2026.100735
+  title: Residual-based physics-informed neural network modelling for coupled transport
+    phenomena in porous gas diffusion layers
+  authors:
+  - Hui Zhang
+  - Hongnan Zhang
+  - Man Yuan
+  - Xianguo Li
+  - Bo Li
+  publisher: Energy and AI
+  date: '2026-05-01'
+  link: https://doi.org/hct6ch
+  orcid: 0000-0002-1973-1570
+  plugin: orcid.py
+  file: orcid.yaml
+- id: doi:10.1016/j.colsurfa.2025.138577
+  title: Field polarity effects on single and dual-droplet transport and evaporation
+    in electric fields
+  authors:
+  - Davoud Abdi Lanbaran
+  - Pouria Farokhi Kojour
+  - Chao Wang
+  - Chuang Wen
+  - Zhen Wu
+  - Bo Li
+  publisher: 'Colloids and Surfaces A: Physicochemical and Engineering Aspects'
+  date: '2026-01-01'
+  link: https://doi.org/hct6cj
+  orcid: 0000-0002-1973-1570
+  plugin: orcid.py
+  file: orcid.yaml
+- id: doi:10.1016/j.apenergy.2025.126690
+  title: Numerical investigation of pulsed heating effects on MgH2 desorption kinetics
+    and thermal efficiency in solid-state hydrogen storage
+  authors:
+  - Davoud Abdi Lanbaran
+  - Pouria Farokhi Kojour
+  - Chao Wang
+  - Chuang Wen
+  - Zhen Wu
+  - Mi Tian
+  - Bo Li
+  publisher: Applied Energy
+  date: '2025-12-01'
+  link: https://doi.org/hbg2sv
+  orcid: 0000-0002-1973-1570
+  plugin: orcid.py
+  file: orcid.yaml
+- id: doi:10.1016/j.ijthermalsci.2025.109864
+  title: Comparative analysis of heat transfer enhancement using direct current and
+    alternating current corona discharge in pin fin arrays
+  authors:
+  - Davoud Abdi Lanbaran
+  - Pouria Farokhi Kojour
+  - Chao Wang
+  - Chuang Wen
+  - Zhen Wu
+  - Bo Li
+  publisher: International Journal of Thermal Sciences
+  date: '2025-08-01'
+  link: https://doi.org/hct6ck
+  orcid: 0000-0002-1973-1570
+  plugin: orcid.py
+  file: orcid.yaml
+- id: doi:10.1016/j.jma.2025.03.002
+  title: "Low-energy and accelerated hydrogen release from MgH2\u20135 wt% NaTiO H\
+    \ catalyzed hydrogen storage reactor by graphite responsive microwave"
+  authors:
+  - Bofei Wang
+  - Zhen Wu
+  - Honghao Liu
+  - Fusheng Yang
+  - Zaoxiao Zhang
+  - Jing Yao
+  - Qian Li
+  - Hujun Cao
+  - Bo Li
+  publisher: Journal of Magnesium and Alloys
+  date: '2025-08-01'
+  link: https://doi.org/hct6cm
+  orcid: 0000-0002-1973-1570
+  plugin: orcid.py
+  file: orcid.yaml
+- id: doi:10.1145/3761668.3761669
+  title: Trans-scale Computational Study on Heat Transfer and Fluid Flow in Gyroid
+    Lattice Structure (GLS)-Based Composite Thermal Function Materials
+  authors:
+  - Yuanpeng Yao
+  - Jie Li
+  - Bo Li
+  publisher: Proceedings of the 2025 17th International Conference on Computer Modeling
+    and Simulation
+  date: '2025-06-13'
+  link: https://doi.org/hct6cn
+  orcid: 0000-0002-1973-1570
+  plugin: orcid.py
+  file: orcid.yaml
+- id: doi:10.1016/j.ijhydene.2025.05.128
+  title: Modeling the impact of temperature-dependent thermal conductivity on hydrogen
+    desorption from magnesium hydride
+  authors:
+  - Davoud Abdi Lanbaran
+  - Chao Wang
+  - Chuang Wen
+  - Zhen Wu
+  - Bo Li
+  publisher: International Journal of Hydrogen Energy
+  date: '2025-06-01'
+  link: https://doi.org/hct6cp
+  orcid: 0000-0002-1973-1570
+  plugin: orcid.py
+  file: orcid.yaml
+- id: doi:10.2139/ssrn.5389174
+  title: Field Polarity Effects on Single and Dual-Droplet Transport and Evaporation
+    in Electric Fields
+  authors:
+  - Davoud  Abdi Lanbaran
+  - Davoud Abdi Lanbaran
+  - Pouria  Farokhi Kojour
+  - Chao Wang
+  - Chuang Wen
+  - Zhen Wu
+  - Bo Li
+  publisher: Elsevier BV
+  date: '2025-01-01'
+  link: https://doi.org/hct6cq
+  orcid: 0000-0002-1973-1570
+  plugin: orcid.py
+  file: orcid.yaml
+- id: doi:10.2139/ssrn.5292463
+  title: Numerical Investigation of Pulsed Heating Effects on Mgh2 Desorption Kinetics
+    and Thermal Efficiency in Solid-State Hydrogen Storage
+  authors:
+  - Davoud  Abdi Lanbaran
+  - Bo Li
+  - Pouria  Farokhi Kojour
+  - Chao Wang
+  - Chuang Wen
+  - Mi Tian
+  - Zhen Wu
+  publisher: Elsevier BV
+  date: '2025-01-01'
+  link: https://doi.org/hct6cr
+  orcid: 0000-0002-1973-1570
+  plugin: orcid.py
+  file: orcid.yaml
+- id: doi:10.1016/j.enrev.2024.100068
+  title: An overview of application-oriented multifunctional large-scale stationary
+    battery and hydrogen hybrid energy storage system
+  authors:
+  - Yuchen Yang
+  - Zhen Wu
+  - Jing Yao
+  - Tianlei Guo
+  - Fusheng Yang
+  - Zaoxiao Zhang
+  - Jianwei Ren
+  - Liangliang Jiang
+  - Bo Li
+  publisher: Energy Reviews
+  date: '2024-06-01'
+  link: https://doi.org/g9f2h8
+  orcid: 0000-0002-1973-1570
+  plugin: orcid.py
+  file: orcid.yaml
+- id: doi:10.1016/j.jpowsour.2024.234062
+  title: High-stability dead-end anode proton exchange membrane fuel cells by purge
+    optimization
+  authors:
+  - Jing Yao
+  - Zhen Wu
+  - Bofei Wang
+  - Yuchen Yang
+  - Fusheng Yang
+  - Zaoxiao Zhang
+  - Jianwei Ren
+  - Bo Li
+  publisher: Journal of Power Sources
+  date: '2024-03-01'
+  link: https://doi.org/hct6cs
+  orcid: 0000-0002-1973-1570
+  plugin: orcid.py
+  file: orcid.yaml
+- id: doi:10.1016/j.pecs.2024.101158
+  title: Supersonic separation towards sustainable gas removal and carbon capture
+  authors:
+  - Esmail Lakzian
+  - Shima Yazdani
+  - Fahime Salmani
+  - Omid Mahian
+  - Heuy Dong Kim
+  - Mohammad Ghalambaz
+  - Hongbing Ding
+  - Yan Yang
+  - Bo Li
+  - Chuang Wen
+  publisher: Progress in Energy and Combustion Science
+  date: '2024-07-01'
+  link: https://doi.org/hct6ct
+  orcid: 0000-0002-1973-1570
+  plugin: orcid.py
+  file: orcid.yaml
+- id: doi:10.1016/j.rineng.2023.101394
+  title: Review on the thermal neutrality of application-oriented liquid organic hydrogen
+    carrier for hydrogen energy storage and delivery
+  authors:
+  - Yikun Yang
+  - Zhen Wu
+  - Ruiqing Li
+  - Huan Wang
+  - Jianwei Ren
+  - Bo Li
+  - Fusheng Yang
+  - Zaoxiao Zhang
+  publisher: Results in Engineering
+  date: '2023-09-01'
+  link: https://doi.org/g7fkqz
+  orcid: 0000-0002-1973-1570
+  plugin: orcid.py
+  file: orcid.yaml
+- id: doi:10.1016/j.ijthermalsci.2022.107834
+  title: Thermal study of the natural air cooling using roll bond flat heat pipe as
+    plate fin under multi-heat source condition
+  authors:
+  - Liqiang Deng
+  - Yong Li
+  - Zhifeng Xin
+  - Zhaoshu Chen
+  - Wenjie Zhou
+  - Abdullah al Mamun
+  - Bo Li
+  publisher: International Journal of Thermal Sciences
+  date: '2023-01-01'
+  link: https://doi.org/hct6cv
+  orcid: 0000-0002-1973-1570
+  plugin: orcid.py
+  file: orcid.yaml
+- id: doi:10.1016/j.apenergy.2022.119508
+  title: Ni coarsening and performance attenuation prediction of biomass syngas fueled
+    SOFC by combining multi-physics field modeling and artificial neural network
+  authors:
+  - Pengfei Zhu
+  - Zhen Wu
+  - Huan Wang
+  - Hongli Yan
+  - Bo Li
+  - Fusheng Yang
+  - Zaoxiao Zhang
+  publisher: Applied Energy
+  date: '2022-09-01'
+  link: https://doi.org/gsvtv9
+  orcid: 0000-0002-1973-1570
+  plugin: orcid.py
+  file: orcid.yaml
+- id: doi:10.1016/j.apenergy.2022.118523
+  title: Thermodynamics analysis of CO2 condensation in supersonic flows for the potential
+    of clean offshore natural gas processing
+  authors:
+  - Chuang Wen
+  - Bo Li
+  - Hongbing Ding
+  - Mohammad Akrami
+  - Haoran Zhang
+  - Yan Yang
+  publisher: Applied Energy
+  date: '2022-03-01'
+  link: https://doi.org/hct6cw
+  orcid: 0000-0002-1973-1570
+  plugin: orcid.py
+  file: orcid.yaml
+- id: doi:10.1016/j.applthermaleng.2021.117758
+  title: A critical review on thermal management technologies for motors in electric
+    cars
+  authors:
+  - X. Wang
+  - B. Li
+  - D. Gerada
+  - K. Huang
+  - I. Stone
+  - S. Worrall
+  - Y. Yan
+  publisher: Applied Thermal Engineering
+  date: '2022-01-01'
+  link: https://doi.org/gqpj3v
+  orcid: 0000-0002-1973-1570
+  plugin: orcid.py
+  file: orcid.yaml
+- id: doi:10.1016/j.csite.2022.102082
+  title: Experimental investigation on end winding thermal management with oil spray
+    in electric vehicles
+  authors:
+  - Xuehui Wang
+  - Bo Li
+  - Kuo Huang
+  - Yuying Yan
+  - Ian Stone
+  - Sean Worrall
+  publisher: Case Studies in Thermal Engineering
+  date: '2022-07-01'
+  link: https://doi.org/hct6cx
+  orcid: 0000-0002-1973-1570
+  plugin: orcid.py
+  file: orcid.yaml
+- id: doi:10.1109/TPEL.2020.3031372
+  title: Direct Phase-Change Cooling of Vapor Chamber Integrated With IGBT Power Electronic
+    Module for Automotive Application
+  authors:
+  - Yiyi Chen
+  - Bo Li
+  - Xuehui Wang
+  - Xin Wang
+  - Yuying Yan
+  - Xiang Li
+  - Yangang Wang
+  - Fang Qi
+  - Helong Li
+  publisher: IEEE Transactions on Power Electronics
+  date: '2021-05-01'
+  link: https://doi.org/gn2bkz
+  orcid: 0000-0002-1973-1570
+  plugin: orcid.py
+  file: orcid.yaml
+- id: doi:10.1016/j.energy.2020.119648
+  title: Improving transient performance of thermoelectric generator by integrating
+    phase change material
+  authors:
+  - Kuo Huang
+  - Yuying Yan
+  - Guohua Wang
+  - Bo Li
+  publisher: Energy
+  date: '2021-03-01'
+  link: https://doi.org/gsb3xj
+  orcid: 0000-0002-1973-1570
+  plugin: orcid.py
+  file: orcid.yaml
+- id: doi:10.1007/978-981-33-4765-6_88
+  title: Heat Spreading Performance of Integrated IGBT Module with Bonded Vapour Chamber
+    for Electric Vehicle
+  authors:
+  - Bo Li
+  - Yiyi Chen
+  - Yuying Yan
+  - Xuehui Wang
+  - Yong Li
+  - Yangang Wang
+  publisher: Advances in Heat Transfer and Thermal Engineering
+  date: '2021-01-01'
+  link: https://doi.org/hct6cz
+  orcid: 0000-0002-1973-1570
+  plugin: orcid.py
+  file: orcid.yaml
+- id: doi:10.1007/978-981-33-4765-6_85
+  title: The Simulation of the Motor Temperature Distribution with Spray Cooling
+  authors:
+  - Xuehui Wang
+  - Bo Li
+  - Yuying Yan
+  publisher: Advances in Heat Transfer and Thermal Engineering
+  date: '2021-01-01'
+  link: https://doi.org/hct6c2
+  orcid: 0000-0002-1973-1570
+  plugin: orcid.py
+  file: orcid.yaml
+- id: doi:10.1007/978-981-33-4765-6_141
+  title: Transient Performance Improvement for Thermoelectric Generator Used in Automotive
+    Waste Heat Recovery
+  authors:
+  - Kuo Huang
+  - Yuying Yan
+  - Guohua Wang
+  - Bo Li
+  - Adeel Arshad
+  publisher: Advances in Heat Transfer and Thermal Engineering
+  date: '2021-01-01'
+  link: https://doi.org/hct6c3
+  orcid: 0000-0002-1973-1570
+  plugin: orcid.py
+  file: orcid.yaml
+- id: doi:10.1007/s42154-020-00124-y
+  title: Thermal Management of Electrified Propulsion System for Low-Carbon Vehicles
+  authors:
+  - Bo Li
+  - Huang Kuo
+  - Xuehui Wang
+  - Yiyi Chen
+  - Yangang Wang
+  - David Gerada
+  - Sean Worall
+  - Ian Stone
+  - Yuying Yan
+  publisher: Automotive Innovation
+  date: '2020-12-01'
+  link: https://doi.org/gpwn7f
+  orcid: 0000-0002-1973-1570
+  plugin: orcid.py
+  file: orcid.yaml
+- id: doi:10.1016/j.applthermaleng.2020.115959
+  title: Fabrication and thermal performance of a novel roll-bond flat thermosyphon
+  authors:
+  - Liqiang Deng
+  - Yong Li
+  - Peiken Xu
+  - Zhaoshu Chen
+  - Wenjie Zhou
+  - Bo Li
+  publisher: Applied Thermal Engineering
+  date: '2020-11-01'
+  link: https://doi.org/hct6c4
+  orcid: 0000-0002-1973-1570
+  plugin: orcid.py
+  file: orcid.yaml
+- id: doi:10.1016/j.applthermaleng.2020.115896
+  title: Heat spreading performance of SiC-based power module with bonded vapour chamber
+    for electric powertrain integration
+  authors:
+  - Bo Li
+  - Yiyi Chen
+  - Xuehui Wang
+  - Yong Li
+  - Yuying Yan
+  publisher: Applied Thermal Engineering
+  date: '2020-11-01'
+  link: https://doi.org/gjvmnf
+  orcid: 0000-0002-1973-1570
+  plugin: orcid.py
+  file: orcid.yaml
+- id: doi:10.1016/j.ijrefrig.2020.04.035
+  title: Prospect of solar-driven ejector-compression hybrid refrigeration system
+    with low GWP refrigerants in summer of Guangzhou and Beijing
+  authors:
+  - Xuehui Wang
+  - Yuying Yan
+  - Bo Li
+  - Xinyue Hao
+  - Neng Gao
+  - Guangming Chen
+  publisher: International Journal of Refrigeration
+  date: '2020-09-01'
+  link: https://doi.org/hct6c5
+  orcid: 0000-0002-1973-1570
+  plugin: orcid.py
+  file: orcid.yaml
+- id: doi:10.1016/j.applthermaleng.2020.115009
+  title: Experimental study on the heat transfer performance of ultra-thin flattened
+    heat pipe with hybrid spiral woven mesh wick structure
+  authors:
+  - Wenjie Zhou
+  - Yong Li
+  - Zhaoshu Chen
+  - Liqiang Deng
+  - Bo Li
+  publisher: Applied Thermal Engineering
+  date: '2020-04-01'
+  link: https://doi.org/hct6c6
+  orcid: 0000-0002-1973-1570
+  plugin: orcid.py
+  file: orcid.yaml
+- id: doi:10.1016/j.tsep.2019.01.007
+  title: Investigation of heat transfer and thermal stresses of novel thermal management
+    system integrated with vapour chamber for IGBT power module
+  authors:
+  - Yiyi Chen
+  - Bo Li
+  - Xin Wang
+  - Yuying Yan
+  - Yangang Wang
+  - Fang Qi
+  publisher: Thermal Science and Engineering Progress
+  date: '2019-05-01'
+  link: https://doi.org/gjvmnd
+  orcid: 0000-0002-1973-1570
+  plugin: orcid.py
+  file: orcid.yaml
+- id: doi:10.1016/j.applthermaleng.2018.12.142
+  title: Predicting of thermal resistances of closed vertical meandering pulsating
+    heat pipe using artificial neural network model
+  authors:
+  - Xuehui Wang
+  - Bo Li
+  - Yuying Yan
+  - Neng Gao
+  - Guangming Chen
+  publisher: Applied Thermal Engineering
+  date: '2019-02-01'
+  link: https://doi.org/hct6c7
+  orcid: 0000-0002-1973-1570
+  plugin: orcid.py
+  file: orcid.yaml
+- id: doi:10.5772/intechopen.75467
+  title: Thermoelectric Power Generation for Heat Recovery in Automotive Industries
+  authors:
+  - Bo Li
+  - Kuo Huang
+  - Yuying Yan
+  publisher: Bringing Thermoelectricity into Reality
+  date: '2018-07-11'
+  link: https://doi.org/hct6c8
+  orcid: 0000-0002-1973-1570
+  plugin: orcid.py
+  file: orcid.yaml
+- id: doi:10.1007/s42154-018-0006-z
+  title: A Novel Design of Thermoelectric Generator for Automotive Waste Heat Recovery
+  authors:
+  - Kuo Huang
+  - Yuying Yan
+  - Bo Li
+  - Yong Li
+  - Kai Li
+  - Jun Li
+  publisher: Automotive Innovation
+  date: '2018-01-01'
+  link: https://doi.org/gsb3mh
+  orcid: 0000-0002-1973-1570
+  plugin: orcid.py
+  file: orcid.yaml
+- id: doi:10.3390/en10122016
+  title: Maximum Power Point Tracking Control of a Thermoelectric Generation System
+    Using the Extremum Seeking Control Method
+  authors:
+  - Ssennoga Twaha
+  - Jie Zhu
+  - Luqman Maraaba
+  - Kuo Huang
+  - Bo Li
+  - Yuying Yan
+  publisher: Energies
+  date: '2017-12-01'
+  link: https://doi.org/gczxbs
+  orcid: 0000-0002-1973-1570
+  plugin: orcid.py
+  file: orcid.yaml
+- id: doi:10.1016/j.apenergy.2017.08.092
+  title: Heat transfer enhancement of a modularised thermoelectric power generator
+    for passenger vehicles
+  authors:
+  - Bo Li
+  - Kuo Huang
+  - Yuying Yan
+  - Yong Li
+  - Ssennoga Twaha
+  - Jie Zhu
+  publisher: Applied Energy
+  date: '2017-11-01'
+  link: https://doi.org/gck6g8
+  orcid: 0000-0002-1973-1570
+  plugin: orcid.py
+  file: orcid.yaml
+- id: doi:10.1016/j.applthermaleng.2017.02.060
+  title: A comprehensive study on a novel concentric cylindrical thermoelectric power
+    generation system
+  authors:
+  - Kuo Huang
+  - Bo Li
+  - Yuying Yan
+  - Yong Li
+  - Ssennoga Twaha
+  - Jie Zhu
+  publisher: Applied Thermal Engineering
+  date: '2017-05-01'
+  link: https://doi.org/f927w3
+  orcid: 0000-0002-1973-1570
+  plugin: orcid.py
+  file: orcid.yaml
+- id: doi:10.1016/j.applthermaleng.2017.01.089
+  title: Thermal performance of ultra-thin flattened heat pipes
+  authors:
+  - Wenjie Zhou
+  - Peida Xie
+  - Yong Li
+  - Yuying Yan
+  - Bo Li
+  publisher: Applied Thermal Engineering
+  date: '2017-05-01'
+  link: https://doi.org/gsb3jw
+  orcid: 0000-0002-1973-1570
+  plugin: orcid.py
+  file: orcid.yaml
+- title: A Study of the Unphysical Mass Transfer of SCMP LB models
+  publisher: UK Heat Transfer Conference 2017,4-5 September, Brunel University London
+  date: '2024-10-05'
+  orcid: 0000-0002-1973-1570
+  plugin: orcid.py
+  file: orcid.yaml
+- title: Advanced Cooling Solutions of High Power Automotive Module
+  publisher: PCIM Asia 2017; International Exhibition and Conference for Power Electronics,
+    Intelligent Motion, Renewable Energy and Energy Management; Proceedings of
+  date: '2024-10-05'
+  orcid: 0000-0002-1973-1570
+  plugin: orcid.py
+  file: orcid.yaml
+- title: Analysis of heat transfer and thermal stresses for IGBT power module integrated
+    with vapour chamber thermal management system
+  publisher: UK Heat Transfer Conference 2017,4-5 September, Brunel University London
+  date: '2024-10-05'
+  orcid: 0000-0002-1973-1570
+  plugin: orcid.py
+  file: orcid.yaml
+- id: doi:10.1016/j.ijsbe.2017.01.004
+  title: 'Application of environmental performance analysis for urban design with
+    Computational Fluid Dynamics (CFD) and EcoTect tools: The case of Cao Fei Dian
+    eco-city, China'
+  authors:
+  - Ali Cheshmehzangi
+  - Yan Zhu
+  - Bo Li
+  publisher: International Journal of Sustainable Built Environment
+  date: '2017-06-01'
+  link: https://doi.org/gknhz9
+  orcid: 0000-0002-1973-1570
+  plugin: orcid.py
+  file: orcid.yaml
+- id: doi:10.1016/j.applthermaleng.2017.01.088
+  title: Experimental study on combined defrosting performance of heat pump air conditioning
+    system for pure electric vehicle in low temperature
+  authors:
+  - Guanghui Zhou
+  - Haijun Li
+  - Enhai Liu
+  - Bo Li
+  - Yuying Yan
+  - Tong Chen
+  - Xiaonan Chen
+  publisher: Applied Thermal Engineering
+  date: '2017-04-01'
+  link: https://doi.org/f9272t
+  orcid: 0000-0002-1973-1570
+  plugin: orcid.py
+  file: orcid.yaml
+- id: doi:10.1016/j.esd.2017.08.005
+  title: Parameter analysis of thermoelectric generator/dc-dc converter system with
+    maximum power point tracking
+  authors:
+  - Ssennoga Twaha
+  - Jie Zhu
+  - Bo Li
+  - Yuying Yan
+  - Kuo Huang
+  publisher: Energy for Sustainable Development
+  date: '2017-12-01'
+  link: https://doi.org/gcj8kj
+  orcid: 0000-0002-1973-1570
+  plugin: orcid.py
+  file: orcid.yaml
+- id: doi:10.1016/j.esd.2017.01.003
+  title: Performance analysis of thermoelectric generator using dc-dc converter with
+    incremental conductance based maximum power point tracking
+  authors:
+  - Ssennoga Twaha
+  - Jie Zhu
+  - Yuying Yan
+  - Bo Li
+  - Kuo Huang
+  publisher: Energy for Sustainable Development
+  date: '2017-04-01'
+  link: https://doi.org/f93x3g
+  orcid: 0000-0002-1973-1570
+  plugin: orcid.py
+  file: orcid.yaml
+- title: Themal analysis of a modularised thermoelectric power generator for passenger
+    vehicles
+  publisher: 'VTMS 13: Vehicle Thermal Management Systems 13.'
+  date: '2024-10-05'
+  orcid: 0000-0002-1973-1570
+  plugin: orcid.py
+  file: orcid.yaml
+- title: Thermal Characterization Analysis of IGBT Power Module Integrated with a
+    Vapour Chamber and Pin-Fin Heat Sink
+  publisher: PCIM Europe 2017; International Exhibition and Conference for Power Electronics,
+    Intelligent Motion, Renewable Energy and Energy Management; Proceedings of
+  date: '2024-10-05'
+  orcid: 0000-0002-1973-1570
+  plugin: orcid.py
+  file: orcid.yaml
+- id: doi:10.1016/j.applthermaleng.2016.03.063
+  title: A study on heat transfer enhancement in the radial direction of gas flow
+    for thermoelectric power generation
+  authors:
+  - Xinzhu Wang
+  - Bo Li
+  - Yuying Yan
+  - Sheng Liu
+  - Jun Li
+  publisher: Applied Thermal Engineering
+  date: '2016-06-01'
+  link: https://doi.org/f8vcz4
+  orcid: 0000-0002-1973-1570
+  plugin: orcid.py
+  file: orcid.yaml
+- id: doi:10.1016/j.rser.2016.07.034
+  title: 'A comprehensive review of thermoelectric technology: Materials, applications,
+    modelling and performance improvement'
+  authors:
+  - Ssennoga Twaha
+  - Jie Zhu
+  - Yuying Yan
+  - Bo Li
+  publisher: Renewable and Sustainable Energy Reviews
+  date: '2016-11-01'
+  link: https://doi.org/f84m8r
+  orcid: 0000-0002-1973-1570
+  plugin: orcid.py
+  file: orcid.yaml
+- title: A critical review of thermal management models and solutions of lithium-ion
+    batteries for the development of pure electric vehicles
+  publisher: Renewable and Sustainable Energy Reviews
+  date: '2024-10-05'
+  link: http://www.sciencedirect.com/science/article/pii/S1364032116301435
+  orcid: 0000-0002-1973-1570
+  plugin: orcid.py
+  file: orcid.yaml
+- title: A study on heat transfer enhancement in radial direction of gas flow for
+    thermoelectric power generation
+  publisher: The First Pacific Rim Thermal Engineering Conference, PRTEC 2016, Hawaii,
+    USA
+  date: '2024-10-05'
+  orcid: 0000-0002-1973-1570
+  plugin: orcid.py
+  file: orcid.yaml
+- title: An experimental investigation on the effect of ferrofluids on the efficiency
+    of novel parabolic trough solar collector under laminar flow conditions.
+  publisher: MNF2016 - Micro and Nano Flows 2016. Polytechnic University of Milan.
+    Italy
+  date: '2024-10-05'
+  orcid: 0000-0002-1973-1570
+  plugin: orcid.py
+  file: orcid.yaml
+- id: doi:10.1016/j.applthermaleng.2016.01.035
+  title: Effects of vacuuming process parameters on the thermal performance of composite
+    heat pipes
+  authors:
+  - Yong Li
+  - Shengle Chen
+  - Bolin He
+  - Yuying Yan
+  - Bo Li
+  publisher: Applied Thermal Engineering
+  date: '2016-04-01'
+  link: https://doi.org/f8hscp
+  orcid: 0000-0002-1973-1570
+  plugin: orcid.py
+  file: orcid.yaml
+- id: doi:10.1016/j.expthermflusci.2016.04.017
+  title: Experimental investigation of vapor chambers with different wick structures
+    at various parameters
+  authors:
+  - Yong Li
+  - Zixi Li
+  - Wenjie Zhou
+  - Zhixin Zeng
+  - Yuying Yan
+  - Bo Li
+  publisher: Experimental Thermal and Fluid Science
+  date: '2016-10-01'
+  link: https://doi.org/gsb3h7
+  orcid: 0000-0002-1973-1570
+  plugin: orcid.py
+  file: orcid.yaml
+- title: Thermal performance of micro-heat pipes with lateral-sintered mesh wick under
+    different liquid filling ratios
+  publisher: Joint 18th IHPC and 12th IHPS, Jeju, Korea, June 12-16, 2016
+  date: '2024-10-05'
+  orcid: 0000-0002-1973-1570
+  plugin: orcid.py
+  file: orcid.yaml
+- id: doi:10.1016/j.applthermaleng.2016.03.097
+  title: Thermal performance of ultra-thin flattened heat pipes with composite wick
+    structure
+  authors:
+  - Yong Li
+  - Wenjie Zhou
+  - Jiabin He
+  - Yuying Yan
+  - Bo Li
+  - Zhixin Zeng
+  publisher: Applied Thermal Engineering
+  date: '2016-06-01'
+  link: https://doi.org/g6h33d
+  orcid: 0000-0002-1973-1570
+  plugin: orcid.py
+  file: orcid.yaml
+- title: Thermal responses of heat pipes with different wick structures under variable
+    centrifugal accelerations
+  publisher: Applied Thermal Engineering
+  date: '2024-10-05'
+  link: http://www.sciencedirect.com/science/article/pii/S135943111501251X
+  orcid: 0000-0002-1973-1570
+  plugin: orcid.py
+  file: orcid.yaml
+- title: A novel and efficient thermoelectric- generator (TEG) system of energy harvesting
+    from exhaust gases of passenger vehicles
+  publisher: The 12th Vehicle Thermal Management Systems Conference & Exhibition.
+    VTMS 2015, Nottingham.
+  date: '2024-10-05'
+  orcid: 0000-0002-1973-1570
+  plugin: orcid.py
+  file: orcid.yaml
+- title: A study on heat transfer enhancement in radial direction of gas flow for
+    thermoelectric power generation
+  publisher: The 14th UK Heat Transfer Conference, UKHTC 2015, Edinburgh, Scotland
+  date: '2024-10-05'
+  orcid: 0000-0002-1973-1570
+  plugin: orcid.py
+  file: orcid.yaml
+- title: "Assessing the accuracy of mathematical models used in\_thermoelectric simulation:\
+    \ Thermal influence of insulated air zone and radiation heat"
+  publisher: Applied Thermal Engineering
+  date: '2024-10-05'
+  link: http://www.sciencedirect.com/science/article/pii/S1359431115002045
+  orcid: 0000-0002-1973-1570
+  plugin: orcid.py
+  file: orcid.yaml
+- id: doi:10.1016/j.applthermaleng.2014.09.083
+  title: Experimental investigation on EV battery cooling and heating by heat pipes
+  authors:
+  - Q. Wang
+  - B. Jiang
+  - Q.F. Xue
+  - H.L. Sun
+  - B. Li
+  - H.M. Zou
+  - Y.Y. Yan
+  publisher: Applied Thermal Engineering
+  date: '2015-09-01'
+  link: https://doi.org/gc6v8m
+  orcid: 0000-0002-1973-1570
+  plugin: orcid.py
+  file: orcid.yaml
+- title: Investigation of ultra-thin flattened heat pipes with sintered wick structure
+  publisher: Applied Thermal Engineering
+  date: '2024-10-05'
+  link: http://www.sciencedirect.com/science/article/pii/S1359431115003580
+  orcid: 0000-0002-1973-1570
+  plugin: orcid.py
+  file: orcid.yaml
+- title: Experimental investigation on EV battery internal cooling and heating by
+    heat pipes
+  publisher: International Heat Transfer Symposium May 6-9, 2014 Beijing.
+  date: '2024-10-05'
+  orcid: 0000-0002-1973-1570
+  plugin: orcid.py
+  file: orcid.yaml
+- id: doi:10.1016/j.applthermaleng.2014.09.087
+  title: Thermo-physical properties and thermo-magnetic convection of ferrofluid
+  authors:
+  - Mustafa Alsaady
+  - Rong Fu
+  - Bo Li
+  - Rabah Boukhanouf
+  - Yuying Yan
+  publisher: Applied Thermal Engineering
+  date: '2015-09-01'
+  link: https://doi.org/f7qrrw
+  orcid: 0000-0002-1973-1570
+  plugin: orcid.py
+  file: orcid.yaml
+- title: Evaluation of electro-osmotic pumping effect on microporous media flow
+  publisher: Applied Thermal Engineering
+  date: '2024-10-05'
+  link: http://www.sciencedirect.com/science/article/pii/S1359431112006266
+  orcid: 0000-0002-1973-1570
+  plugin: orcid.py
+  file: orcid.yaml
+- id: doi:10.1016/S1672-6529(13)60203-6
+  title: Numerical modelling of electroosmotic driven flow in nanoporous media by
+    lattice Boltzmann method
+  authors:
+  - Bo Li
+  - Wenning Zhou
+  - Yuying Yan
+  - Zhiwu Han
+  - Luquan Ren
+  publisher: Journal of Bionic Engineering
+  date: '2013-03-01'
+  link: https://doi.org/f4mwp8
+  orcid: 0000-0002-1973-1570
+  plugin: orcid.py
+  file: orcid.yaml
+- title: Coupled effect of electroosmosis flow and charge screening in nanoporous
+    media by lattice Boltzmann method
+  publisher: 8th International symposium on heat transfer. Tsinghua University, Beijng
+    China.
+  date: '2024-10-05'
+  orcid: 0000-0002-1973-1570
+  plugin: orcid.py
+  file: orcid.yaml
+- title: Development of solid desiccant dehumidification using electro-osmosis regeneration
+    method for {HVAC} application
+  publisher: Building and Environment
+  date: '2017-10-31'
+  link: http://www.sciencedirect.com/science/article/pii/S0360132311002861
+  orcid: 0000-0002-1973-1570
+  plugin: orcid.py
+  file: orcid.yaml
+- title: Performance of cooling device using superparamagnetic iron oxide nanoparticles
+  publisher: 8th International symposium on heat transfer. Tsinghua University, Beijng
+    China.
+  date: '2017-10-31'
+  orcid: 0000-0002-1973-1570
+  plugin: orcid.py
+  file: orcid.yaml
+- title: Lattice Boltzmann simulation of fluid flow by the electroosmosis pumping
+    in microporous
+  publisher: The 12th UK National Heat Transfer Conference. Leeds.UK
+  date: '2017-10-31'
+  orcid: 0000-0002-1973-1570
+  plugin: orcid.py
+  file: orcid.yaml
+- title: Solid Desiccant Dehumidification Techniques Inspired from Natural Electroosmosis
+    Phenomena
+  publisher: Journal of Bionic Engineering
+  date: '2017-10-31'
+  link: http://www.sciencedirect.com/science/article/pii/S1672652911600127
+  orcid: 0000-0002-1973-1570
+  plugin: orcid.py
+  file: orcid.yaml
+- id: doi:10.1049/cp.2010.0441
+  title: Integrated design approach - urban design for sustainability
+  authors:
+  - A. Cheshmehzangi
+  - ' Yan Zhu'
+  - ' Bo Li'
+  publisher: 5th International Conference on Responsive Manufacturing - Green Manufacturing
+    (ICRM 2010)
+  date: '2010-01-01'
+  link: https://doi.org/b2cg6x
+  orcid: 0000-0002-1973-1570
+  plugin: orcid.py
+  file: orcid.yaml
+- title: 'Integrated urban design approach: Sustainability for urban design'
+  publisher: Green Manufacturing
+  date: '2017-10-31'
+  orcid: 0000-0002-1973-1570
+  plugin: orcid.py
+  file: orcid.yaml
