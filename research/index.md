@@ -2,26 +2,41 @@
 title: Research
 nav:
   order: 1
-  tooltip: Published works
+  tooltip: Our research themes
 ---
 
 # {% include icon.html icon="fa-solid fa-microscope" %}Research
 
-Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.
-Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.
+Our work brings together experiments, modelling and data-driven methods to manage heat in high-power electrical systems and to make hydrogen energy systems practical for transport.
 
 {% include section.html %}
 
-## Highlighted
+## Two-phase thermal management for power electronics
 
-{% include citation.html lookup="Open collaborative writing with Manubot" style="rich" %}
+Microchannel flow boiling, pool boiling on engineered surfaces and vapour chambers for cooling high-heat-flux IGBT/SiC modules and electrified propulsion systems.
+
+## Cooling for AI chips and data centres
+
+Thermal solutions for 2.5D/3D-stacked AI hardware (GPU + HBM) and pump-driven two-phase liquid cooling at data-centre scale.
+
+## Hydrogen fuel cells for clean aviation
+
+HT-PEMFC component and MEA research, including phosphoric acid migration and multi-scale modelling, aimed at fuel-cell propulsion for zero-emission flight.
+
+## Hydrogen storage and integrated energy systems
+
+Coupling MgH₂ solid-state hydrogen storage with fuel cells and organic Rankine cycles to recover heat and improve system efficiency.
+
+## AI-enabled thermal engineering and microfabrication
+
+Physics-informed neural networks and data-driven methods for heat transfer and fuel cells, supported by microfluidics, lithography and additive manufacturing to make the test surfaces and devices.
 
 {% include section.html %}
 
-## All
-
-{% include search-box.html %}
-
-{% include search-info.html %}
-
-{% include list.html data="citations" component="citation" style="rich" %}
+{%
+  include button.html
+  link="publications"
+  text="See our publications"
+  icon="fa-solid fa-arrow-right"
+  flip=true
+%}

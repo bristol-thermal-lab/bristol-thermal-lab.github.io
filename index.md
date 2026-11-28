@@ -1,9 +1,25 @@
 ---
 ---
 
-# bristol-thermal-lab's Website
+# Thermal Management & Clean Energy Lab
 
-An engaging 1-3 sentence description of your lab.
+We are a research group in the School of Electrical, Electronic and Mechanical Engineering at the University of Bristol, led by [Dr Bo Li](team/).
+We develop cooling technologies and clean energy systems for a low-carbon, electrified future: two-phase cooling for power electronics and AI hardware, hydrogen fuel cells for zero-emission flight, and the data-driven tools and microfabrication methods that support them.
+
+{%
+  include button.html
+  link="research"
+  text="Our research"
+  icon="fa-solid fa-arrow-right"
+  flip=true
+%}
+{%
+  include button.html
+  link="join"
+  text="Join us"
+  icon="fa-solid fa-arrow-right"
+  flip=true
+%}
 
 {% include section.html %}
 
@@ -11,12 +27,12 @@ An engaging 1-3 sentence description of your lab.
 
 {% capture text %}
 
-Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.
+Two-phase thermal management for power electronics, cooling for AI chips and data centres, hydrogen fuel cells for clean aviation, hydrogen storage and integrated energy systems, and AI-enabled thermal engineering.
 
 {%
   include button.html
   link="research"
-  text="See our publications"
+  text="Explore our research themes"
   icon="fa-solid fa-arrow-right"
   flip=true
   style="bare"
@@ -34,12 +50,12 @@ Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor i
 
 {% capture text %}
 
-Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.
+Journal articles and conference papers from the group, updated automatically from ORCID.
 
 {%
   include button.html
-  link="projects"
-  text="Browse our projects"
+  link="publications"
+  text="See our publications"
   icon="fa-solid fa-arrow-right"
   flip=true
   style="bare"
@@ -50,16 +66,15 @@ Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor i
 {%
   include feature.html
   image="images/photo.jpg"
-  link="projects"
-  title="Our Projects"
+  link="publications"
+  title="Our Publications"
   flip=true
-  style="bare"
   text=text
 %}
 
 {% capture text %}
 
-Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.
+Postdoctoral researchers, fellows and PhD students working across thermal engineering and clean energy.
 
 {%
   include button.html

@@ -1,19 +1,16 @@
 # site properties and page defaults
-title: bristol-thermal-lab
-subtitle: 
-description: An engaging 1-3 sentence description of your lab.
+title: Thermal Management & Clean Energy Lab
+subtitle: University of Bristol
+description: Two-phase cooling, AI-chip thermal management and hydrogen fuel cells for electrified propulsion and clean aviation, led by Dr Bo Li at the University of Bristol.
 header: images/background.jpg
 footer: images/background.jpg
 proofer: false
 
 # site social media and other links
 links:
-  email: contact@bristol-thermal-lab.com
-  orcid: 0000-0001-8713-9213
-  google-scholar: ETJoidYAAAAJ
+  email: bo.li@bristol.ac.uk
+  orcid: 0000-0002-1973-1570
   github: bristol-thermal-lab
-  twitter: bristol-thermal-lab
-  youtube: bristol-thermal-lab
 
 ### jekyll settings
 
