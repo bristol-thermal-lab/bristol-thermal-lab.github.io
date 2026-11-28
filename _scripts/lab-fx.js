@@ -40,7 +40,7 @@
     const ctx = canvas.getContext("2d");
     const low = document.createElement("canvas");
     const lctx = low.getContext("2d");
-    let W, H, w, h, img;
+    let W, H, w, h, img, dpr;
 
     // hot spots, like dies on a power module
     const spots = Array.from({ length: 6 }, (_, i) => ({
@@ -51,8 +51,8 @@
       fx: 0.1 + Math.random() * 0.15,
       fy: 0.08 + Math.random() * 0.12,
       p: Math.random() * 6.28,
-      a: 0.55 + Math.random() * 0.35,
-      r: 0.12 + Math.random() * 0.08,
+      a: 0.45 + Math.random() * 0.3,
+      r: 70 + Math.random() * 50,
     }));
 
     // vapour bubbles rising through the banner
@@ -68,7 +68,7 @@
     }
 
     const resize = () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
       W = canvas.width = header.clientWidth * dpr;
       H = canvas.height = header.clientHeight * dpr;
       w = low.width = 140;
@@ -95,11 +95,11 @@
           for (const s of spots) {
             const sx = s.x + s.ax * Math.sin(t * s.fx + s.p);
             const sy = s.y + s.ay * Math.sin(t * s.fy + s.p * 1.3);
-            const dx = (xn - sx) * (W / H) * 0.5;
-            const dy = yn - sy;
+            const dx = ((xn - sx) * W) / dpr;
+            const dy = ((yn - sy) * H) / dpr;
             v += s.a * Math.exp(-(dx * dx + dy * dy) / (s.r * s.r));
           }
-          v = Math.min(1, Math.max(0, v * 0.72));
+          v = Math.min(1, Math.max(0, v * 0.7));
           if (v > max) max = v;
           const k = (v * 255) | 0;
           const o = (j * w + i) * 4;
