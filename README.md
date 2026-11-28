@@ -5,6 +5,6 @@
 
   # bristol-thermal-lab's Website
 
-  Visit **[website URL](#)** 🚀
+  Visit **[bristol-thermal-lab.github.io](https://bristol-thermal-lab.github.io)** 🚀
 
   _Built with [Lab Website Template](https://greene-lab.gitbook.io/lab-website-template-docs)_
