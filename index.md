@@ -29,7 +29,7 @@ We develop cooling technologies and clean energy systems for a low-carbon, elect
   <div class="lab-stat"><span class="lab-stat-value" data-count="{{ site.members.size }}">{{ site.members.size }}</span><span class="lab-stat-label">Team members</span></div>
 </div>
 
-<p class="lab-funders">FUNDERS &amp; PARTNERS · <b>ATI</b> · <b>EPSRC</b> · <b>Innovate UK</b> · <b>Royal Society</b> · <b>APC</b> · <b>ECPE</b> · <b>ZeroAvia</b></p>
+<p class="lab-funders">FUNDERS &amp; PARTNERS · <b>ATI</b> · <b>EPSRC</b> · <b>Innovate UK</b> · <b>Royal Society</b> · <b>APC</b> · <b>ECPE</b> · <b>ZeroAvia</b> · <b>Dynex</b> · <b>GKN</b> · <b>AVL UK</b></p>
 
 {% include section.html %}
 

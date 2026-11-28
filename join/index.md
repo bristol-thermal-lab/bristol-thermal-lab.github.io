@@ -13,7 +13,7 @@ We welcome enquiries from motivated researchers who want to work on thermal mana
 
 ## PhD students
 
-We supervise PhD projects across all of our [research themes](../research/).
+We supervise PhD projects across all of our [research themes](../research/), and particularly welcome enquiries in heat and mass transport, computational modelling of phase change flow, and thermal management of electrified powertrains and fuel cells.
 Funded positions are advertised when available, and we are also happy to support applications to scholarship schemes, such as University of Bristol scholarships, the CSC–University of Bristol joint scholarship and doctoral training programmes.
 Strong backgrounds in mechanical, chemical, electrical or energy engineering, physics or materials science are well suited to our work.
 
