@@ -32,11 +32,16 @@
 }
 
 :root {
-  // font families
-  --title: "Space Grotesk", sans-serif;
-  --heading: "Space Grotesk", sans-serif;
-  --body: "Inter", sans-serif;
-  --code: "JetBrains Mono", monospace;
+  // web fonts loaded from Google Fonts (used where Apple's SF fonts aren't available)
+  --webfont: "Inter", sans-serif;
+  --webfont-mono: "JetBrains Mono", monospace;
+
+  // font families: Apple's San Francisco (SF Pro / SF Mono) on Mac, iPhone and iPad,
+  // falling back to Inter / JetBrains Mono elsewhere
+  --title: -apple-system, BlinkMacSystemFont, "SF Pro Display", Inter, "Segoe UI", sans-serif;
+  --heading: -apple-system, BlinkMacSystemFont, "SF Pro Display", Inter, "Segoe UI", sans-serif;
+  --body: -apple-system, BlinkMacSystemFont, "SF Pro Text", Inter, "Segoe UI", sans-serif;
+  --code: ui-monospace, "SF Mono", SFMono-Regular, "JetBrains Mono", Menlo, Consolas, monospace;
 
   // font sizes
   --large: 1.2rem;

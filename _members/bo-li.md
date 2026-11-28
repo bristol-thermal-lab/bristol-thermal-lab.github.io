@@ -16,6 +16,7 @@ links:
 
 Dr Bo Li is a Lecturer in Energy Engineering in the School of Electrical, Electronic and Mechanical Engineering at the University of Bristol, where he leads the Thermal Management & Clean Energy Lab.
 He holds a PhD in Sustainable Energy Technology from the University of Nottingham.
+He is a Chartered Engineer (CEng), a Member of the Institution of Mechanical Engineers (MIMechE) and a Fellow of the Higher Education Academy (FHEA).
 Before joining Bristol, he was a Lecturer at the University of Kent and a Senior Research Fellow at the University of Nottingham.
 
 ## Research
@@ -34,7 +35,7 @@ His modules include Thermofluids, Heat Transfer, and Fluid Mechanics and Heat Tr
 He has established new modules in fluid dynamics and thermodynamics, contributes to curriculum development that keeps engineering education aligned with industry needs, and supports students on the Year in Industry programme.
 
 He supervises student cohorts on Major Project 1 and Major Project 2, guiding them through independent engineering design and research.
-He is a Fellow of the Higher Education Academy (FHEA) and received a Teaching Award from the University of Kent in 2022.
+He received a Teaching Award from the University of Kent in 2022.
 
 ## Professional service
 
