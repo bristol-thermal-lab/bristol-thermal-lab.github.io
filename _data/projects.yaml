@@ -1,0 +1,100 @@
+# Group projects. group: active | upcoming | finished
+# To add a project, copy one block and edit it. Newest first.
+
+- title: Horizon Europe Cluster 5 consortium (RDICA)
+  subtitle: PI · Nov 2026 – Jul 2027 · University of Bristol RDICA internal funding
+  group: active
+  description: Building a Bristol-led consortium for a Horizon Europe Cluster 5 bid on hydrogen fuel cells for transport.
+  tags:
+    - hydrogen
+    - fuel cells
+
+- title: "HyRes SPRINT: Hydrogen-compatible fibre-optic temperature monitoring for operando MgH₂ solid-state hydrogen storage"
+  subtitle: PI Dr Hongnan (Nancy) Zhang, Co-I · Apr 2026 – Jan 2027 · HyRes SPRINT
+  group: active
+  description: Fibre-optic temperature sensing inside MgH₂ hydrogen storage beds during operation.
+  tags:
+    - hydrogen storage
+    - sensing
+
+- title: "EPSRC IAA: Optical fibre-based thermal management for enhanced hydrogen energy system reliability"
+  subtitle: PI · Jan 2026 – Dec 2027 · EPSRC Impact Acceleration Account
+  group: active
+  description: Optical-fibre temperature sensing to improve the thermal management and reliability of hydrogen energy systems.
+  tags:
+    - hydrogen
+    - sensing
+
+- title: Fuel cell material characterisation and development with ZeroAvia
+  subtitle: PI · Mar 2025 – Feb 2027 · ZeroAvia
+  group: active
+  link: https://research-information.bris.ac.uk/en/projects/fuelcell-material-characterization-and-development-with-zeroavia/
+  description: Characterising and developing fuel cell materials with ZeroAvia for hydrogen-electric aviation.
+  tags:
+    - fuel cells
+    - aviation
+
+- title: "AFCAD: Advanced Fuel Cells for Aviation Decarbonisation"
+  subtitle: PI · May 2024 – Sep 2027 · ATI Programme, project 10097017
+  group: active
+  description: Advanced fuel cell and membrane technology for zero-emission aircraft propulsion.
+  tags:
+    - fuel cells
+    - aviation
+
+- title: Design and fabrication of diamond microchannel cooling structures for high heat flux chip thermal management
+  subtitle: PI Dr Hongnan (Nancy) Zhang; Co-Is Dr Bo Li, Prof Martin Kuball, Dr James Pomeroy
+  group: upcoming
+  description: Diamond microchannel heat sinks for cooling high-heat-flux semiconductor chips, with Bristol's School of Physics.
+  tags:
+    - microchannel cooling
+    - power electronics
+
+- title: "SESSF: Smart Electrification of Short Straits Ferries"
+  subtitle: Co-I · Nov 2024 – Mar 2025 · feasibility study
+  group: finished
+  description: Feasibility study on electrifying short-straits ferry routes.
+  tags:
+    - maritime
+    - electrification
+
+- title: "KTP 566619: 3D solid mechanics–CFD modelling of a PEM fuel cell stack"
+  subtitle: PI · Oct 2022 – Apr 2023 · Knowledge Transfer Partnership
+  group: finished
+  link: https://research-information.bris.ac.uk/en/projects/ktp-project-566619-3d-solid-mechanics-cfd-modelling-of-a-pem-fuel/
+  description: Coupled structural and CFD modelling of a PEM fuel cell stack.
+  tags:
+    - fuel cells
+    - modelling
+
+- title: "CMDC2: Green Corridor at Short Straits (GCSS)"
+  subtitle: PI · Mar 2022 – Sep 2024 · Clean Maritime Demonstration Competition
+  group: finished
+  description: Feasibility study into a green shipping corridor between the Port of Dover and the Ports of Calais and Dunkirk.
+  tags:
+    - maritime
+    - decarbonisation
+
+- title: "Royal Society International Exchanges: Advanced manufacturing and performance optimisation of ultra-thin micro heat pipes"
+  subtitle: PI · Apr 2019 – Oct 2021 · The Royal Society
+  group: finished
+  description: Manufacturing and optimising ultra-thin micro heat pipes for compact electronics cooling.
+  tags:
+    - heat pipes
+    - two-phase cooling
+
+- title: "ACeDrive: Advanced Integrated and Cooled Electric Drive"
+  subtitle: PI · Mar 2018 – Mar 2021 · Advanced Propulsion Centre (APC) Programme
+  group: finished
+  description: An integrated, actively cooled electric drive system for electric vehicles.
+  tags:
+    - electric machines
+    - thermal management
+
+- title: Phase change cooling system for high power density IGBT modules for electrified powertrains
+  subtitle: PI · Sep 2016 – Aug 2017 · ECPE
+  group: finished
+  description: Two-phase cooling of high-power-density IGBT modules for electric powertrains.
+  tags:
+    - power electronics
+    - two-phase cooling
