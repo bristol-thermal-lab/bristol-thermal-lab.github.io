@@ -21,6 +21,16 @@ We develop cooling technologies and clean energy systems for a low-carbon, elect
   flip=true
 %}
 
+{% assign active_projects = site.data.projects | where: "group", "active" %}
+<div class="lab-stats">
+  <div class="lab-stat"><span class="lab-stat-value" data-count="{{ site.data.citations.size }}">{{ site.data.citations.size }}</span><span class="lab-stat-label">Publications</span></div>
+  <div class="lab-stat"><span class="lab-stat-value" data-count="{{ site.data.projects.size }}">{{ site.data.projects.size }}</span><span class="lab-stat-label">Funded projects</span></div>
+  <div class="lab-stat"><span class="lab-stat-value" data-count="{{ active_projects.size }}">{{ active_projects.size }}</span><span class="lab-stat-label">Active projects</span></div>
+  <div class="lab-stat"><span class="lab-stat-value" data-count="{{ site.members.size }}">{{ site.members.size }}</span><span class="lab-stat-label">Team members</span></div>
+</div>
+
+<p class="lab-funders">FUNDERS &amp; PARTNERS · <b>ATI</b> · <b>EPSRC</b> · <b>Innovate UK</b> · <b>Royal Society</b> · <b>APC</b> · <b>ECPE</b> · <b>ZeroAvia</b></p>
+
 {% include section.html %}
 
 ## Highlights
@@ -42,7 +52,7 @@ Two-phase thermal management for power electronics, cooling for AI chips and dat
 
 {%
   include feature.html
-  image="images/photo.jpg"
+  image="images/feature-thermal.svg"
   link="research"
   title="Our Research"
   text=text
@@ -65,7 +75,7 @@ Journal articles and conference papers from the group, updated automatically fro
 
 {%
   include feature.html
-  image="images/photo.jpg"
+  image="images/feature-boiling.svg"
   link="publications"
   title="Our Publications"
   flip=true
@@ -89,7 +99,7 @@ Postdoctoral researchers, fellows and PhD students working across thermal engine
 
 {%
   include feature.html
-  image="images/photo.jpg"
+  image="images/feature-hydrogen.svg"
   link="team"
   title="Our Team"
   text=text

@@ -1,0 +1,249 @@
+---
+---
+
+/* ===== Lab instrument theme: grid, glass panels, mono labels, glowing figures ===== */
+
+body {
+  background-color: var(--background);
+  background-image:
+    linear-gradient(var(--grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 40px 40px;
+  background-attachment: fixed;
+}
+
+/* let the grid + drifting molecules show through sections */
+main > section:nth-of-type(odd) {
+  background: transparent;
+}
+main > section:nth-of-type(even) {
+  background: color-mix(in srgb, var(--background-alt) 70%, transparent);
+  border-top: 1px solid var(--light-gray);
+  border-bottom: 1px solid var(--light-gray);
+}
+
+/* page-wide hydrogen layer */
+#lab-h2-layer {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 0;
+}
+main,
+footer {
+  position: relative;
+  z-index: 1;
+}
+
+/* ===== header: thermal camera banner ===== */
+header.background {
+  overflow: hidden;
+  background: #04060d;
+  color: #f2f6ff;
+  border-bottom: 1px solid #ff8a3d55;
+  box-shadow: 0 0 24px #ff6a1a22;
+}
+header.background:before {
+  display: none;
+}
+header.background a {
+  color: #f2f6ff;
+}
+#lab-thermal {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -1;
+  image-rendering: auto;
+}
+header.background:after {
+  /* scanlines + vignette so text stays readable */
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    repeating-linear-gradient(0deg, #00000022 0 1px, transparent 1px 3px),
+    linear-gradient(180deg, #00000099 0%, #00000044 45%, transparent 75%),
+    radial-gradient(ellipse at center, transparent 40%, #00000099 100%);
+}
+header .title {
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  text-shadow: 0 0 12px #000, 0 0 24px #ff8a3d66;
+}
+header .subtitle {
+  font-family: var(--code);
+  font-size: 0.85rem;
+  letter-spacing: 1px;
+  opacity: 0.85;
+}
+header nav a {
+  font-family: var(--code);
+  font-size: 0.85rem;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  text-shadow: 0 0 8px #000;
+}
+header nav a:hover {
+  color: #ffd29a;
+  text-shadow: 0 0 10px #ff8a3d;
+}
+.thermal-readout {
+  position: absolute;
+  right: 16px;
+  bottom: 8px;
+  font-family: var(--code);
+  font-size: 0.7rem;
+  letter-spacing: 1px;
+  color: #ffffffb3;
+  text-shadow: 0 0 6px #000;
+  pointer-events: none;
+}
+.thermal-scale {
+  display: inline-block;
+  width: 90px;
+  height: 6px;
+  margin: 0 6px;
+  vertical-align: middle;
+  border: 1px solid #ffffff55;
+  background: linear-gradient(90deg, #0b1f5c, #3b1c7a, #b3245c, #f2711c, #ffc04d, #ffffff);
+}
+
+/* ===== headings: mono labels + vapour bubbles ===== */
+h1 {
+  position: relative;
+  font-family: var(--heading);
+  letter-spacing: 3px;
+}
+h2 {
+  position: relative;
+  border-bottom: 1px solid var(--light-gray);
+}
+h2::before {
+  content: "▸ ";
+  color: var(--secondary);
+}
+h1,
+h2 {
+  isolation: isolate;
+}
+.vapour {
+  position: absolute;
+  inset: -30px 0 0 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: -1;
+}
+.vapour i {
+  position: absolute;
+  bottom: -12px;
+  border-radius: 50%;
+  border: 1px solid var(--primary);
+  background: radial-gradient(circle at 30% 30%, #ffffff55, transparent 60%);
+  opacity: 0;
+  animation: rise linear infinite;
+}
+@keyframes rise {
+  0% { transform: translate(0, 0) scale(0.6); opacity: 0; }
+  15% { opacity: 0.55; }
+  100% { transform: translate(var(--dx, 6px), -90px) scale(1.15); opacity: 0; }
+}
+
+/* ===== glass panels ===== */
+.card,
+.citation,
+.portrait,
+.post-excerpt,
+.feature {
+  background: var(--panel);
+  backdrop-filter: blur(6px);
+  border: 1px solid var(--light-gray);
+  border-radius: var(--rounded);
+  transition: border-color var(--transition), box-shadow var(--transition);
+}
+.card:hover,
+.citation:hover,
+.portrait:hover {
+  border-color: var(--primary);
+  box-shadow: 0 0 18px var(--glow);
+}
+.card-subtitle,
+.citation-details,
+.portrait-description,
+.portrait-affiliation,
+.tag {
+  font-family: var(--code);
+  font-size: 0.8rem;
+  letter-spacing: 0.3px;
+}
+.button {
+  font-family: var(--code);
+  letter-spacing: 0.5px;
+}
+
+/* ===== glowing instrument figures ===== */
+.lab-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 16px;
+  margin: 30px 0;
+}
+.lab-stat {
+  position: relative;
+  padding: 18px 16px 14px;
+  border: 1px solid var(--light-gray);
+  border-radius: var(--rounded);
+  background: var(--panel);
+  text-align: left;
+  overflow: hidden;
+}
+.lab-stat::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 2px;
+  background: linear-gradient(90deg, var(--primary), var(--secondary));
+  box-shadow: 0 0 12px var(--glow);
+}
+.lab-stat-value {
+  display: block;
+  font-family: var(--code);
+  font-size: 2.4rem;
+  font-weight: 600;
+  line-height: 1.1;
+  color: var(--primary);
+  text-shadow: 0 0 14px var(--glow), 0 0 28px var(--glow);
+}
+.lab-stat-label {
+  display: block;
+  margin-top: 6px;
+  font-family: var(--code);
+  font-size: 0.75rem;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: var(--gray);
+}
+.lab-funders {
+  font-family: var(--code);
+  font-size: 0.8rem;
+  letter-spacing: 1px;
+  color: var(--gray);
+  text-align: center;
+}
+.lab-funders b {
+  color: var(--text);
+  font-weight: 500;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vapour {
+    display: none;
+  }
+}

@@ -1,36 +1,42 @@
 ---
 ---
 
-// colors
+// "lab instrument" palette — dark by default, with a light variant for the toggle
 [data-dark="false"] {
-  --primary: #0795d9;
-  --secondary: #7dd3fc;
-  --text: #000000;
-  --background: #ffffff;
-  --background-alt: #fafafa;
-  --light-gray: #e0e0e0;
-  --gray: #808080;
-  --dark-gray: #404040;
-  --overlay: #00000020;
+  --primary: #0b7fae;
+  --secondary: #ff7a1a;
+  --text: #0b1020;
+  --background: #f4f7fb;
+  --background-alt: #eaf0f7;
+  --light-gray: #cdd6e3;
+  --gray: #6b7a90;
+  --dark-gray: #33415a;
+  --overlay: #0b102018;
+  --grid: #0b7fae14;
+  --glow: #0b7fae55;
+  --panel: #ffffffcc;
 }
 [data-dark="true"] {
-  --primary: #0795d9;
-  --secondary: #075985;
-  --text: #ffffff;
-  --background: #181818;
-  --background-alt: #1c1c1c;
-  --light-gray: #404040;
-  --gray: #808080;
-  --dark-gray: #b0b0b0;
-  --overlay: #ffffff10;
+  --primary: #22d3ee;
+  --secondary: #ff8a3d;
+  --text: #e6f1ff;
+  --background: #060a14;
+  --background-alt: #0a1120;
+  --light-gray: #1d2a40;
+  --gray: #7d8ba3;
+  --dark-gray: #b9c6da;
+  --overlay: #22d3ee14;
+  --grid: #22d3ee0f;
+  --glow: #22d3ee88;
+  --panel: #0c1526cc;
 }
 
 :root {
   // font families
-  --title: "Barlow", sans-serif;
-  --heading: "Barlow", sans-serif;
-  --body: "Barlow", sans-serif;
-  --code: "Roboto Mono", monospace;
+  --title: "Space Grotesk", sans-serif;
+  --heading: "Space Grotesk", sans-serif;
+  --body: "Inter", sans-serif;
+  --code: "JetBrains Mono", monospace;
 
   // font sizes
   --large: 1.2rem;
@@ -38,17 +44,17 @@
   --xxl: 1.6rem;
 
   // font weights
-  --thin: 200;
+  --thin: 300;
   --regular: 400;
   --semi-bold: 500;
   --bold: 600;
 
   // text line spacing
-  --spacing: 2;
+  --spacing: 1.9;
   --compact: 1.5;
 
   // effects
-  --rounded: 3px;
-  --shadow: 0 0 10px 0 var(--overlay);
+  --rounded: 6px;
+  --shadow: 0 0 18px 0 var(--overlay);
   --transition: 0.2s ease;
 }
