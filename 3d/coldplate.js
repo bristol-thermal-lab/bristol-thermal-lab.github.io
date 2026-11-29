@@ -632,6 +632,7 @@ function mount(root) {
   function frame(now) {
     raf = 0;
     if (!visible || document.hidden) return;
+    const workStart = performance.now();
     timer.update(now);
     // the first frame after a wake can report a tiny negative or invalid step: clamp it
     let dt = timer.getDelta();
@@ -664,11 +665,12 @@ function mount(root) {
       labelsDirty = false;
     }
     adapt(now);
-    perf.js = perf.js * 0.9 + (performance.now() - now) * 0.1;
+    perf.js = perf.js * 0.9 + (performance.now() - workStart) * 0.1;
     perf.pixelRatio = pixelRatio;
     // keep animating while the coolant flows; with reduced motion, only until things settle
     const animating = !reduced || state.rotate || settle-- > 0;
-    if (animating) raf = requestAnimationFrame(frame);
+    // a 'change' event from the controls during this frame may already have scheduled the next one
+    if (animating && !raf) raf = requestAnimationFrame(frame);
   }
   if (/[?&]debug\b/.test(location.search)) window.__coldplate = { state, uniforms, camera, controls, renderer, perf };
   resize();
