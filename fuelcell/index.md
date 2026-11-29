@@ -1,0 +1,75 @@
+---
+title: HT-PEM fuel cell
+description: Interactive 3D model of a high-temperature PEM fuel cell, showing reactant and proton transport and phosphoric acid migration.
+---
+
+# {% include icon.html icon="fa-solid fa-cube" %}HT-PEM fuel cell
+
+High-temperature polymer electrolyte membrane fuel cells (HT-PEMFCs) run at around 160 °C, using a polybenzimidazole (PBI) membrane doped with phosphoric acid as the proton conductor.
+At this temperature the product water leaves as vapour, the catalyst tolerates far more carbon monoxide than in low-temperature cells, and the waste heat is easier to reject or reuse, which matters for fuel-cell propulsion in aircraft.
+Drag to orbit the model, move the current-density slider to change the load, and switch on the acid view to see how phosphoric acid redistributes.
+
+<style>
+  #fuelcell-3d { position: relative; margin: 28px 0 8px; border: 1px solid var(--light-gray); border-radius: 10px; background: color-mix(in srgb, var(--background-alt) 55%, transparent); overflow: hidden; }
+  #fuelcell-3d .fc-stage { position: relative; width: 100%; aspect-ratio: 16 / 10; max-height: 78vh; min-height: 320px; touch-action: none; }
+  #fuelcell-3d .fc-stage canvas { display: block; width: 100%; height: 100%; cursor: grab; }
+  #fuelcell-3d .fc-stage canvas:active { cursor: grabbing; }
+  #fuelcell-3d .fc-labels { position: absolute; inset: 0; pointer-events: none; }
+  #fuelcell-3d .fc-label { font-family: var(--code); font-size: 11px; letter-spacing: 1px; text-transform: uppercase; color: var(--text); background: var(--panel); border: 1px solid var(--light-gray); border-radius: 4px; padding: 3px 7px; white-space: nowrap; }
+  #fuelcell-3d .fc-label.fc-anode { border-color: #c9d6dc; }
+  #fuelcell-3d .fc-label.fc-cathode { border-color: #9fbb9b; }
+  #fuelcell-3d .fc-label.fc-muted { color: var(--gray); }
+  #fuelcell-3d .fc-ui { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; padding: 12px 14px; border-top: 1px solid var(--light-gray); background: var(--panel); }
+  #fuelcell-3d .fc-group { display: inline-flex; border: 1px solid var(--light-gray); border-radius: 6px; overflow: hidden; }
+  #fuelcell-3d .fc-group button { font-family: var(--code); font-size: 12px; letter-spacing: 0.5px; color: var(--gray); background: transparent; border: 0; border-right: 1px solid var(--light-gray); padding: 7px 11px; cursor: pointer; }
+  #fuelcell-3d .fc-group button:last-child { border-right: 0; }
+  #fuelcell-3d .fc-group button:hover { color: var(--text); }
+  #fuelcell-3d .fc-group button[aria-pressed="true"] { color: var(--text); background: color-mix(in srgb, var(--primary) 22%, transparent); }
+  #fuelcell-3d .fc-readout { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center; margin-left: auto; font-family: var(--code); font-size: 12px; color: var(--text); }
+  #fuelcell-3d .fc-readout .fc-note { color: var(--gray); font-size: 11px; }
+  #fuelcell-3d .fc-bar { display: none; align-items: center; gap: 6px; color: var(--gray); font-size: 11px; }
+  #fuelcell-3d .fc-bar i { order: 2; display: block; width: 110px; height: 8px; border-radius: 4px; }
+  #fuelcell-3d .fc-bar em { font-style: normal; }
+  #fuelcell-3d .fc-bar em:last-child { order: 3; }
+  #fuelcell-3d.fc-acid .fc-bar { display: inline-flex; }
+  #fuelcell-3d:not(.fc-ready) { min-height: 360px; display: grid; place-items: center; color: var(--gray); font-family: var(--code); font-size: 12px; }
+  #fuelcell-3d.fc-fallback { padding: 24px; }
+  @media (max-width: 700px) {
+    #fuelcell-3d .fc-stage { aspect-ratio: 4 / 5; }
+    #fuelcell-3d .fc-label { font-size: 9px; padding: 2px 5px; }
+    #fuelcell-3d .fc-readout { margin-left: 0; }
+  }
+  #fuelcell-3d .fc-load { display: inline-flex; align-items: center; gap: 8px; font-family: var(--code); font-size: 12px; color: var(--gray); }
+  #fuelcell-3d .fc-load input { width: 150px; accent-color: var(--primary); }
+  #fuelcell-3d .fc-load b { color: var(--text); font-weight: 500; min-width: 92px; }
+  #fuelcell-3d .fc-legend { display: inline-flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; color: var(--gray); font-size: 11px; }
+  #fuelcell-3d .fc-legend i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--c); margin-right: 4px; vertical-align: -1px; }
+  #fuelcell-3d .fc-bar i { order: 0; }
+  #fuelcell-3d .fc-bar em:last-child { order: 0; }
+</style>
+
+<div id="fuelcell-3d">Loading 3D model…</div>
+
+<script type="module" src="{{ '/assets/3d/fuelcell.js' | relative_url }}"></script>
+
+{% include section.html %}
+
+## What the model shows
+
+- **Section view.** The cell is cut open through one flow channel on each side, so the whole membrane electrode assembly is visible: bipolar plates with flow channels, gas diffusion layers, platinum-on-carbon catalyst layers and the acid-doped PBI membrane in the middle. Layer thicknesses are exaggerated for clarity.
+- **Anode.** Hydrogen flows down the anode channel, diffuses through the gas diffusion layer and is split at the catalyst layer into protons and electrons.
+- **Membrane.** Protons cross the membrane through the phosphoric acid, while electrons travel round the external circuit and power the load.
+- **Cathode.** Oxygen from the air diffuses to the cathode catalyst layer, where it combines with protons and electrons to form water, which leaves as vapour with the cathode stream.
+- **Load.** Raising the current density consumes more of the reactants and speeds up the transport, while the cell voltage falls along the polarisation curve.
+- **Phosphoric acid migration.** The acid is not bound to the polymer, so under load it can move from the cathode towards the anode. Operando X-ray imaging has shown this migration becomes much stronger at high current densities, roughly above 0.4 A cm⁻², and can flood the anode gas diffusion layer. The acid view shows this trend.
+
+The voltage, power and acid profiles come from a simple illustrative model chosen to show these trends. They are not simulation or measurement results.
+
+{%
+  include button.html
+  link="research"
+  text="Our research on hydrogen fuel cells for clean aviation"
+  icon="fa-solid fa-arrow-right"
+  flip=true
+  style="bare"
+%}

@@ -15,10 +15,11 @@ export default defineConfig({
     rolldownOptions: {
       input: {
         coldplate: resolve(import.meta.dirname, "3d/coldplate.js"),
+        fuelcell: resolve(import.meta.dirname, "3d/fuelcell.js"),
       },
       output: {
         entryFileNames: "[name].js",
-        chunkFileNames: "chunks/[name]-[hash].js",
+        chunkFileNames: "chunks/shared-[hash].js", // three.js and other code shared by the scenes
         assetFileNames: "chunks/[name]-[hash][extname]",
       },
       preserveEntrySignatures: false,

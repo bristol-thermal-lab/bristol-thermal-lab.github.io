@@ -31,6 +31,14 @@ Thermal solutions for 2.5D/3D-stacked AI hardware (GPU + HBM) and pump-driven tw
 
 HT-PEMFC component and MEA research, including phosphoric acid migration and multi-scale modelling, aimed at fuel-cell propulsion for zero-emission flight.
 
+{%
+  include button.html
+  link="fuelcell"
+  text="Explore an interactive 3D HT-PEM fuel cell"
+  icon="fa-solid fa-cube"
+  style="bare"
+%}
+
 ## Hydrogen storage and integrated energy systems
 
 Coupling MgH₂ solid-state hydrogen storage with fuel cells and organic Rankine cycles to recover heat and improve system efficiency.
