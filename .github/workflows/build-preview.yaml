@@ -29,6 +29,20 @@ jobs:
           ruby-version: "3.4"
           bundler-cache: true
 
+      - name: Install Node.js
+        if: github.event.action != 'closed'
+        uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Build three.js scenes
+        if: github.event.action != 'closed'
+        # runs potentially untrusted code
+        run: |
+          npm ci
+          npm run build
+
       - name: Get Pages URL
         if: github.event.action != 'closed'
         id: pages
