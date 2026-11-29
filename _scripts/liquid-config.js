@@ -2,14 +2,25 @@
 // Colours, speed and interaction can be tuned here; see the README in the effect package for every option.
 (function () {
   var DARK = {
-    palette: ["#060f2e", "#1340e8", "#20b6f5", "#6a3cf0", "#b02a9a"], // navy, electric blue, cyan, violet, magenta
-    brightness: 0.62,
-    grid: 0.05,
+    palette: ["#2b3035", "#6c8391", "#8fa5a3", "#8b8199", "#ad8f88"], // Morandi: charcoal, dusty blue, grey teal, mauve, clay rose
+    brightness: 0.7,
+    grid: 0.02,
+    intensity: 1.0,
+    dissipation: 0.05,
+    depth: 1.0,
+    distortion: 1.0,
+    vorticity: 6,
   };
   var LIGHT = {
-    palette: ["#eef3fb", "#c9d9f7", "#b4e6f6", "#d6cbf6", "#f1d0ea"], // pale versions for the light theme
-    brightness: 1.0,
-    grid: 0.03,
+    palette: ["#efebe6", "#dde3e5", "#dfe3d9", "#e3dce3", "#ebdfd8"], // Morandi pales: oat, mist blue, sage, lilac grey, blush
+    brightness: 1.04,
+    grid: 0.02,
+    // softer surface lighting on the pale theme; distortion / vorticity are scaled up so the flow itself is unchanged
+    intensity: 0.4,
+    dissipation: 0.0, // no fading towards dark on the pale theme
+    depth: 0.3, //      flatter light/dark variation
+    distortion: 2.5,
+    vorticity: 15,
   };
   function theme() {
     return document.documentElement.dataset.dark === "false" ? LIGHT : DARK;
@@ -18,14 +29,24 @@
     {
       flowSpeed: 1.0, //        overall speed of the liquid
       viscosity: 0.35, //       0–1, higher = smoother and calmer
-      distortion: 1.0, //       strength of the swirling flow
-      vorticity: 6, //          small-scale swirl strength
       colorBlend: 0.35, //      how fast new colour flows in
       mouseRadius: 0.1, //      size of the stir around the cursor
       mouseForce: 1.0, //       how hard the cursor pushes the liquid
       heatRate: 1.0, //         how fast the cursor heats the liquid
       coolingTime: 3.0, //      seconds for heat to fade
-      thermalOpacity: 0.8, //   visibility of the thermal colours
+      thermalOpacity: 0.75, //  visibility of the thermal colours
+      iridescence: 0.15, //     keep the sheen subtle for the muted palette
+      // thermal colour map in muted Morandi tones (same order: cool navy -> cyan -> green/yellow -> orange -> soft red -> white)
+      thermalStops: [
+        [0.0, "#3b4a63"],
+        [0.22, "#5f82a3"],
+        [0.36, "#82adb4"],
+        [0.5, "#9fbb9b"],
+        [0.62, "#d5c78f"],
+        [0.75, "#d9a275"],
+        [0.88, "#c77d70"],
+        [1.0, "#f3e9df"],
+      ],
     },
     theme()
   );

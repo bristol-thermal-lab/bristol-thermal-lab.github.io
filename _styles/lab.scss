@@ -39,16 +39,16 @@ footer {
 /* ===== header: thermal camera banner ===== */
 header.background {
   overflow: hidden;
-  background: #04060d;
-  color: #f2f6ff;
-  border-bottom: 1px solid #ff8a3d55;
-  box-shadow: 0 0 24px #ff6a1a22;
+  background: #1f2226;
+  color: #f1ece5;
+  border-bottom: 1px solid #c9a59855;
+  box-shadow: 0 0 24px #00000033;
 }
 header.background:before {
   display: none;
 }
 header.background a {
-  color: #f2f6ff;
+  color: #f1ece5;
 }
 #lab-thermal {
   position: absolute;
@@ -66,14 +66,22 @@ header.background:after {
   z-index: -1;
   pointer-events: none;
   background:
-    repeating-linear-gradient(0deg, #00000022 0 1px, transparent 1px 3px),
-    linear-gradient(180deg, #00000099 0%, #00000044 45%, transparent 75%),
-    radial-gradient(ellipse at center, transparent 40%, #00000099 100%);
+    repeating-linear-gradient(0deg, #00000014 0 1px, transparent 1px 3px),
+    linear-gradient(180deg, #1f222688 0%, #1f222633 45%, transparent 75%),
+    radial-gradient(ellipse at center, transparent 40%, #1f222699 100%);
 }
-header .title {
-  font-weight: 600;
-  letter-spacing: 0.5px;
-  text-shadow: 0 0 12px #000, 0 0 24px #ff8a3d66;
+/* lab name: Avenir Next (Apple), three times the template size */
+header .title,
+header[data-big] .title {
+  font-family: var(--title);
+  font-size: clamp(2.2rem, 6.6vw, 4.8rem);
+  font-weight: 500;
+  line-height: 1.08;
+  letter-spacing: 0.01em;
+  white-space: normal;
+  text-wrap: balance;
+  color: #f4efe8;
+  text-shadow: 0 2px 18px #1f2226cc;
 }
 header .subtitle {
   font-family: var(--code);
@@ -89,8 +97,8 @@ header nav a {
   text-shadow: 0 0 8px #000;
 }
 header nav a:hover {
-  color: #ffd29a;
-  text-shadow: 0 0 10px #ff8a3d;
+  color: #e8cbb8;
+  text-shadow: 0 0 10px #1f2226;
 }
 .thermal-readout {
   position: absolute;
@@ -99,7 +107,7 @@ header nav a:hover {
   font-family: var(--code);
   font-size: 0.7rem;
   letter-spacing: 1px;
-  color: #ffffffb3;
+  color: #f1ece5b3;
   text-shadow: 0 0 6px #000;
   pointer-events: none;
 }
@@ -109,8 +117,8 @@ header nav a:hover {
   height: 6px;
   margin: 0 6px;
   vertical-align: middle;
-  border: 1px solid #ffffff55;
-  background: linear-gradient(90deg, #0b1f5c, #3b1c7a, #b3245c, #f2711c, #ffc04d, #ffffff);
+  border: 1px solid #f1ece555;
+  background: linear-gradient(90deg, #3a4660, #686280, #a67076, #c98c6c, #dec092, #f3ece2);
 }
 
 /* ===== headings: mono labels + vapour bubbles ===== */
@@ -143,7 +151,7 @@ h2 {
   bottom: -12px;
   border-radius: 50%;
   border: 1px solid var(--primary);
-  background: radial-gradient(circle at 30% 30%, #ffffff55, transparent 60%);
+  background: radial-gradient(circle at 30% 30%, #ffffff33, transparent 60%);
   opacity: 0;
   animation: rise linear infinite;
 }
@@ -218,7 +226,7 @@ h2 {
   font-weight: 600;
   line-height: 1.1;
   color: var(--primary);
-  text-shadow: 0 0 14px var(--glow), 0 0 28px var(--glow);
+  text-shadow: 0 0 16px var(--glow);
 }
 .lab-stat-label {
   display: block;

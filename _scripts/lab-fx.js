@@ -8,15 +8,15 @@
 {
   const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  // colour map: deep blue -> purple -> red -> orange -> yellow -> white
+  // colour map (Morandi-toned): slate -> dusty indigo -> mauve -> clay rose -> terracotta -> sand -> cream
   const stops = [
-    [0.0, [3, 6, 32]],
-    [0.22, [11, 31, 92]],
-    [0.42, [59, 28, 122]],
-    [0.6, [179, 36, 92]],
-    [0.75, [242, 113, 28]],
-    [0.9, [255, 192, 77]],
-    [1.0, [255, 255, 255]],
+    [0.0, [31, 34, 38]],
+    [0.22, [58, 70, 96]],
+    [0.42, [104, 98, 128]],
+    [0.6, [166, 112, 118]],
+    [0.75, [201, 140, 108]],
+    [0.9, [222, 192, 146]],
+    [1.0, [243, 236, 226]],
   ];
   const lut = new Uint8ClampedArray(256 * 3);
   for (let i = 0; i < 256; i++) {

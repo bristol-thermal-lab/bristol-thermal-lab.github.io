@@ -40,6 +40,7 @@
     brightness: 0.78, //          overall brightness of the background
     iridescence: 0.5, //         0–1 subtle iridescent sheen
     grid: 0.05, //               0–1 opacity of fine lab grid lines (0 = none)
+    depth: 1.0, //               0–1 light/dark variation inside the liquid (lower = flatter, good for pale palettes)
     // mouse / touch
     mouseRadius: 0.1, //         radius of the disturbance (fraction of the shorter side)
     mouseForce: 1.0, //          how strongly movement pushes the liquid
@@ -61,6 +62,7 @@
     container: null, //          element to fill; null = whole viewport (position: fixed)
     respectReducedMotion: true,
     fallbackCSS: true,
+    thermalStops: null, //       optional custom colour map: [[0,"#hex"], …, [1,"#hex"]] (null = built-in)
   };
 
   var THERMAL_STOPS = [
@@ -158,7 +160,7 @@
     // colour source: palette colours from a slowly drifting warped noise field
     dyeSource:
       HEAD + NOISE +
-      "uniform sampler2D uDye; uniform vec3 pal[5]; uniform float uTime; uniform float dt; uniform float rate; uniform float aspect;\n" +
+      "uniform sampler2D uDye; uniform vec3 pal[5]; uniform float uTime; uniform float dt; uniform float rate; uniform float aspect; uniform float depth;\n" +
       "vec3 palette(float t){ t=clamp(t,0.0,1.0)*4.0; vec3 c=pal[0];\n" +
       " c=mix(c,pal[1],smoothstep(0.0,1.0,t)); c=mix(c,pal[2],smoothstep(1.0,2.0,t));\n" +
       " c=mix(c,pal[3],smoothstep(2.0,3.0,t)); c=mix(c,pal[4],smoothstep(3.0,4.0,t)); return c; }\n" +
@@ -167,7 +169,7 @@
       " float f=snoise(vec3(p*0.85+w*1.3,uTime*0.045))*0.5+0.5;\n" +
       " float g=snoise(vec3(p*1.2-w*0.8,uTime*0.07+4.0))*0.5+0.5;\n" +
       " float idx=pow(clamp(f*0.9+g*0.15,0.0,1.0),1.35);\n" + // navy/blue most of the time, magenta rarely
-      " vec3 target=palette(idx)*(0.55+0.65*smoothstep(0.25,0.95,g));\n" +
+      " vec3 target=palette(idx)*mix(1.0,0.55+0.65*smoothstep(0.25,0.95,g),depth);\n" +
       " vec3 d=texture(uDye,vUv).rgb;\n" +
       " vec3 nb=(texture(uDye,vL).rgb+texture(uDye,vR).rgb+texture(uDye,vT).rgb+texture(uDye,vB).rgb)*0.25; d=mix(d,nb,0.22);\n" +
       " d=mix(d,target,1.0-exp(-rate*dt));\n" +
@@ -226,13 +228,14 @@
       " float t=(C+k*(L+R+T+B-4.0*C))*decay; o=vec4(max(t,0.0),0.0,0.0,1.0); }",
   };
 
-  function displayFS() {
+  function displayFS(STOPS) {
+    STOPS = STOPS || THERMAL_STOPS;
     var s = "",
       m = "vec3 thermal(float t){ vec3 c=TC0;\n";
-    for (var i = 0; i < THERMAL_STOPS.length; i++) {
-      var c = hex(THERMAL_STOPS[i][1]);
+    for (var i = 0; i < STOPS.length; i++) {
+      var c = hex(STOPS[i][1]);
       s += "const vec3 TC" + i + "=vec3(" + c.map(function (x) { return x.toFixed(4); }).join(",") + ");\n";
-      s += "const float TS" + i + "=" + THERMAL_STOPS[i][0].toFixed(3) + ";\n";
+      s += "const float TS" + i + "=" + STOPS[i][0].toFixed(3) + ";\n";
       if (i) m += " c=mix(c,TC" + i + ",smoothstep(TS" + (i - 1) + ",TS" + i + ",t));\n";
     }
     m += " return c; }\n";
@@ -265,7 +268,7 @@
       " col=mix(col,tc,ta)+tc*ta*0.18*smoothstep(0.55,1.0,tv);\n" +
       " vec2 px=gl_FragCoord.xy/dpr;\n" + // fine lab grid
       " vec2 gl=abs(fract(px/40.0-0.5)-0.5)*40.0;\n" +
-      " col+=grid*vec3(0.13,0.83,0.93)*(1.0-smoothstep(0.0,1.0,min(gl.x,gl.y)))*0.35;\n" +
+      " col+=grid*pal[2]*(1.0-smoothstep(0.0,1.0,min(gl.x,gl.y)))*0.35;\n" +
       " vec2 q=vUv-0.5; col*=1.0-0.35*dot(q,q)*1.6;\n" + // vignette
       " col+=(hash(gl_FragCoord.xy+uTime)-0.5)/255.0;\n" + // dithering: no banding
       " o=vec4(col,1.0); }"
@@ -436,7 +439,7 @@
     var gl = this.gl;
     this.prog = {};
     for (var k in FS) this.prog[k] = new Program(gl, FS[k]);
-    this.prog.display = new Program(gl, displayFS());
+    this.prog.display = new Program(gl, displayFS(this.cfg.thermalStops));
     var vao = gl.createVertexArray();
     gl.bindVertexArray(vao);
     var vb = gl.createBuffer();
@@ -780,6 +783,7 @@
     gl.uniform1f(p.u.dt, dt);
     gl.uniform1f(p.u.rate, cfg.colorBlend);
     gl.uniform1f(p.u.aspect, aspect);
+    gl.uniform1f(p.u.depth, cfg.depth);
     this._blit(d.write);
     d.swap();
     p = pr.advect;
