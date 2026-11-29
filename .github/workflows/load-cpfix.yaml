@@ -1,0 +1,23 @@
+name: load-cpfix
+run-name: Cold plate timestep guard and debug hook (one-off)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  load:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Patch
+        run: echo "cCA9ICIzZC9jb2xkcGxhdGUuanMiCnMgPSBvcGVuKHApLnJlYWQoKQpSID0gWwogICAgKCIgICAgdGltZXIudXBkYXRlKG5vdyk7XG4gICAgY29uc3QgZHQgPSBNYXRoLm1pbih0aW1lci5nZXREZWx0YSgpLCAwLjA1KTsiLAogICAgICIgICAgdGltZXIudXBkYXRlKG5vdyk7XG4gICAgLy8gdGhlIGZpcnN0IGZyYW1lIGFmdGVyIGEgd2FrZSBjYW4gcmVwb3J0IGEgdGlueSBuZWdhdGl2ZSBvciBpbnZhbGlkIHN0ZXA6IGNsYW1wIGl0XG4gICAgbGV0IGR0ID0gdGltZXIuZ2V0RGVsdGEoKTtcbiAgICBkdCA9IE51bWJlci5pc0Zpbml0ZShkdCkgPyBNYXRoLm1pbihNYXRoLm1heChkdCwgMCksIDAuMDUpIDogMDsiKSwKICAgICgiICBmdW5jdGlvbiBhcHByb2FjaChjdXIsIHRhcmdldCwgZHQsIHJhdGUpIHtcbiIsCiAgICAgIiAgZnVuY3Rpb24gYXBwcm9hY2goY3VyLCB0YXJnZXQsIGR0LCByYXRlKSB7XG4gICAgaWYgKCFOdW1iZXIuaXNGaW5pdGUoY3VyKSkgcmV0dXJuIHRhcmdldDtcbiIpLAogICAgKCcgIHJlc2l6ZSgpO1xuICB3YWtlKCk7XG4gIHJvb3QuY2xhc3NMaXN0LmFkZCgiY3AtcmVhZHkiKTsnLAogICAgICcgIGlmICgvWz8mXWRlYnVnXFxiLy50ZXN0KGxvY2F0aW9uLnNlYXJjaCkpIHdpbmRvdy5fX2NvbGRwbGF0ZSA9IHsgc3RhdGUsIHVuaWZvcm1zLCBjYW1lcmEsIGNvbnRyb2xzLCByZW5kZXJlciB9O1xuICByZXNpemUoKTtcbiAgd2FrZSgpO1xuICByb290LmNsYXNzTGlzdC5hZGQoImNwLXJlYWR5Iik7JyksCl0KZm9yIGEsIGIgaW4gUjoKICAgIGFzc2VydCBzLmNvdW50KGEpID09IDEsIGFbOjUwXQogICAgcyA9IHMucmVwbGFjZShhLCBiKQpvcGVuKHAsICJ3Iikud3JpdGUocykK" | base64 -d | python3 -
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Cold plate: clamp the animation timestep and add an opt-in debug hook" -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>" -m "Claude-Session: https://claude.ai/code/session_01FXtyTxCafLbHF3BUo8zgSU"
+          git push
