@@ -74,16 +74,21 @@ function glslColourMap() {
   }
   return s + "  return c; }";
 }
-function colourMapJS(t, out) {
-  t = clamp01(t);
-  const c = new THREE.Color(STOPS[0][1]);
-  for (let i = 1; i < STOPS.length; i++) {
-    const a = STOPS[i - 1][0];
-    const b = STOPS[i][0];
-    c.lerp(new THREE.Color(STOPS[i][1]), smoothstep(a, b, t));
+// the same colour map as a 256-entry lookup table (linear RGB), so colouring the coolant allocates nothing per frame
+const COLOUR_LUT = (() => {
+  const lut = new Float32Array(256 * 3);
+  const stops = STOPS.map(([t, hex]) => [t, new THREE.Color(hex)]);
+  const c = new THREE.Color();
+  for (let i = 0; i < 256; i++) {
+    const t = i / 255;
+    c.copy(stops[0][1]);
+    for (let k = 1; k < stops.length; k++) c.lerp(stops[k][1], smoothstep(stops[k - 1][0], stops[k][0], t));
+    lut[i * 3] = c.r;
+    lut[i * 3 + 1] = c.g;
+    lut[i * 3 + 2] = c.b;
   }
-  return out.copy(c);
-}
+  return lut;
+})();
 
 // ------------------------------------------------------------------ helpers
 function clamp01(v) {
@@ -441,7 +446,6 @@ function mount(root) {
   const particles = new THREE.Points(pGeom, pMat);
   particles.renderOrder = 2;
   scene.add(particles);
-  const tmpCol = new THREE.Color();
   const vapour = new THREE.Color("#ece6dd");
   const plenumIn = -G.portX;
   const plenumOut = G.portX;
@@ -500,17 +504,19 @@ function mount(root) {
       pos[i * 3 + 1] = y + (inTube && exploded ? 1e4 : 0);
       pos[i * 3 + 2] = z;
       if (boiling) {
-        tmpCol.copy(vapour);
+        col[i * 3] = vapour.r;
+        col[i * 3 + 1] = vapour.g;
+        col[i * 3 + 2] = vapour.b;
         size[i] = (0.32 + 0.42 * growth) * (x > G.channelEnd ? 1.15 : 1);
         kind[i] = 1;
       } else {
-        colourMapJS(coolantTemperature(x, two) + 0.05, tmpCol);
+        const k = Math.min(255, Math.max(0, ((coolantTemperature(x, two) + 0.05) * 255) | 0)) * 3;
+        col[i * 3] = COLOUR_LUT[k];
+        col[i * 3 + 1] = COLOUR_LUT[k + 1];
+        col[i * 3 + 2] = COLOUR_LUT[k + 2];
         size[i] = 0.42;
         kind[i] = 0;
       }
-      col[i * 3] = tmpCol.r;
-      col[i * 3 + 1] = tmpCol.g;
-      col[i * 3 + 2] = tmpCol.b;
     }
     pGeom.attributes.position.needsUpdate = true;
     pGeom.attributes.aColor.needsUpdate = true;
@@ -538,7 +544,10 @@ function mount(root) {
   const tmaxEl = readout.querySelector(".cp-tmax");
   const dtEl = readout.querySelector(".cp-dt");
   let lastReadout = "";
+  let readoutTwo = -1;
   function updateReadout() {
+    if (state.two === readoutTwo) return;
+    readoutTwo = state.two;
     let tmax = 0;
     let tmin = 1;
     for (let x = -hx; x <= hx; x += 2) {
@@ -559,7 +568,30 @@ function mount(root) {
   }
 
   // ---------------- sizing, visibility and the render loop
+  // adaptive resolution: if frames are consistently slow, render fewer pixels (never below 1 px per CSS px)
+  let pixelRatio = renderer.getPixelRatio();
+  let frameEma = 16.7;
+  let lastNow = 0;
+  let sinceChange = 0;
+  function adapt(now) {
+    const interval = lastNow ? now - lastNow : 16.7;
+    lastNow = now;
+    if (interval > 200) return; // paused or in the background: not a measure of speed
+    frameEma = frameEma * 0.95 + interval * 0.05;
+    if (++sinceChange > 90 && frameEma > 22 && pixelRatio > 1) {
+      pixelRatio = Math.max(1, pixelRatio - 0.25);
+      renderer.setPixelRatio(pixelRatio);
+      sinceChange = 0;
+      resize();
+    }
+  }
+  const lastView = new THREE.Matrix4();
+  let lastExplode = -1;
+  let labelsDirty = true;
+  const perf = { js: 0, pixelRatio };
+
   function resize() {
+    labelsDirty = true;
     const w = stage.clientWidth;
     const h = stage.clientHeight;
     if (!w || !h) return;
@@ -618,18 +650,27 @@ function mount(root) {
     });
     chipGlow.material.opacity = 0.35 * state.explode * (1 - 0.4 * state.two);
     bodyEdges.material.opacity = 0.25 * (1 - state.thermal);
-    root.classList.toggle("cp-thermal", state.thermalTarget === 1);
+    if (root.classList.contains("cp-thermal") !== (state.thermalTarget === 1))
+      root.classList.toggle("cp-thermal", state.thermalTarget === 1);
     controls.autoRotate = state.rotate;
     controls.update(dt);
     updateParticles(reduced ? 0 : dt);
     updateReadout();
     renderer.render(scene, camera);
-    labels.render(scene, camera);
+    if (labelsDirty || state.explode !== lastExplode || !lastView.equals(camera.matrixWorld)) {
+      labels.render(scene, camera);
+      lastView.copy(camera.matrixWorld);
+      lastExplode = state.explode;
+      labelsDirty = false;
+    }
+    adapt(now);
+    perf.js = perf.js * 0.9 + (performance.now() - now) * 0.1;
+    perf.pixelRatio = pixelRatio;
     // keep animating while the coolant flows; with reduced motion, only until things settle
     const animating = !reduced || state.rotate || settle-- > 0;
     if (animating) raf = requestAnimationFrame(frame);
   }
-  if (/[?&]debug\b/.test(location.search)) window.__coldplate = { state, uniforms, camera, controls, renderer };
+  if (/[?&]debug\b/.test(location.search)) window.__coldplate = { state, uniforms, camera, controls, renderer, perf };
   resize();
   wake();
   root.classList.add("cp-ready");
