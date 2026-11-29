@@ -1,0 +1,19 @@
+{
+  "name": "bristol-thermal-lab-3d",
+  "private": true,
+  "type": "module",
+  "description": "three.js scenes for the lab website, bundled by Vite into assets/3d/ during the site build",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build"
+  },
+  "dependencies": {
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "vite": "^8.4.0"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

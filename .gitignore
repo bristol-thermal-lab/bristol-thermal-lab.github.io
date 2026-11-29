@@ -7,7 +7,6 @@ debug.log
 __pycache__
 .DS_STORE
 .env*
-package.json
-package-lock.json
 yarn.lock
 node_modules
+assets/3d

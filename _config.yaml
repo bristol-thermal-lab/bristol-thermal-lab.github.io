@@ -68,6 +68,12 @@ exclude:
   - README.md
   - LICENSE.md
   - CITATION.cff
+  # three.js sources and tooling (the bundled output in assets/3d is kept)
+  - 3d
+  - node_modules
+  - package.json
+  - package-lock.json
+  - vite.config.js
 
 # configure jekyll spaceship
 jekyll-spaceship:
