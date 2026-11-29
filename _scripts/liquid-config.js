@@ -22,6 +22,12 @@
     distortion: 2.5,
     vorticity: 15,
   };
+  // pages that keep a plain background (no liquid layer, no drifting H2 molecules), e.g. pages with their own 3D scene
+  var PLAIN_PAGES = [/\/coldplate\/?(index\.html)?$/];
+  if (PLAIN_PAGES.some(function (re) { return re.test(location.pathname); })) {
+    window.LIQUID_FLUID_AUTO = false;
+    document.documentElement.setAttribute("data-plain-bg", "");
+  }
   function theme() {
     return document.documentElement.dataset.dark === "false" ? LIGHT : DARK;
   }

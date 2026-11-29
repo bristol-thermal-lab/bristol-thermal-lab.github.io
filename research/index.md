@@ -15,6 +15,14 @@ Our work brings together experiments, modelling and data-driven methods to manag
 
 Microchannel flow boiling, pool boiling on engineered surfaces and vapour chambers for cooling high-heat-flux IGBT/SiC modules and electrified propulsion systems.
 
+{%
+  include button.html
+  link="coldplate"
+  text="Explore an interactive 3D microchannel cold plate"
+  icon="fa-solid fa-cube"
+  style="bare"
+%}
+
 ## Cooling for AI chips and data centres
 
 Thermal solutions for 2.5D/3D-stacked AI hardware (GPU + HBM) and pump-driven two-phase liquid cooling at data-centre scale.
