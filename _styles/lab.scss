@@ -8,15 +8,17 @@ body {
   background-color: var(--background);
 }
 
-/* let the grid + drifting molecules show through sections */
-main > section:nth-of-type(odd) {
-  background: transparent;
+/* let the liquid background show through every section (the template gives sections an opaque fill) */
+main > section,
+main > section.background {
+  background-color: transparent !important;
+  background-image: none !important;
 }
 main > section:nth-of-type(even) {
-  background: color-mix(in srgb, var(--background-alt) 45%, transparent);
-  backdrop-filter: blur(2px);
+  background-color: color-mix(in srgb, var(--background-alt) 45%, transparent) !important;
   border-top: 1px solid var(--light-gray);
   border-bottom: 1px solid var(--light-gray);
+  backdrop-filter: blur(2px);
 }
 
 /* page-wide hydrogen layer */
