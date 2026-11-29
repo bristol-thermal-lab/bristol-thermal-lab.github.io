@@ -245,8 +245,9 @@
     countUp();
     const header = document.querySelector("header.background");
     if (header) thermal(header);
-    if (!reduce) vapour();
-    hydrogen();
+    const plain = document.documentElement.hasAttribute("data-plain-bg");
+    if (!reduce && !plain) vapour();
+    if (!plain) hydrogen();
   };
 
   if (document.readyState === "loading")
