@@ -1,37 +1,37 @@
 [data-dark=false] {
-  --primary: #0b7fae;
-  --secondary: #ff7a1a;
-  --text: #0b1020;
-  --background: #f4f7fb;
-  --background-alt: #eaf0f7;
-  --light-gray: #cdd6e3;
-  --gray: #6b7a90;
-  --dark-gray: #33415a;
-  --overlay: #0b102018;
-  --grid: #0b7fae14;
-  --glow: #0b7fae55;
-  --panel: #ffffffcc;
+  --primary: #6d8593;
+  --secondary: #a9806f;
+  --text: #3e4146;
+  --background: #ebe7e1;
+  --background-alt: #e2dcd4;
+  --light-gray: #d2cbc1;
+  --gray: #8a847c;
+  --dark-gray: #5b5751;
+  --overlay: #3e414612;
+  --grid: #6d859312;
+  --glow: #6d859333;
+  --panel: #f4f1ecd9;
 }
 
 [data-dark=true] {
-  --primary: #22d3ee;
-  --secondary: #ff8a3d;
-  --text: #e6f1ff;
-  --background: #060a14;
-  --background-alt: #0a1120;
-  --light-gray: #1d2a40;
-  --gray: #7d8ba3;
-  --dark-gray: #b9c6da;
-  --overlay: #22d3ee14;
-  --grid: #22d3ee0f;
-  --glow: #22d3ee88;
-  --panel: #0c1526cc;
+  --primary: #a3b6c0;
+  --secondary: #c9a598;
+  --text: #e5dfd7;
+  --background: #26292d;
+  --background-alt: #2f3337;
+  --light-gray: #43484e;
+  --gray: #9c968f;
+  --dark-gray: #cfc8be;
+  --overlay: #a3b6c012;
+  --grid: #a3b6c00d;
+  --glow: #a3b6c033;
+  --panel: #2c3034cc;
 }
 
 :root {
   --webfont: "Inter", sans-serif;
   --webfont-mono: "JetBrains Mono", monospace;
-  --title: -apple-system, BlinkMacSystemFont, "SF Pro Display", Inter, "Segoe UI", sans-serif;
+  --title: "Avenir Next", "SF Pro Display", -apple-system, BlinkMacSystemFont, Inter, "Segoe UI", sans-serif;
   --heading: -apple-system, BlinkMacSystemFont, "SF Pro Display", Inter, "Segoe UI", sans-serif;
   --body: -apple-system, BlinkMacSystemFont, "SF Pro Text", Inter, "Segoe UI", sans-serif;
   --code: ui-monospace, "SF Mono", SFMono-Regular, "JetBrains Mono", Menlo, Consolas, monospace;
