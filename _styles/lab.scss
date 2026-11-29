@@ -4,12 +4,8 @@
 /* ===== Lab instrument theme: grid, glass panels, mono labels, glowing figures ===== */
 
 body {
+  /* the liquid background canvas (liquid-fluid-background.js) sits behind everything */
   background-color: var(--background);
-  background-image:
-    linear-gradient(var(--grid) 1px, transparent 1px),
-    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
-  background-size: 40px 40px;
-  background-attachment: fixed;
 }
 
 /* let the grid + drifting molecules show through sections */
@@ -17,7 +13,8 @@ main > section:nth-of-type(odd) {
   background: transparent;
 }
 main > section:nth-of-type(even) {
-  background: color-mix(in srgb, var(--background-alt) 70%, transparent);
+  background: color-mix(in srgb, var(--background-alt) 45%, transparent);
+  backdrop-filter: blur(2px);
   border-top: 1px solid var(--light-gray);
   border-bottom: 1px solid var(--light-gray);
 }
