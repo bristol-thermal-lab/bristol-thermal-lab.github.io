@@ -3,7 +3,7 @@
 (function () {
   var DARK = {
     palette: ["#060f2e", "#1340e8", "#20b6f5", "#6a3cf0", "#b02a9a"], // navy, electric blue, cyan, violet, magenta
-    brightness: 0.78,
+    brightness: 0.62,
     grid: 0.05,
   };
   var LIGHT = {
