@@ -592,6 +592,7 @@ function mount(root) {
     }
   }
   function approach(cur, target, dt, rate) {
+    if (!Number.isFinite(cur)) return target;
     const k = 1 - Math.exp(-rate * dt);
     const v = cur + (target - cur) * k;
     return Math.abs(target - v) < 0.002 ? target : v;
@@ -600,7 +601,9 @@ function mount(root) {
     raf = 0;
     if (!visible || document.hidden) return;
     timer.update(now);
-    const dt = Math.min(timer.getDelta(), 0.05);
+    // the first frame after a wake can report a tiny negative or invalid step: clamp it
+    let dt = timer.getDelta();
+    dt = Number.isFinite(dt) ? Math.min(Math.max(dt, 0), 0.05) : 0;
     state.thermal = approach(state.thermal, state.thermalTarget, dt, 4);
     state.two = approach(state.two, state.twoTarget, dt, 2.2);
     state.explode = approach(state.explode, state.explodeTarget, dt, 3.5);
@@ -626,6 +629,7 @@ function mount(root) {
     const animating = !reduced || state.rotate || settle-- > 0;
     if (animating) raf = requestAnimationFrame(frame);
   }
+  if (/[?&]debug\b/.test(location.search)) window.__coldplate = { state, uniforms, camera, controls, renderer };
   resize();
   wake();
   root.classList.add("cp-ready");
