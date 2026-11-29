@@ -36,6 +36,11 @@
     const readout = document.createElement("div");
     readout.className = "thermal-readout";
     header.append(readout);
+    readout.innerHTML = "IR&nbsp;CAM&nbsp;·&nbsp;20&nbsp;°C<span class='thermal-scale'></span>";
+    const peakText = document.createTextNode("");
+    readout.append(peakText);
+    let lastPeak = "";
+    const interval = document.documentElement.hasAttribute("data-plain-bg") ? 66 : 33;
 
     const ctx = canvas.getContext("2d");
     const low = document.createElement("canvas");
@@ -133,12 +138,13 @@
         ctx.fill();
       }
 
-      readout.innerHTML =
-        "IR&nbsp;CAM&nbsp;·&nbsp;20&nbsp;°C<span class='thermal-scale'></span>" +
-        (20 + max * 105).toFixed(1) +
-        "&nbsp;°C";
+      const peak = (20 + max * 105).toFixed(1) + "\u00a0°C";
+      if (peak !== lastPeak) {
+        lastPeak = peak;
+        peakText.nodeValue = peak;
+      }
 
-      if (!reduce) setTimeout(() => requestAnimationFrame(frame), 33);
+      if (!reduce) setTimeout(() => requestAnimationFrame(frame), interval);
     };
     frame();
   };
