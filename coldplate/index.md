@@ -7,6 +7,7 @@ description: Interactive 3D model of a microchannel cold plate, comparing single
 
 A microchannel cold plate takes heat away from a power device through many narrow channels machined into a copper base.
 Drag to orbit the model, scroll or pinch to zoom, and switch to the temperature view to see where the heat goes.
+Your cursor is a heat source too: hover over the plate and the heat spreads through the copper, is carried downstream by the coolant and fades away, much faster with two-phase boiling.
 With two-phase flow boiling, the coolant absorbs heat as it turns into vapour, so the plate stays cooler and its temperature is far more uniform than with single-phase liquid cooling.
 
 <style>

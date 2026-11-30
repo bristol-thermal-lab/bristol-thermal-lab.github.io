@@ -55,13 +55,20 @@ function coolantTemperature(x, twoPhase) {
 }
 const GLSL_TEMPERATURE = /* glsl */ `
 uniform float uTwoPhase;
+uniform sampler2D uHeatMap;
+uniform float uHeatGain;
+// heat added by the cursor, stored on a grid over the plate footprint
+float heatExtra(vec3 p){
+  vec2 uv = vec2((p.x + ${(GEOM.length / 2).toFixed(2)}) / ${GEOM.length.toFixed(2)}, (p.z + ${(GEOM.width / 2).toFixed(2)}) / ${GEOM.width.toFixed(2)});
+  return texture2D(uHeatMap, uv).r * uHeatGain;
+}
 float tempField(vec3 p){
   float chip = exp(-(p.x*p.x + p.z*p.z) / (2.0*8.0*8.0));
   float h = clamp(p.y / ${GEOM.finTop.toFixed(2)}, 0.0, 1.0);
   float rise = smoothstep(-22.0, 22.0, p.x);
   float single = 0.12 + 0.28*rise + 0.62*chip*(1.0 - 0.25*h);
   float two = 0.30 + 0.05*rise + 0.30*chip*(1.0 - 0.25*h);
-  return clamp(mix(single, two, uTwoPhase), 0.0, 1.0);
+  return clamp(mix(single, two, uTwoPhase) + heatExtra(p), 0.0, 1.0);
 }
 ${glslColourMap()}
 `;
@@ -198,7 +205,7 @@ function mount(root) {
   readout.innerHTML =
     '<span class="cp-tmax"></span><span class="cp-dt"></span>' +
     '<span class="cp-bar"><i></i><em>' + T_AMBIENT + ' °C</em><em>' + (T_AMBIENT + T_SPAN) + " °C</em></span>" +
-    '<span class="cp-note">Illustrative model, not a simulation result</span>';
+    '<span class="cp-note">Hover over the plate to add heat (touch and hold on phones). Illustrative model, not a simulation result</span>';
   ui.appendChild(readout);
   readout.querySelector(".cp-bar i").style.background =
     "linear-gradient(90deg," + STOPS.map(([t, c]) => c + " " + (t * 100).toFixed(0) + "%").join(",") + ")";
@@ -272,11 +279,104 @@ function mount(root) {
   const bodyGeom = mergeGeometries(parts);
   parts.forEach((p) => p.dispose());
 
-  const uniforms = { uThermal: { value: 0 }, uTwoPhase: { value: 0 } };
+  // ---------------- interactive heat source: a small diffusion-advection model on a grid over the plate
+  const HW = 96;
+  const HH = 60;
+  const cellX = G.length / HW;
+  const cellZ = G.width / HH;
+  let heat = new Float32Array(HW * HH);
+  let heatNext = new Float32Array(HW * HH);
+  const heatBytes = new Uint8Array(HW * HH);
+  const heatTex = new THREE.DataTexture(heatBytes, HW, HH, THREE.RedFormat, THREE.UnsignedByteType);
+  heatTex.magFilter = heatTex.minFilter = THREE.LinearFilter;
+  heatTex.needsUpdate = true;
+  const HEAT_GAIN = 0.55; // temperature rise (0..1 scale) at full heat
+  const baseSingle = new Float32Array(HW * HH);
+  const baseTwo = new Float32Array(HW * HH);
+  for (let j = 0; j < HH; j++)
+    for (let i = 0; i < HW; i++) {
+      const x = -G.length / 2 + (i + 0.5) * cellX;
+      const z = -G.width / 2 + (j + 0.5) * cellZ;
+      baseSingle[j * HW + i] = temperature(x, 0, z, 0);
+      baseTwo[j * HW + i] = temperature(x, 0, z, 1);
+    }
+  let heatMax = 0;
+  const field = { tmax: 0, tmin: 1 };
+  function heatAt(x, z) {
+    const i = Math.min(HW - 1, Math.max(0, ((x + G.length / 2) / cellX) | 0));
+    const j = Math.min(HH - 1, Math.max(0, ((z + G.width / 2) / cellZ) | 0));
+    return heat[j * HW + i];
+  }
+  function stepHeat(dt, src) {
+    if (src) {
+      // deposit a Gaussian spot of heat under the cursor
+      const r = 2.2;
+      const ci = (src.x + G.length / 2) / cellX;
+      const cj = (src.z + G.width / 2) / cellZ;
+      const ri = Math.ceil((2.5 * r) / cellX);
+      for (let j = Math.max(0, (cj - ri) | 0); j < Math.min(HH, cj + ri + 1); j++)
+        for (let i = Math.max(0, (ci - ri) | 0); i < Math.min(HW, ci + ri + 1); i++) {
+          const dx = (i + 0.5 - ci) * cellX;
+          const dz = (j + 0.5 - cj) * cellZ;
+          const k = j * HW + i;
+          heat[k] = Math.min(1, heat[k] + 1.9 * dt * Math.exp(-(dx * dx + dz * dz) / (2 * r * r)));
+        }
+    } else if (heatMax < 0.002) {
+      return false; // nothing to simulate
+    }
+    const two = state.two;
+    // explicit scheme: keep shift + 4 * diff below 1 so every cell stays a positive blend of its neighbours (stable)
+    const shift = Math.min(0.2, ((3 + 2 * two) * dt) / cellX); // carried downstream by the coolant (cells per step)
+    const diff = Math.min(0.18, (5 * dt) / (cellX * cellX)); // conduction through the copper
+    const keep = Math.exp(-dt / (2.6 - 1.5 * two)); // heat removal: much faster with flow boiling
+    const i0 = Math.floor((G.channelStart + G.length / 2) / cellX);
+    const i1 = Math.ceil((G.channelEnd + G.length / 2) / cellX);
+    let hmax = 0;
+    let tmax = 0;
+    let tmin = 1;
+    for (let j = 0; j < HH; j++) {
+      const jm = j > 0 ? j - 1 : j;
+      const jp = j < HH - 1 ? j + 1 : j;
+      for (let i = 0; i < HW; i++) {
+        const k = j * HW + i;
+        // upwind advection along +x inside the channel region
+        let c = heat[k];
+        if (i >= i0 && i <= i1 && i > 0) c = heat[k] + (heat[k - 1] - heat[k]) * shift;
+        const im = i > 0 ? i - 1 : i;
+        const ip = i < HW - 1 ? i + 1 : i;
+        const lap = heat[j * HW + im] + heat[j * HW + ip] + heat[jm * HW + i] + heat[jp * HW + i] - 4 * heat[k];
+        let h = (c + diff * lap) * keep;
+        h = h > 0 ? (h < 1 ? h : 1) : 0; // also maps NaN to 0
+        heatNext[k] = h;
+        heatBytes[k] = Math.min(255, h * 255) | 0;
+        if (h > hmax) hmax = h;
+        const t = Math.min(1, baseSingle[k] + (baseTwo[k] - baseSingle[k]) * two + HEAT_GAIN * h);
+        if (t > tmax) tmax = t;
+        if (t < tmin) tmin = t;
+      }
+    }
+    const swap = heat;
+    heat = heatNext;
+    heatNext = swap;
+    heatMax = hmax;
+    field.tmax = tmax;
+    field.tmin = tmin;
+    heatTex.needsUpdate = true;
+    return true;
+  }
+
+  const uniforms = {
+    uThermal: { value: 0 },
+    uTwoPhase: { value: 0 },
+    uHeatMap: { value: heatTex },
+    uHeatGain: { value: HEAT_GAIN },
+  };
   const copper = new THREE.MeshStandardMaterial({ color: COPPER, metalness: 0.85, roughness: 0.32 });
   copper.onBeforeCompile = (shader) => {
     shader.uniforms.uThermal = uniforms.uThermal;
     shader.uniforms.uTwoPhase = uniforms.uTwoPhase;
+    shader.uniforms.uHeatMap = uniforms.uHeatMap;
+    shader.uniforms.uHeatGain = uniforms.uHeatGain;
     shader.vertexShader = shader.vertexShader
       .replace("#include <common>", "#include <common>\nvarying vec3 vWPos;")
       .replace("#include <project_vertex>", "#include <project_vertex>\nvWPos = (modelMatrix * vec4(transformed, 1.0)).xyz;");
@@ -297,7 +397,10 @@ function mount(root) {
       .replace(
         "#include <opaque_fragment>",
         // temperature view reads like an infrared image: colour map with soft shading instead of reflections
-        "float tShade = 0.62 + 0.38 * abs(normal.z);\noutgoingLight = mix(outgoingLight, tCol * tShade, uThermal);\n#include <opaque_fragment>"
+        "float tShade = 0.62 + 0.38 * abs(normal.z);\noutgoingLight = mix(outgoingLight, tCol * tShade, uThermal);\n" +
+          // in the copper view, the cursor's heat shows as a warm glow on the metal
+          "float hGlow = heatExtra(vWPos);\noutgoingLight += mix(vec3(0.80, 0.36, 0.22), vec3(1.0, 0.80, 0.55), hGlow) * hGlow * 0.9 * (1.0 - uThermal);\n" +
+          "#include <opaque_fragment>"
       );
   };
   copper.customProgramCacheKey = () => "cp-thermal-copper";
@@ -510,7 +613,7 @@ function mount(root) {
         size[i] = (0.32 + 0.42 * growth) * (x > G.channelEnd ? 1.15 : 1);
         kind[i] = 1;
       } else {
-        const k = Math.min(255, Math.max(0, ((coolantTemperature(x, two) + 0.05) * 255) | 0)) * 3;
+        const k = Math.min(255, Math.max(0, ((coolantTemperature(x, two) + 0.05 + 0.45 * heatAt(x, z)) * 255) | 0)) * 3;
         col[i * 3] = COLOUR_LUT[k];
         col[i * 3 + 1] = COLOUR_LUT[k + 1];
         col[i * 3 + 2] = COLOUR_LUT[k + 2];
@@ -522,6 +625,61 @@ function mount(root) {
     pGeom.attributes.aColor.needsUpdate = true;
     pGeom.attributes.aSize.needsUpdate = true;
     pGeom.attributes.aKind.needsUpdate = true;
+  }
+
+  // ---------------- cursor heat source
+  const raycaster = new THREE.Raycaster();
+  const ndc = new THREE.Vector2();
+  const pointer = { inside: false, down: false, mouse: true };
+  const canvas = renderer.domElement;
+  canvas.addEventListener("pointermove", (e) => {
+    const r = canvas.getBoundingClientRect();
+    ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+    pointer.inside = true;
+    pointer.mouse = e.pointerType === "mouse";
+    wake();
+  });
+  canvas.addEventListener("pointerdown", (e) => {
+    pointer.down = true;
+    pointer.mouse = e.pointerType === "mouse";
+    wake();
+  });
+  canvas.addEventListener("pointerleave", () => (pointer.inside = false));
+  window.addEventListener("pointerup", () => (pointer.down = false));
+  const marker = new THREE.Mesh(
+    new THREE.RingGeometry(1.0, 1.45, 40),
+    new THREE.MeshBasicMaterial({ color: "#d9a275", transparent: true, opacity: 0.9, depthWrite: false })
+  );
+  marker.visible = false;
+  marker.renderOrder = 4;
+  scene.add(marker);
+  const hitPoint = new THREE.Vector3();
+  const hitAim = new THREE.Vector3();
+  const hits = [];
+  function cursorSource() {
+    marker.visible = false;
+    if (!pointer.inside || (!pointer.mouse && !pointer.down)) {
+      canvas.style.cursor = "";
+      return null;
+    }
+    raycaster.setFromCamera(ndc, camera);
+    hits.length = 0;
+    body.raycast(raycaster, hits);
+    if (!hits.length) {
+      canvas.style.cursor = "";
+      return null;
+    }
+    let best = hits[0];
+    for (const h of hits) if (h.distance < best.distance) best = h;
+    hitPoint.copy(best.point);
+    if (best.face) {
+      marker.position.copy(hitPoint).addScaledVector(best.face.normal, 0.06);
+      hitAim.copy(marker.position).add(best.face.normal);
+      marker.lookAt(hitAim);
+      marker.visible = true;
+    }
+    canvas.style.cursor = "crosshair";
+    return hitPoint;
   }
 
   // ---------------- labels
@@ -545,16 +703,19 @@ function mount(root) {
   const dtEl = readout.querySelector(".cp-dt");
   let lastReadout = "";
   let readoutTwo = -1;
-  function updateReadout() {
-    if (state.two === readoutTwo) return;
+  function updateReadout(heatChanged) {
+    if (!heatChanged && state.two === readoutTwo) return;
     readoutTwo = state.two;
     let tmax = 0;
     let tmin = 1;
-    for (let x = -hx; x <= hx; x += 2) {
-      for (let z = -hz; z <= hz; z += 2) {
-        const t = temperature(x, 0, z, state.two);
-        tmax = Math.max(tmax, t);
-        tmin = Math.min(tmin, t);
+    if (heatMax >= 0.002) {
+      tmax = field.tmax;
+      tmin = field.tmin;
+    } else {
+      for (let k = 0; k < HW * HH; k++) {
+        const t = baseSingle[k] + (baseTwo[k] - baseSingle[k]) * state.two;
+        if (t > tmax) tmax = t;
+        if (t < tmin) tmin = t;
       }
     }
     const txt =
@@ -655,8 +816,9 @@ function mount(root) {
       root.classList.toggle("cp-thermal", state.thermalTarget === 1);
     controls.autoRotate = state.rotate;
     controls.update(dt);
+    const heatChanged = stepHeat(dt, cursorSource());
     updateParticles(reduced ? 0 : dt);
-    updateReadout();
+    updateReadout(heatChanged);
     renderer.render(scene, camera);
     if (labelsDirty || state.explode !== lastExplode || !lastView.equals(camera.matrixWorld)) {
       labels.render(scene, camera);
@@ -668,7 +830,7 @@ function mount(root) {
     perf.js = perf.js * 0.9 + (performance.now() - workStart) * 0.1;
     perf.pixelRatio = pixelRatio;
     // keep animating while the coolant flows; with reduced motion, only until things settle
-    const animating = !reduced || state.rotate || settle-- > 0;
+    const animating = !reduced || state.rotate || settle-- > 0 || heatMax >= 0.002;
     // a 'change' event from the controls during this frame may already have scheduled the next one
     if (animating && !raf) raf = requestAnimationFrame(frame);
   }
