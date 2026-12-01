@@ -258,3 +258,50 @@ h2 {
     display: none;
   }
 }
+
+/* ===== responsive type scale =====
+   Body text is 16px on phones and grows smoothly with the screen to about 18px on laptops
+   (19px on large monitors). Built on rem, so a visitor's own browser font-size setting still applies. */
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  font-size: clamp(1rem, 0.94rem + 0.2vw, 1.125rem);
+}
+@media (min-width: 1800px) {
+  html { font-size: 1.1875rem; }
+}
+/* small monospace labels never drop below about 12.5px */
+.card-subtitle,
+.citation-details,
+.portrait-description,
+.portrait-affiliation,
+.tag,
+.lab-funders {
+  font-size: max(0.8rem, 12.5px);
+}
+/* phones: give the text more of the screen width and avoid justified gaps */
+@media (max-width: 600px) {
+  body main section {
+    padding-left: 18px;
+    padding-right: 18px;
+  }
+  body main p {
+    text-align: left;
+    line-height: 1.75;
+  }
+}
+/* the sticky header keeps its previous size, so it doesn't grow on inner pages */
+body header:not([data-big]) .title {
+  font-size: clamp(20.8px, 3vw, 28px);
+}
+body header .subtitle,
+body header nav a {
+  font-size: 13.6px;
+}
+@media (max-width: 600px) {
+  body header nav a { font-size: 12.8px; }
+  body h1 { font-size: 1.4rem; }
+  body h2 { font-size: 1.35rem; }
+  body h3 { font-size: 1.25rem; }
+  .thermal-readout { display: none; }
+}
