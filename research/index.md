@@ -23,6 +23,14 @@ Microchannel flow boiling, pool boiling on engineered surfaces and vapour chambe
   style="bare"
 %}
 
+{%
+  include button.html
+  link="vapour-chamber"
+  text="Explore an interactive 3D vapour chamber with a zoned wick"
+  icon="fa-solid fa-cube"
+  style="bare"
+%}
+
 ## Cooling for AI chips and data centres
 
 Thermal solutions for 2.5D/3D-stacked AI hardware (GPU + HBM) and pump-driven two-phase liquid cooling at data-centre scale.

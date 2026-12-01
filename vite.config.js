@@ -16,6 +16,7 @@ export default defineConfig({
       input: {
         coldplate: resolve(import.meta.dirname, "3d/coldplate.js"),
         fuelcell: resolve(import.meta.dirname, "3d/fuelcell.js"),
+        vaporchamber: resolve(import.meta.dirname, "3d/vaporchamber.js"),
       },
       output: {
         entryFileNames: "[name].js",
