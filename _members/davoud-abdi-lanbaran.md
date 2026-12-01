@@ -1,6 +1,6 @@
 ---
 name: Davoud Abdi Lanbaran
-image: images/fallback.svg
+image: images/davoud-abdi-lanbaran.jpg
 role: phd
 affiliation: University of Bristol
 links:
