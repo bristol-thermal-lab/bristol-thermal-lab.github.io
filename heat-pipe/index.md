@@ -86,7 +86,7 @@ $$
 \frac{2\sigma}{r_c} \;\ge\; \Delta P_l + \Delta P_v + \rho_l\, g\, L \sin\phi
 $$
 
-Here $$\phi$$ is the tilt, positive when the evaporator is above the condenser. With Darcy flow in the wick and fully developed flow in the vapour core, both pressure drops are linear in the heat load $$Q$$:
+Here $\phi$ is the tilt, positive when the evaporator is above the condenser. With Darcy flow in the wick and fully developed flow in the vapour core, both pressure drops are linear in the heat load $Q$:
 
 $$
 \Delta P_l = \frac{\mu_l\, L_\mathrm{eff}}{K A_w \rho_l h_{fg}}\, Q ,
@@ -102,9 +102,9 @@ $$
 Q_\mathrm{cap} = \frac{2\sigma / r_c - \rho_l g L \sin\phi}{\left(F_l + F_v\right) L_\mathrm{eff}} .
 $$
 
-The vapour friction factor is $$f_v Re_v = 16$$ for laminar flow. When the vapour Reynolds number $$Re_v = 2Q/(\pi r_v \mu_v h_{fg})$$ exceeds 2300 the code switches to the Blasius correlation and iterates. For the default pipe $$Re_v$$ stays below about 800 and the vapour Mach number below 0.07 above 30 °C, so laminar, incompressible vapour flow is a fair assumption; both are shown in the readout.
+The vapour friction factor is $f\_v Re\_v = 16$ for laminar flow. When the vapour Reynolds number $Re\_v = 2Q/(\pi r\_v \mu\_v h\_{fg})$ exceeds 2300 the code switches to the Blasius correlation and iterates. For the default pipe $Re\_v$ stays below about 800 and the vapour Mach number below 0.07 above 30 °C, so laminar, incompressible vapour flow is a fair assumption; both are shown in the readout.
 
-**Sintered wick.** For a bed of sintered spheres of diameter $$d_s$$ and porosity $$\varepsilon$$, the effective pore radius and the Blake–Kozeny permeability are
+**Sintered wick.** For a bed of sintered spheres of diameter $d\_s$ and porosity $\varepsilon$, the effective pore radius and the Blake–Kozeny permeability are
 
 $$
 r_c = 0.21\, d_s ,
@@ -112,7 +112,7 @@ r_c = 0.21\, d_s ,
 K = \frac{d_s^2\, \varepsilon^3}{150\,(1-\varepsilon)^2} .
 $$
 
-**Boiling limit.** Nucleate boiling inside the evaporator wick blocks liquid return once the superheat across the wick exceeds that needed to grow a bubble from a nucleation site of radius $$r_n$$ (taken as 0.254 µm):
+**Boiling limit.** Nucleate boiling inside the evaporator wick blocks liquid return once the superheat across the wick exceeds that needed to grow a bubble from a nucleation site of radius $r\_n$ (taken as 0.254 µm):
 
 $$
 Q_b = \frac{2\pi L_e\, k_\mathrm{eff}\, T_v}{h_{fg}\, \rho_v \ln(r_i / r_v)} \left(\frac{2\sigma}{r_n} - \frac{2\sigma}{r_c}\right),
@@ -120,7 +120,7 @@ Q_b = \frac{2\pi L_e\, k_\mathrm{eff}\, T_v}{h_{fg}\, \rho_v \ln(r_i / r_v)} \le
 k_\mathrm{eff} = k_l\, \frac{2k_l + k_s - 2(1-\varepsilon)(k_l - k_s)}{2k_l + k_s + (1-\varepsilon)(k_l - k_s)}
 $$
 
-The length is the evaporator length $$L_e$$, not the effective length, and $$k_\mathrm{eff}$$ is the Maxwell estimate for a liquid-saturated copper wick.
+The length is the evaporator length $L\_e$, not the effective length, and $k\_\mathrm{eff}$ is the Maxwell estimate for a liquid-saturated copper wick.
 
 **Sonic, entrainment and viscous limits.** The vapour flow chokes at the evaporator exit (sonic limit, Busse), the vapour shears liquid droplets out of the wick surface (entrainment limit), or at very low vapour pressure viscous forces dominate and the vapour cannot reach the condenser (viscous limit, Busse):
 
@@ -132,7 +132,7 @@ Q_e = A_v h_{fg} \sqrt{\frac{\sigma \rho_v}{2 r_{h,w}}},
 Q_\mathrm{vis} = \frac{A_v r_v^2 h_{fg}\, \rho_v P_v}{16\, \mu_v L_\mathrm{eff}}
 $$
 
-with the wick surface pore radius $$r_{h,w}$$ taken as $$r_c$$. The heat pipe's capacity is the smallest of the five, $$Q_\mathrm{max} = \min(Q_\mathrm{cap}, Q_b, Q_s, Q_e, Q_\mathrm{vis})$$.
+with the wick surface pore radius $r\_{h,w}$ taken as $r\_c$. The heat pipe's capacity is the smallest of the five, $Q\_\mathrm{max} = \min(Q\_\mathrm{cap}, Q\_b, Q\_s, Q\_e, Q\_\mathrm{vis})$.
 
 Water properties (saturation pressure, densities, viscosities, liquid conductivity, surface tension and latent heat) come from the IAPWS-95 formulation through CoolProp, tabulated every 2 °C for the page and called directly by the Python script.
 
@@ -145,7 +145,7 @@ Water properties (saturation pressure, densities, viscosities, liquid conductivi
 | Vapour core diameter | 3.5 mm (5 mm) · 4.5 mm (6 mm) | 6.2 mm |
 | Evaporator and condenser length | each 25 % of the length, at most 60 mm | same |
 | Wick | sintered copper powder, 100 µm, porosity 0.50 | same |
-| Derived wick properties | $$r_c$$ = 21 µm, $$K$$ = 3.3 × 10⁻¹¹ m² | same |
+| Derived wick properties | $r\_c$ = 21 µm, $K$ = 3.3 × 10⁻¹¹ m² | same |
 | Working fluid | water | water |
 
 Commercial sintered pipes use copper powders of roughly 50–150 µm at porosities of 0.4–0.6. The defaults sit in the middle of that range; they were not fitted to the validation data below.
@@ -198,7 +198,7 @@ Changes from the default 6 mm × 200 mm pipe, horizontal, at 70 °C (Q<sub>max</
 | Vapour temperature 40 / 100 °C | 38 / 67 W | −30 % / +24 % |
 {: .hp-num}
 
-Porosity and powder size matter most because permeability scales with $$d_s^2$$ and steeply with porosity, while the capillary head falls only as $$1/d_s$$.
+Porosity and powder size matter most because permeability scales with $d\_s^2$ and steeply with porosity, while the capillary head falls only as $1/d\_s$.
 That trade-off reverses when the wick has to lift liquid against gravity: at +45° the best powder for this pipe is about 220 µm, and with the evaporator directly above the condenser it drops to about 160 µm, because a coarse wick no longer has enough capillary head to overcome the hydrostatic term.
 The same tension between pumping pressure and permeability is what our [zoned-wick vapour chamber]({{ '/vapour-chamber/' | relative_url }}) resolves by using different powders in different places.
 
