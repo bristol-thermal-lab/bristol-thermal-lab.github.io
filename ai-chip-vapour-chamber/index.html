@@ -382,6 +382,7 @@
   <script src="/_scripts/tooltip.js"></script>
 
 
+<script>MathJax={"tex":{"inlineMath":[["$","$"],["\\(","\\)"]],"displayMath":[["$$","$$"],["\\[","\\]"]]},"svg":{"fontCache":"global"}}</script><script src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-mml-chtml.js"></script>
 </head>
 
   <body>
@@ -658,9 +659,23 @@ The wick inside was designed with the same method as our <a href="/vapour-chambe
 
 <ol>
   <li>
-<strong>Liquid model.</strong> The evaporator wick is a 0.5 mm grid. Darcy flow with the local thickness and powder gives the capillary pressure deficit $D = P_v - P_l$ from $-\nabla\cdot\left(\rho_l K t/\mu_l \,\nabla D\right) + g\,D = q_w/h_{fg}$, where $q_w$ is the heat flux reaching the wick, from a conduction model of the base, and $g$ is the feed conductance of the pillars and posts that bring condensate down from the condenser wick. The wick-lined side walls feed the edge. Liquid that crosses the step travels 0.5 mm further, down the step wall.</li>
+    <p><strong>Liquid model.</strong> The evaporator wick is a 0.5 mm grid. Darcy flow with the local thickness and powder gives the capillary pressure deficit $D = P_v - P_l$ from</p>
+
+    <p>$$
+-\nabla\cdot\left(\frac{\rho_l K t}{\mu_l}\,\nabla D\right) + g\,D = \frac{q_w}{h_{fg}}
+$$</p>
+
+    <p>where $q_w$ is the heat flux reaching the wick, from a conduction model of the base, and $g$ is the feed conductance of the pillars and posts that bring condensate down from the condenser wick. The wick-lined side walls feed the edge. Liquid that crosses the step travels 0.5 mm further, down the step wall.</p>
+  </li>
   <li>
-<strong>Capillary limit.</strong> $Q_\mathrm{cap} = Q \min_x \left[ \dfrac{2\sigma / r_c(x)}{D(x) + \Delta P_v} \right]$ with $r_c = 0.21\,d_s$ and the vapour pressure drop $\Delta P_v$ from a two-dimensional model of the vapour gap.</li>
+    <p><strong>Capillary limit.</strong></p>
+
+    <p>$$
+Q_\mathrm{cap} = Q \min_x \left[ \frac{2\sigma / r_c(x)}{D(x) + \Delta P_v} \right]
+$$</p>
+
+    <p>with $r_c = 0.21\,d_s$ and the vapour pressure drop $\Delta P_v$ from a two-dimensional model of the vapour gap.</p>
+  </li>
   <li>
 <strong>Temperatures.</strong> Two-dimensional conduction in the 1 mm base, fed through the TIM by the dies and cooled through the wick to the saturated vapour; the vapour temperature follows from the condenser wick, lid and cold plate.</li>
   <li>
