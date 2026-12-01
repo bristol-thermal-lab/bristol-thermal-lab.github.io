@@ -67,6 +67,14 @@ HT-PEMFC component and MEA research, including phosphoric acid migration and mul
 
 Coupling MgH₂ solid-state hydrogen storage with fuel cells and organic Rankine cycles to recover heat and improve system efficiency.
 
+{%
+  include button.html
+  link="mgh2-twin"
+  text="Explore the MgH₂ – fuel cell – ORC digital twin"
+  icon="fa-solid fa-cube"
+  style="bare"
+%}
+
 ## AI-enabled thermal engineering and microfabrication
 
 Physics-informed neural networks and data-driven methods for heat transfer and fuel cells, supported by microfluidics, lithography and additive manufacturing to make the test surfaces and devices.
