@@ -31,6 +31,14 @@ Microchannel flow boiling, pool boiling on engineered surfaces and vapour chambe
   style="bare"
 %}
 
+{%
+  include button.html
+  link="heat-pipe"
+  text="Explore an interactive heat pipe and its five operating limits"
+  icon="fa-solid fa-cube"
+  style="bare"
+%}
+
 ## Cooling for AI chips and data centres
 
 Thermal solutions for 2.5D/3D-stacked AI hardware (GPU + HBM) and pump-driven two-phase liquid cooling at data-centre scale.
