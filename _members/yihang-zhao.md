@@ -1,6 +1,6 @@
 ---
 name: Yihang Zhao
-image: images/fallback.svg
+image: images/yihang-zhao.jpg
 role: phd
 affiliation: University of Bristol
 ---
