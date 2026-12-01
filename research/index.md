@@ -43,6 +43,14 @@ Microchannel flow boiling, pool boiling on engineered surfaces and vapour chambe
 
 Thermal solutions for 2.5D/3D-stacked AI hardware (GPU + HBM) and pump-driven two-phase liquid cooling at data-centre scale.
 
+{%
+  include button.html
+  link="ai-chip-vapour-chamber"
+  text="Explore a 2.5D GPU package under a stepped vapour chamber"
+  icon="fa-solid fa-cube"
+  style="bare"
+%}
+
 ## Hydrogen fuel cells for clean aviation
 
 HT-PEMFC component and MEA research, including phosphoric acid migration and multi-scale modelling, aimed at fuel-cell propulsion for zero-emission flight.

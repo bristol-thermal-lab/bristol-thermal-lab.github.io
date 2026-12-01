@@ -18,6 +18,7 @@ export default defineConfig({
         fuelcell: resolve(import.meta.dirname, "3d/fuelcell.js"),
         vaporchamber: resolve(import.meta.dirname, "3d/vaporchamber.js"),
         heatpipe: resolve(import.meta.dirname, "3d/heatpipe.js"),
+        aivc: resolve(import.meta.dirname, "3d/aivc.js"),
       },
       output: {
         entryFileNames: "[name].js",
