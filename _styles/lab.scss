@@ -305,3 +305,38 @@ body header nav a {
   body h3 { font-size: 1.25rem; }
   .thermal-readout { display: none; }
 }
+
+/* ===== panel padding: text never touches a panel's edge ===== */
+body .feature {
+  padding: clamp(16px, 2.4vw, 28px);
+  gap: clamp(20px, 3vw, 36px);
+}
+body .feature-text {
+  min-width: 0;
+}
+body .portrait {
+  box-sizing: border-box;
+  width: 220px;
+  padding: 16px 14px 18px;
+  align-self: stretch;
+  justify-content: flex-start;
+  overflow-wrap: break-word;
+}
+body .portrait[data-style="small"] {
+  width: 130px;
+  padding: 12px;
+}
+body .portrait[data-style="tiny"] {
+  width: unset;
+  padding: 10px 18px 10px 10px;
+}
+body .portrait .icon {
+  left: 8px;
+  top: 8px;
+}
+@media (max-width: 600px) {
+  body .portrait {
+    width: 240px;
+    margin: 12px;
+  }
+}
