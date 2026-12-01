@@ -87,8 +87,20 @@ The 0.5 mm height difference is an assumption made to show the stepped design. C
 
 The design repeats the steps of our zoned-wick vapour chamber, extended to five heat sources and a stepped floor:
 
-1. **Liquid model.** The evaporator wick is a 0.5 mm grid. Darcy flow with the local thickness and powder gives the capillary pressure deficit $D = P\_v - P\_l$ from $-\nabla\cdot\left(\rho\_l K t/\mu\_l \,\nabla D\right) + g\,D = q\_w/h\_{fg}$, where $q\_w$ is the heat flux reaching the wick, from a conduction model of the base, and $g$ is the feed conductance of the pillars and posts that bring condensate down from the condenser wick. The wick-lined side walls feed the edge. Liquid that crosses the step travels 0.5 mm further, down the step wall.
-2. **Capillary limit.** $Q\_\mathrm{cap} = Q \min\_x \left[ \dfrac{2\sigma / r\_c(x)}{D(x) + \Delta P\_v} \right]$ with $r\_c = 0.21\,d\_s$ and the vapour pressure drop $\Delta P\_v$ from a two-dimensional model of the vapour gap.
+1. **Liquid model.** The evaporator wick is a 0.5 mm grid. Darcy flow with the local thickness and powder gives the capillary pressure deficit $D = P\_v - P\_l$ from
+
+   $$
+   -\nabla\cdot\left(\frac{\rho_l K t}{\mu_l}\,\nabla D\right) + g\,D = \frac{q_w}{h_{fg}}
+   $$
+
+   where $q\_w$ is the heat flux reaching the wick, from a conduction model of the base, and $g$ is the feed conductance of the pillars and posts that bring condensate down from the condenser wick. The wick-lined side walls feed the edge. Liquid that crosses the step travels 0.5 mm further, down the step wall.
+2. **Capillary limit.**
+
+   $$
+   Q_\mathrm{cap} = Q \min_x \left[ \frac{2\sigma / r_c(x)}{D(x) + \Delta P_v} \right]
+   $$
+
+   with $r\_c = 0.21\,d\_s$ and the vapour pressure drop $\Delta P\_v$ from a two-dimensional model of the vapour gap.
 3. **Temperatures.** Two-dimensional conduction in the 1 mm base, fed through the TIM by the dies and cooled through the wick to the saturated vapour; the vapour temperature follows from the condenser wick, lid and cold plate.
 4. **Optimisation at constant powder mass.** The copper powder mass is held at that of a uniform 50 µm, porosity 0.5, 0.8 mm wick. The wick thickness and the feeding-post area fraction are updated by optimality criteria, and after each round every cell takes the coarsest powder (50, 100 or 200 µm) whose capillary pressure still exceeds the local deficit at the limit with a 20 % margin. The evaporator pads (each die plus 1 mm) are fixed at 50 µm and 0.6 mm. The post field is finally turned into Ø1 mm posts by error diffusion on a 1.25 mm grid.
 
