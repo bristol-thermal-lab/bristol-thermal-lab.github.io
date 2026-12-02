@@ -1,0 +1,807 @@
+<!DOCTYPE html>
+<html lang="en" data-dark="false">
+  <head>
+<meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+  <!--
+  put your analytics (e.g. Google Analytics) tracking code here
+-->
+
+  <!--
+  put your search engine verification (e.g. Google Search Console) tag here
+-->
+
+  
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<title>LH₂ cold cascade for a superconducting powertrain | Thermal Management &amp; Clean Energy Lab</title>
+
+<link rel="icon" href="/images/icon.png">
+
+<meta name="title" content="LH₂ cold cascade for a superconducting powertrain">
+<meta name="description" content="University of Bristol. Interactive model of how liquid hydrogen, on its way to a fuel cell, cools a 2 MW REBCO-stator motor, an HTS link and a cryogenic GaN inverter, with component models from published data.">
+
+<meta property="og:title" content="LH₂ cold cascade for a superconducting powertrain">
+<meta property="og:site_title" content="Thermal Management &amp; Clean Energy Lab">
+<meta property="og:description" content="University of Bristol. Interactive model of how liquid hydrogen, on its way to a fuel cell, cools a 2 MW REBCO-stator motor, an HTS link and a cryogenic GaN inverter, with component models from published data.">
+<meta property="og:url" content="https://bristol-thermal-lab.github.io">
+<meta property="og:image" content="/images/share.jpg">
+<meta property="og:locale" content="en_US">
+
+<meta property="twitter:title" content="LH₂ cold cascade for a superconducting powertrain">
+<meta property="twitter:description" content="University of Bristol. Interactive model of how liquid hydrogen, on its way to a fuel cell, cools a 2 MW REBCO-stator motor, an HTS link and a cryogenic GaN inverter, with component models from published data.">
+<meta property="twitter:url" content="https://bristol-thermal-lab.github.io">
+<meta property="twitter:card" content="summary_large_image">
+<meta property="twitter:image" content="/images/share.jpg">
+
+
+  <meta property="og:type" content="website">
+
+
+<script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    
+      "@type": "WebSite",
+    
+    "name": "LH₂ cold cascade for a superconducting powertrain",
+    "description": "University of Bristol. Interactive model of how liquid hydrogen, on its way to a fuel cell, cools a 2 MW REBCO-stator motor, an HTS link and a cryogenic GaN inverter, with component models from published data.",
+    "headline": "LH₂ cold cascade for a superconducting powertrain",
+    "publisher": {
+      "@type": "Organization",
+      "logo": { "@type": "ImageObject", "url": "/images/icon.png" }
+    },
+    "url": "https://bristol-thermal-lab.github.io"
+  }
+</script>
+
+<link rel="alternate" type="application/rss+xml" href="https://bristol-thermal-lab.github.io/feed.xml">
+
+  <!-- Google Fonts -->
+<!-- automatically get url from fonts used in theme file -->
+
+<link rel="preconnect" href="https://fonts.gstatic.com">
+<link href="https://fonts.googleapis.com/css2?display=swap&&family=Avenir+Next" pro display blinkmacsystemfont inter ui:ital rel="stylesheet">
+
+<!-- Font Awesome icons (load asynchronously due to size) -->
+
+<link href="https://use.fontawesome.com/releases/v6.7.0/css/all.css" rel="stylesheet" media="none" onload="this.removeAttribute('media'); this.onload = null;">
+<noscript>
+  <link href="https://use.fontawesome.com/releases/v6.7.0/css/all.css" rel="stylesheet">
+</noscript>
+
+  <!-- third party styles -->
+<!-- https://stylishthemes.github.io/Syntax-Themes/pygments/ -->
+<link href="https://cdn.jsdelivr.net/gh/StylishThemes/Syntax-Themes/pygments/css-github/pygments-tomorrow-night-eighties.css" rel="stylesheet">
+
+<!-- include all sass in styles folder -->
+
+
+  
+    <link href="/_styles/-theme.css" rel="stylesheet">
+  
+
+  
+    <link href="/_styles/alert.css" rel="stylesheet">
+  
+
+  
+    <link href="/_styles/all.css" rel="stylesheet">
+  
+
+  
+    <link href="/_styles/anchor.css" rel="stylesheet">
+  
+
+  
+    <link href="/_styles/background.css" rel="stylesheet">
+  
+
+  
+    <link href="/_styles/body.css" rel="stylesheet">
+  
+
+  
+    <link href="/_styles/bold.css" rel="stylesheet">
+  
+
+  
+    <link href="/_styles/button.css" rel="stylesheet">
+  
+
+  
+    <link href="/_styles/card.css" rel="stylesheet">
+  
+
+  
+    <link href="/_styles/checkbox.css" rel="stylesheet">
+  
+
+  
+    <link href="/_styles/citation.css" rel="stylesheet">
+  
+
+  
+    <link href="/_styles/code.css" rel="stylesheet">
+  
+
+  
+    <link href="/_styles/cols.css" rel="stylesheet">
+  
+
+  
+    <link href="/_styles/dark-toggle.css" rel="stylesheet">
+  
+
+  
+    <link href="/_styles/details.css" rel="stylesheet">
+  
+
+  
+    <link href="/_styles/feature.css" rel="stylesheet">
+  
+
+  
+    <link href="/_styles/figure.css" rel="stylesheet">
+  
+
+  
+    <link href="/_styles/float.css" rel="stylesheet">
+  
+
+  
+    <link href="/_styles/font.css" rel="stylesheet">
+  
+
+  
+    <link href="/_styles/footer.css" rel="stylesheet">
+  
+
+  
+    <link href="/_styles/form.css" rel="stylesheet">
+  
+
+  
+    <link href="/_styles/grid.css" rel="stylesheet">
+  
+
+  
+    <link href="/_styles/header.css" rel="stylesheet">
+  
+
+  
+    <link href="/_styles/heading.css" rel="stylesheet">
+  
+
+  
+    <link href="/_styles/highlight.css" rel="stylesheet">
+  
+
+  
+    <link href="/_styles/icon.css" rel="stylesheet">
+  
+
+  
+    <link href="/_styles/image.css" rel="stylesheet">
+  
+
+  
+    <link href="/_styles/lab.css" rel="stylesheet">
+  
+
+  
+    <link href="/_styles/link.css" rel="stylesheet">
+  
+
+  
+    <link href="/_styles/list.css" rel="stylesheet">
+  
+
+  
+    <link href="/_styles/main.css" rel="stylesheet">
+  
+
+  
+    <link href="/_styles/paragraph.css" rel="stylesheet">
+  
+
+  
+    <link href="/_styles/portrait.css" rel="stylesheet">
+  
+
+  
+    <link href="/_styles/post-excerpt.css" rel="stylesheet">
+  
+
+  
+    <link href="/_styles/post-info.css" rel="stylesheet">
+  
+
+  
+    <link href="/_styles/post-nav.css" rel="stylesheet">
+  
+
+  
+    <link href="/_styles/quote.css" rel="stylesheet">
+  
+
+  
+    <link href="/_styles/rule.css" rel="stylesheet">
+  
+
+  
+    <link href="/_styles/search-box.css" rel="stylesheet">
+  
+
+  
+    <link href="/_styles/search-info.css" rel="stylesheet">
+  
+
+  
+    <link href="/_styles/section.css" rel="stylesheet">
+  
+
+  
+    <link href="/_styles/table.css" rel="stylesheet">
+  
+
+  
+    <link href="/_styles/tags.css" rel="stylesheet">
+  
+
+  
+    <link href="/_styles/textbox.css" rel="stylesheet">
+  
+
+  
+    <link href="/_styles/tooltip.css" rel="stylesheet">
+  
+
+  
+    <link href="/_styles/util.css" rel="stylesheet">
+  
+
+  
+
+  
+
+  
+
+  
+
+  
+
+  
+
+  
+
+  
+
+  
+
+  
+
+  
+
+  
+
+  
+
+  
+
+  
+
+  
+
+  
+
+  
+
+  
+
+  
+
+  
+
+  
+
+  
+
+  
+
+  
+
+  
+
+  
+
+
+<!-- include all css in styles folder -->
+
+
+
+  <!-- third party scripts -->
+<script src="https://unpkg.com/@popperjs/core@2" defer></script>
+<script src="https://unpkg.com/tippy.js@6" defer></script>
+<script src="https://unpkg.com/mark.js@8" defer></script>
+
+<!-- include all js in scripts folder -->
+
+
+  <script src="/_scripts/anchors.js"></script>
+
+  <script src="/_scripts/dark-mode.js"></script>
+
+  <script src="/_scripts/fetch-tags.js"></script>
+
+  <script src="/_scripts/lab-fx.js"></script>
+
+  <script src="/_scripts/liquid-config.js"></script>
+
+  <script src="/_scripts/liquid-fluid-background.js"></script>
+
+  <script src="/_scripts/search.js"></script>
+
+  <script src="/_scripts/site-search.js"></script>
+
+  <script src="/_scripts/table-wrap.js"></script>
+
+  <script src="/_scripts/thermal-config.js"></script>
+
+  <script src="/_scripts/thermal-field.js"></script>
+
+  <script src="/_scripts/tooltip.js"></script>
+
+
+<script>MathJax={"tex":{"inlineMath":[["$","$"],["\\(","\\)"]],"displayMath":[["$$","$$"],["\\[","\\]"]]},"svg":{"fontCache":"global"}}</script><script src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-mml-chtml.js"></script>
+</head>
+
+  <body>
+    
+
+
+
+
+
+
+
+<header class="background" style="--image: url('/images/background.jpg')" data-dark="true">
+  <a href="/" class="home">
+    
+      <span class="logo">
+        
+          <svg xmlns="http://www.w3.org/2000/svg" viewbox="-40 -60 80 100">
+  <style>
+    .bubble {
+      animation: float 2s ease-out both infinite var(--delay);
+    }
+    @keyframes float {
+      0% {
+        opacity: 0;
+      }
+      50% {
+        transform: translateY(0);
+        opacity: 0;
+      }
+      75% {
+        opacity: 1;
+      }
+      100% {
+        opacity: 0;
+        transform: translateY(-40px);
+      }
+    }
+  </style>
+  <g fill="currentColor" opacity="0.5">
+    <circle class="bubble" cx="0" cy="-10" r="3" style="--delay: 0.1s"></circle>
+    <circle class="bubble" cx="0" cy="-10" r="3" style="--delay: 0.4s"></circle>
+    <circle class="bubble" cx="0" cy="-10" r="3" style="--delay: 1.1s"></circle>
+  </g>
+  <path fill="#38bdf8" d="
+      M 0 -22.5
+      L -19.5 -11.25
+      L -19.5 11.25
+      L 0 22.5
+      L 19.5 11.25
+      L 19.5 -11.25
+      z
+    "></path>
+  <path fill="#bae6fd" d="
+      M 0 -22.5
+      L -19.5 -11.25
+      L 0 0
+      L 19.5 -11.25
+      z
+    "></path>
+  <path fill="none" stroke="currentColor" stroke-width="5" d="
+      M -18 -53
+      L -10 -53
+      L -10 -29.2
+      L -30.3 -17.5
+      L -30.3 17.5
+      L 0 35
+      L 30.3 17.5
+      L 30.3 -17.5
+      L 10 -29.2
+      L 10 -53
+      L 18 -53
+    "></path>
+</svg>
+
+        
+      </span>
+    
+    
+      <span class="title-text" data-tooltip="Home">
+        
+          <span class="title">Thermal Management &amp; Clean Energy Lab</span>
+        
+        
+          <span class="subtitle">University of Bristol</span>
+        
+      </span>
+    
+  </a>
+
+  <input class="nav-toggle" type="checkbox" aria-label="show/hide nav">
+
+  <nav>
+    
+    
+      
+        <a href="/research/" data-tooltip="Our research themes">
+          Research
+        </a>
+      
+    
+      
+        <a href="/projects/" data-tooltip="Funded research projects">
+          Projects
+        </a>
+      
+    
+      
+        <a href="/publications/" data-tooltip="Published works">
+          Publications
+        </a>
+      
+    
+      
+        <a href="/team/" data-tooltip="About our team">
+          Team
+        </a>
+      
+    
+      
+        <a href="/join/" data-tooltip="Opportunities in the group">
+          Join Us
+        </a>
+      
+    
+      
+        <a href="/blog/" data-tooltip="Group news and updates">
+          News
+        </a>
+      
+    
+      
+        <a href="/contact/" data-tooltip="Email, phone and address">
+          Contact
+        </a>
+      
+    
+  </nav>
+</header>
+
+    <main>
+      <!--
+  modify main content of page:
+  - add section breaks
+  - attach section properties
+  - filter out blank sections
+-->
+
+
+
+
+
+
+  
+  
+  
+
+  <section class="background" data-size="page">
+    <h1 id="the-lh-cold-cascade-of-a-superconducting-powertrain">
+<i class="icon fa-solid fa-snowflake"></i>The LH₂ cold cascade of a superconducting powertrain</h1>
+
+<p>A hydrogen-electric aircraft that stores its fuel as a liquid carries its own cryogen.
+The hydrogen leaves the tank at about 23 K and must reach the fuel cell near room temperature, and on the way it can absorb the heat of every cryogenic component in the powertrain: a superconducting motor, a superconducting cable, and power electronics that run better when cold.
+Airbus’s Cryoprop demonstrator follows this route, with liquid hydrogen cooling a helium loop that in turn cools the cables, the power electronics and a 2 MW-class superconducting motor.</p>
+
+<p>The catch is that the hydrogen flow follows the fuel cell’s power, while some of the cryogenic heat does not.
+This page models the whole cascade, component by component, so you can see where the cold runs out and what it costs to make up the difference.</p>
+
+<style>
+  .tw-frame { position: relative; margin: 26px 0 10px; border: 1px solid var(--light-gray); border-radius: 10px; overflow: hidden; background: #070d16; }
+  .tw-frame iframe { display: block; width: 100%; height: 1320px; border: 0; }
+  .tw-bar { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; justify-content: space-between; margin: 0 0 18px; font-family: var(--code); font-size: 12px; color: var(--gray); text-align: left; }
+  .tw-bar a { color: var(--primary); }
+  table th, table td { text-align: left; vertical-align: top; }
+  @media (max-width: 900px) { .tw-frame iframe { height: 2000px; } }
+  @media (max-width: 600px) { .tw-frame iframe { height: 2800px; } }
+</style>
+
+<div class="tw-frame"><iframe id="cc-lab" src="/hts-cryo-cascade/app.html" title="LH2 cold cascade for a superconducting powertrain" loading="lazy" allow="fullscreen" allowfullscreen=""></iframe></div>
+<div class="tw-bar">
+<span>Drag to rotate · scroll to zoom · press "Fly the mission" to run a 128-minute flight · needs WebGL2</span><a href="/hts-cryo-cascade/app.html" target="_blank" rel="noopener">Open full screen ↗</a>
+</div>
+
+<script>
+  (function () {
+    var f = document.getElementById("cc-lab");
+    if (!f) return;
+    window.addEventListener("message", function (e) {
+      var d = e.data;
+      if (e.origin === location.origin && e.source === f.contentWindow && d && typeof d.fsHeight === "number") {
+        f.style.height = Math.max(600, d.fsHeight) + "px";
+      }
+    });
+    if ("IntersectionObserver" in window) {
+      new IntersectionObserver(function (en) {
+        try { f.contentWindow.postMessage({ twinVisible: en[0].isIntersecting }, location.origin); } catch (err) {}
+      }).observe(f);
+    }
+  })();
+</script>
+
+<h2 id="what-the-model-shows">What the model shows</h2>
+
+<p><strong>At take-off the hydrogen has cold to spare.</strong> At 2 MW shaft power the fuel cell draws about 121 kg/h of hydrogen. Boiling it and warming it to 38 K can absorb about 20 kW, more than five times the 3.8 kW the helium loop collects from the motor and the link. The inverter’s 10 kW of loss is absorbed too, mostly while the hydrogen is still boiling.</p>
+
+<p><strong>In descent and taxi it does not.</strong> Most of the motor’s cryogenic heat is magnetisation loss in the REBCO stator tapes, driven by the rotor field sweeping past them at 333 Hz. With a constant-speed propeller that loss barely changes with throttle, but the hydrogen flow falls with the fuel cell’s power. At 15 % power the hydrogen can take only 3.3 kW below 38 K, so about 0.5 kW must be removed some other way. A cryocooler at 33 K needs roughly 40 W of electrical input per watt of heat lifted, so this 0.5 kW deficit costs about 20 kW of fuel-cell power. Over the modelled mission the deficit lasts 38 minutes.</p>
+
+<p><strong>Colder is not always better.</strong> Lowering the helium supply temperature raises the tapes’ critical current, which in this partial-penetration regime reduces the magnetisation loss. But it also narrows the temperature range over which the hydrogen can absorb heat, and any make-up cooling becomes more expensive. Try the He supply slider during descent.</p>
+
+<p><strong>Catalysing ortho–para conversion does not rescue the motor stage.</strong> Below 40 K the equilibrium ortho fraction is close to zero, so the conversion only adds cooling capacity in the warmer inverter stage, where there is already a surplus.</p>
+
+<h2 id="component-models">Component models</h2>
+
+<p>Every component uses a published model or published data. The table states what each one rests on.</p>
+
+<table>
+  <thead>
+    <tr>
+      <th>Component</th>
+      <th>Model</th>
+      <th>Source of numbers</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Reference motor</td>
+      <td>2 MW, 1000 rpm, 40 poles (333 Hz), REBCO stator of 48 coils × 4 turns × 27 parallel 4 mm tapes, 1308 A peak phase current, coils at 40 K</td>
+      <td>Pardo, Colle, Dorget and Ahmed, AC loss modelling in a 2 MW-class REBCO HTS motor for hydrogen-electric aircraft, arXiv:2602.19731 (2026)</td>
+    </tr>
+    <tr>
+      <td>REBCO critical current</td>
+      <td>$I_c(B,T)$ fit to Faraday Factory tape: power-law field dependence with temperature-scaled $I_{c0}$, $B_0$ and $B_\mathrm{irr}$; reproduces the stated 700 A at 15 K, 15 T</td>
+      <td>arXiv:2411.18124, Table III; scaled to a 1 µm superconducting layer</td>
+    </tr>
+    <tr>
+      <td>Stator AC loss</td>
+      <td>Norris thin-strip transport loss plus Brandt thin-strip magnetisation loss. The effective perpendicular field amplitude (33 mT) is fitted so the reference point gives the 3.5 kW computed in the finite-element study; the slider rescales that anchor</td>
+      <td>Norris (1970); Brandt and Indenbom (1993)</td>
+    </tr>
+    <tr>
+      <td>HTS AC link</td>
+      <td>Norris transport loss, 10 tapes per phase, plus 1 W/m static heat in-leak (assumed)</td>
+      <td>—</td>
+    </tr>
+    <tr>
+      <td>Torque tube</td>
+      <td>Thin-walled Ti-6Al-4V tube sized for rated torque at 150 MPa shear, conduction from 300 K integrated over the NIST $k(T)$ fit; supports add 30 %</td>
+      <td>NIST cryogenic material properties</td>
+    </tr>
+    <tr>
+      <td>Cryostat radiation</td>
+      <td>Modified Lockheed MLI equation, 30 layers at 20 layers/cm</td>
+      <td>Lockheed coefficients for unperforated DAM with silk net</td>
+    </tr>
+    <tr>
+      <td>Current leads</td>
+      <td>Copper leads at the Wiedemann–Franz optimum, $\dot Q/I = \sqrt{L_0 (T_h^2 - T_c^2)}$ = 45 W/kA from 300 to 80 K, intercepted in the inverter cold box</td>
+      <td>Standard result; matches the 40–50 W/kA quoted for optimised leads</td>
+    </tr>
+    <tr>
+      <td>Rotor eddy loss, joints</td>
+      <td>5 W rotor eddy loss with a low-ripple drive; 12 W terminal resistance</td>
+      <td>NASA HEMM drive study (&lt; 5 W); Pardo et al. (&lt; 12 W)</td>
+    </tr>
+    <tr>
+      <td>Helium loop</td>
+      <td>15 bar, 10 K rise, 0.3 bar pressure drop, cold circulator at 50 % efficiency whose work enters the loop</td>
+      <td>Gaseous He at 35 K was NASA’s choice for its cryogenic motor study</td>
+    </tr>
+    <tr>
+      <td>Cryogenic inverter</td>
+      <td>GaN, 1 % loss at 300 K, 60 % conduction. On-resistance scales as $(T/300)^{1.4}$, about 7× lower at 77 K</td>
+      <td>GaN HEMTs show 5–8× lower $R_\mathrm{on}$ at cryogenic temperature (ORNL/UTK; Oxford)</td>
+    </tr>
+    <tr>
+      <td>Cryocooler</td>
+      <td>$W = \dot Q\,(T_h - T_c)/(\eta_\mathrm{fc} T_c)$ with 20 % of Carnot</td>
+      <td>NASA 20 K cryocooler: 17.7 % of Carnot</td>
+    </tr>
+    <tr>
+      <td>Hydrogen and helium</td>
+      <td>Real-fluid enthalpy of para-hydrogen at 2 bar and helium at 15 bar</td>
+      <td>CoolProp</td>
+    </tr>
+    <tr>
+      <td>Ortho–para</td>
+      <td>Equilibrium heat of conversion from the rotational partition function ($\theta_r$ = 85.4 K)</td>
+      <td>Statistical mechanics</td>
+    </tr>
+  </tbody>
+</table>
+
+<h2 id="how-the-cascade-is-solved">How the cascade is solved</h2>
+
+<p>The fuel cell sets the hydrogen flow,</p>
+
+<p>$$
+\dot m_{\mathrm{H_2}} = \frac{P_\mathrm{fc}}{\eta_\mathrm{fc}\,\mathrm{LHV}},
+\qquad
+P_\mathrm{fc} = \frac{P_\mathrm{shaft}}{\eta_\mathrm{m}} + P_\mathrm{AC} + P_\mathrm{inv}(T_\mathrm{inv}) + P_\mathrm{cryocooler} + P_\mathrm{circulator},
+$$</p>
+
+<p>so make-up cooling feeds back into the hydrogen flow, and the model iterates until both agree.</p>
+
+<p><strong>Stage 1 (HX1, helium loop).</strong> The hydrogen can leave at no more than the helium return temperature minus the pinch, which caps the heat it can take:</p>
+
+<p>$$
+\dot Q_{1,\max} = \dot m_{\mathrm{H_2}}\,\left[h(T_\mathrm{He,ret} - \Delta T_\mathrm{pinch}) - h_\mathrm{liq}\right],
+\qquad
+\dot Q_\mathrm{def} = \max\left(0,\ \dot Q_1 - \dot Q_{1,\max}\right).
+$$</p>
+
+<p><strong>Stage 2 (inverter cold box).</strong> The cold plate stays at its set point while the hydrogen has cold to spare. If it runs short, the plate temperature floats up until the hydrogen’s capacity matches the inverter’s loss, which itself rises with temperature.</p>
+
+<p><strong>Stage 3.</strong> Fuel-cell waste heat warms the hydrogen to 300 K. This is a free radiator: 135 kW at take-off.</p>
+
+<h2 id="limits">Limits</h2>
+
+<ul>
+  <li>The AC loss magnitude is anchored to one finite-element result. Its trends with temperature and current come from thin-strip theory, which ignores the shielding between stacked tapes and the armature’s own field.</li>
+  <li>Flight phases are treated as steady states. The thermal mass of the motor and of the helium inventory would smooth the transitions.</li>
+  <li>The layout and pipe lengths in the 3D view are schematic. Tank pressure is fixed at 2 bar, and tank heat leak and boil-off management are not modelled.</li>
+  <li>The source code, in Python with the same equations, is at <a href="https://github.com/bristol-thermal-lab/bristol-thermal-lab.github.io/blob/main/tools/lh2_cryo_cascade.py">tools/lh2_cryo_cascade.py</a>. The browser version reproduces it to the digits printed.</li>
+</ul>
+
+<h2 id="references">References</h2>
+
+<ol>
+  <li>E. Pardo, A. Colle, R. Dorget, M. E. Ahmed, “AC loss modelling in a 2 MW-class REBCO high temperature superconducting motor for hydrogen-electric aircraft”, <a href="https://arxiv.org/abs/2602.19731">arXiv:2602.19731</a>, 2026.</li>
+  <li>“Influence of critical current distribution on operation, quench detection and protection of HTS pancake coils”, <a href="https://arxiv.org/abs/2411.18124">arXiv:2411.18124</a> (REBCO $J_c(B,T)$ fit).</li>
+  <li>J. J. Scheidler et al., “Conclusions of a cryogenic motor configuration study for aircraft propulsion”, NASA, <a href="https://ntrs.nasa.gov/citations/20260002305">ITEC 2026</a>.</li>
+  <li>NASA High-Efficiency Megawatt Motor: <a href="https://tfaws.nasa.gov/wp-content/uploads/TFAWS23-CR-6-Presentation.pdf">thermal design of the conductively cooled HTS rotor</a> and <a href="https://ntrs.nasa.gov/citations/20220008866">drive design for rotor loss minimisation</a>.</li>
+  <li>NIST cryogenic material properties: <a href="https://trc.nist.gov/cryogenics/materials/Ti6Al4V/Ti6Al4V_rev.htm">Ti-6Al-4V</a>.</li>
+  <li>B. T. Nugent et al., “Characterization testing of a 20 Kelvin cryocooler for space applications”, <a href="https://ntrs.nasa.gov/api/citations/20260005078/downloads/NUGENT_Updated.pdf">NASA</a>.</li>
+  <li>“SiC and GaN devices with cryogenic cooling”, <a href="https://www.osti.gov/biblio/1817397">IEEE Open Journal of Power Electronics</a>, 2021.</li>
+  <li>Airbus, <a href="https://airbus.com/en/newsroom/press-releases/2024-05-airbus-takes-superconductivity-research-for-hydrogen-powered">Cryoprop superconducting propulsion demonstrator</a>, 2024.</li>
+</ol>
+
+<div class="button-wrapper">
+    <a class="button" href="/research" data-style="bare" data-flip="" aria-label="fa-solid fa-arrow-right">
+      <i class="icon fa-solid fa-arrow-right"></i>
+      
+        <span>Our research on hydrogen fuel cells for clean aviation</span>
+      
+    </a>
+  </div>
+  </section>
+
+
+    </main>
+    
+
+
+<footer class="background" style="--image: url('/images/background.jpg')" data-dark="true" data-size="wide">
+  <!--
+    <div>
+      Extra details like contact info or address
+    </div>
+  -->
+
+  <div>
+    
+      
+      
+      
+
+
+
+  <div class="button-wrapper">
+    <a class="button" href="mailto:bo.li@bristol.ac.uk" data-tooltip="Email" data-style="bare" aria-label="Email">
+      <i class="icon fa-solid fa-envelope"></i>
+      
+    </a>
+  </div>
+
+
+    
+      
+      
+      
+
+
+
+  <div class="button-wrapper">
+    <a class="button" href="https://orcid.org/0000-0002-1973-1570" data-tooltip="ORCID" data-style="bare" aria-label="ORCID">
+      <i class="icon fa-brands fa-orcid"></i>
+      
+    </a>
+  </div>
+
+
+    
+      
+      
+      
+
+
+
+  <div class="button-wrapper">
+    <a class="button" href="https://github.com/bristol-thermal-lab" data-tooltip="GitHub" data-style="bare" aria-label="GitHub">
+      <i class="icon fa-brands fa-github"></i>
+      
+    </a>
+  </div>
+
+
+    
+  </div>
+
+  <div>
+    © 2026
+    Thermal Management &amp; Clean Energy Lab
+      |   Built with
+    <a href="https://github.com/greenelab/lab-website-template">
+      Lab Website Template
+    </a>
+  </div>
+
+  <input type="checkbox" class="dark-toggle" data-tooltip="Dark mode" aria-label="toggle dark mode" oninput="onDarkToggleChange(event)">
+</footer>
+
+  </body>
+</html>

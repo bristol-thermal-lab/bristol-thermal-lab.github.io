@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>LH₂ cold cascade · superconducting powertrain</title>
+<style>
+:root{--bg:#070d16;--line:#22364b;--text:#e6eef7;--muted:#8ea3b8;--cold:#5cc8ff;--ice:#bfe9ff;--warm:#ffb15c;--hot:#ff6a5c;--ok:#55d6a3;--he:#c79bff;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--bg)}
+body{margin:0;background:radial-gradient(circle at 70% -10%,#13314a 0,#070d16 46%);color:var(--text);font:14px/1.45 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 20px;border-bottom:1px solid var(--line)}
+header h1{font-size:18px;margin:0;font-weight:700}header .sub{font-size:11px;color:var(--muted)}
+.badge{font-size:10px;color:#ffd4a0;border:1px solid #6b4c2c;background:#2c1f12;padding:6px 9px;border-radius:8px;max-width:420px}
+main{max-width:1600px;margin:auto;padding:14px 18px 18px}
+.metrics{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin-bottom:12px}
+.card,.metric{background:linear-gradient(145deg,#112236,#0b1828);border:1px solid var(--line);border-radius:12px}
+.metric{padding:10px 13px}.metric label{display:block;font-size:10px;color:var(--muted);letter-spacing:.07em;text-transform:uppercase}.metric b{display:block;font-size:20px;font-weight:650;margin-top:3px;font-variant-numeric:tabular-nums}.metric small{font-size:10px;color:var(--muted)}
+.metric.bad b{color:var(--hot)}.metric.good b{color:var(--ok)}
+.layout{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(300px,.8fr);gap:12px}
+.head{min-height:40px;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 14px;border-bottom:1px solid var(--line)}.head h2{font-size:12px;letter-spacing:.05em;margin:0}.head span{font-size:10px;color:var(--muted);text-align:right}
+.scenecard{display:flex;flex-direction:column}#scene{flex:1;min-height:470px;position:relative}#scene canvas{display:block;width:100%;height:100%;touch-action:none}
+.hint{position:absolute;left:12px;bottom:10px;right:12px;font-size:10px;color:#90a9bf;pointer-events:none}
+.msg{padding:28px;color:var(--warm);font-size:12px}
+.legend{display:flex;flex-wrap:wrap;gap:12px;padding:8px 14px;border-top:1px solid var(--line);font-size:10px;color:var(--muted);align-items:center}
+.cbar{width:150px;height:8px;border-radius:4px;background:linear-gradient(90deg,#1c3dff,#2fa6ff,#bfefff,#ffffff,#ffd28a,#ff8a3c,#ff4a3c)}
+.controls{padding:10px 14px 14px}.row{display:flex;justify-content:space-between;align-items:center;margin:9px 0 3px;font-size:11px;color:#c7d6e4}.row output{color:var(--cold);font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:#53b9f0}select{width:100%;background:#0a1626;color:var(--text);border:1px solid var(--line);border-radius:7px;padding:6px;font-size:11px}
+.phases{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}.phases button,.btn{border:1px solid var(--line);background:#14283e;color:var(--text);padding:5px 8px;border-radius:6px;font-size:10.5px;cursor:pointer}.phases button.on{background:#17536b;border-color:#2c86a3}.btn.primary{background:#17536b;border-color:#2c86a3}
+.chk{display:flex;gap:7px;align-items:center;font-size:11px;color:#c7d6e4;margin-top:9px}
+details{margin-top:10px;border-top:1px solid var(--line);padding-top:6px}summary{cursor:pointer;font-size:11px;color:var(--muted)}
+.bottom{display:grid;grid-template-columns:1.1fr 1fr 1.1fr;gap:12px;margin-top:12px}
+.chart{padding:8px 12px 10px}.chart canvas{display:block;width:100%;height:230px}.note{font-size:10px;color:var(--muted);margin-top:4px}
+.mtot{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:6px}.mtot div{background:#0a1626;border:1px solid var(--line);border-radius:7px;padding:5px 7px;font-size:10px;color:var(--muted)}.mtot b{display:block;color:var(--text);font-size:13px}
+footer{margin-top:12px;font-size:10px;color:#71879b;display:flex;justify-content:space-between;gap:16px}
+@media(max-width:1100px){.metrics{grid-template-columns:repeat(3,1fr)}.bottom{grid-template-columns:1fr 1fr}.bottom .card:last-child{grid-column:1/-1}}
+@media(max-width:900px){.layout{grid-template-columns:1fr}}
+@media(max-width:600px){.metrics{grid-template-columns:repeat(2,1fr)}.bottom{grid-template-columns:1fr}.bottom .card:last-child{grid-column:auto}#scene{min-height:360px}header{flex-direction:column;align-items:flex-start}footer{flex-direction:column}}
+</style>
+</head>
+<body>
+<header>
+  <div><h1>LH₂ cold cascade for a 2 MW superconducting powertrain</h1><div class="sub">REBCO-stator motor · He loop · cryogenic GaN inverter · PEM fuel cell · quasi-steady component models</div></div>
+  <div class="badge">Model output, not test data. Component models and the reference design come from published work; see the page text for sources and limits.</div>
+</header>
+<main>
+  <section class="metrics">
+    <div class="metric"><label>Shaft power</label><b id="mP">–</b><small id="mPs">–</small></div>
+    <div class="metric"><label>LH₂ to fuel cell</label><b id="mH">–</b><small id="mHs">–</small></div>
+    <div class="metric" id="cMarg"><label>Motor-stage cold margin</label><b id="mM">–</b><small id="mMs">capacity ÷ load at ≤ 40 K</small></div>
+    <div class="metric" id="cCC"><label>Make-up cooling</label><b id="mC">–</b><small id="mCs">–</small></div>
+    <div class="metric"><label>Stator coil</label><b id="mT">–</b><small id="mTs">–</small></div>
+    <div class="metric"><label>Shaft ÷ H₂ LHV</label><b id="mE">–</b><small>fuel cell + inverter + motor + aux</small></div>
+  </section>
+
+  <section class="layout">
+    <div class="card scenecard">
+      <div class="head"><h2>POWERTRAIN AND COLD PATH · 3D</h2><span>Drag to rotate · scroll to zoom · pipe colour = fluid temperature</span></div>
+      <div id="scene"><div class="hint">Schematic layout, not to scale. Particles move at a speed proportional to mass flow. The cryocooler on HX1 lights up when the hydrogen cannot carry the motor's heat.</div></div>
+      <div class="legend"><span>20 K</span><span class="cbar"></span><span>300 K</span><span style="color:#c79bff">● He loop</span><span style="color:#5cc8ff">● H₂ line</span><span style="color:#e3a36b">● Cu current leads</span><span style="color:#ff8a3c">● fuel cell</span></div>
+    </div>
+    <div class="card">
+      <div class="head"><h2>OPERATING POINT</h2><span>LIVE</span></div>
+      <div class="controls">
+        <div class="row"><label for="load">Shaft power (constant-speed propeller)</label><output id="loadV">100 %</output></div>
+        <input type="range" id="load" min="5" max="100" value="100"/>
+        <div class="phases" id="phases"></div>
+        <div class="phases"><button class="btn primary" id="play" type="button">▶ Fly the mission</button><button class="btn" id="reset" type="button">↺ Reset</button></div>
+        <div class="row"><label for="the">He supply temperature</label><output id="theV">33 K</output></div>
+        <input type="range" id="the" min="26" max="50" step="0.5" value="33"/>
+        <div class="row"><label for="dthe">He temperature rise across loads</label><output id="dtheV">10 K</output></div>
+        <input type="range" id="dthe" min="4" max="16" step="0.5" value="10"/>
+        <div class="row"><label for="acref">Stator AC loss at 40 K (design input)</label><output id="acrefV">3.5 kW</output></div>
+        <input type="range" id="acref" min="0.5" max="8" step="0.1" value="3.5"/>
+        <div class="row"><label for="makeup">When the hydrogen runs short of cold</label></div>
+        <select id="makeup"><option value="cryocooler">Run a cryocooler on the He loop</option><option value="boiloff">Boil off extra LH₂ (vented)</option></select>
+        <details>
+          <summary>More parameters</summary>
+          <div class="row"><label for="etacc">Cryocooler efficiency</label><output id="etaccV">20 % Carnot</output></div>
+          <input type="range" id="etacc" min="0.08" max="0.35" step="0.01" value="0.20"/>
+          <div class="row"><label for="inv">Inverter loss at 300 K</label><output id="invV">1.0 %</output></div>
+          <input type="range" id="inv" min="0.4" max="3" step="0.1" value="1.0"/>
+          <div class="row"><label for="tinv">Inverter cold-plate set point</label><output id="tinvV">80 K</output></div>
+          <input type="range" id="tinv" min="50" max="150" step="1" value="80"/>
+          <div class="row"><label for="etafc">Fuel-cell efficiency (LHV)</label><output id="etafcV">50 %</output></div>
+          <input type="range" id="etafc" min="0.40" max="0.60" step="0.01" value="0.50"/>
+          <div class="row"><label for="cable">HTS link length</label><output id="cableV">20 m</output></div>
+          <input type="range" id="cable" min="2" max="60" step="1" value="20"/>
+          <div class="row"><label for="pinch">Heat-exchanger pinch</label><output id="pinchV">5 K</output></div>
+          <input type="range" id="pinch" min="2" max="10" step="0.5" value="5"/>
+          <label class="chk"><input type="checkbox" id="op"/> Ortho–para catalyst in HX2</label>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <section class="bottom">
+    <div class="card"><div class="head"><h2>TEMPERATURE–HEAT DIAGRAM</h2><span>H₂ heating curve vs the loads it absorbs</span></div>
+      <div class="chart"><canvas id="tq"></canvas><div class="note">Blue: hydrogen from saturated liquid to 300 K. Violet: He loop (motor and link). Amber: inverter cold box. Orange: fuel-cell coolant. Red band: motor heat the hydrogen cannot take.</div></div></div>
+    <div class="card"><div class="head"><h2>He-LOOP HEAT LOAD</h2><span id="q1sum">–</span></div>
+      <div class="chart"><canvas id="bars"></canvas><div class="note" id="barsNote">–</div></div></div>
+    <div class="card"><div class="head"><h2>MISSION</h2><span>128 min, quasi-steady</span></div>
+      <div class="chart"><canvas id="mission"></canvas>
+        <div class="mtot"><div>LH₂ used<b id="tH">–</b></div><div>Make-up cooling<b id="tC">–</b></div><div>Time in deficit<b id="tD">–</b></div></div></div></div>
+  </section>
+  <footer><span>Thermal Management &amp; Clean Energy Lab, University of Bristol · model: tools/lh2_cryo_cascade.py</span><span>For explanation and early design trade-offs only.</span></footer>
+</main>
+
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}
+</script>
+<script type="module">
+import * as M from './model.js';
+const $ = (id) => document.getElementById(id);
+
+// ------------------------------------------------------------------ colour map (log T)
+const STOPS = [[20, [28, 61, 255]], [30, [47, 166, 255]], [50, [191, 239, 255]], [90, [255, 255, 255]], [160, [255, 210, 138]], [230, [255, 138, 60]], [300, [255, 74, 60]]];
+function tColor(T) {
+  T = Math.max(20, Math.min(300, T));
+  for (let i = 1; i < STOPS.length; i++) if (T <= STOPS[i][0]) {
+    const [t0, c0] = STOPS[i - 1], [t1, c1] = STOPS[i], u = Math.log(T / t0) / Math.log(t1 / t0);
+    return c0.map((c, k) => Math.round(c + (c1[k] - c) * u));
+  }
+  return STOPS[STOPS.length - 1][1];
+}
+const css = (rgb) => `rgb(${rgb[0]},${rgb[1]},${rgb[2]})`;
+
+// ------------------------------------------------------------------ state
+let props;
+try { props = await (await fetch('./props.json')).json(); }
+catch (e) { document.body.insertAdjacentHTML('afterbegin', '<div class="msg">Could not load the property tables (props.json).</div>'); throw e; }
+M.setProps(props);
+const ui = { load: 1, the: 33, dthe: 10, acref: 3.5, makeup: 'cryocooler', etacc: 0.2, inv: 1.0, tinv: 80, etafc: 0.5, cable: 20, pinch: 5, op: false };
+const DEF = { ...ui };
+let R = null, mission = null, missionT = null, playing = false, missionClock = 0;
+const over = () => ({ load: ui.load, T_he_supply: ui.the, dT_he: ui.dthe, P_ac_ref: ui.acref * 1e3, makeup: ui.makeup, eta_cc: ui.etacc,
+  inv_loss_300K: ui.inv / 100, T_inv_min: ui.tinv, eta_fc: ui.etafc, L_cable: ui.cable, pinch: ui.pinch, ortho_para: ui.op });
+
+// phases
+const PH = $('phases');
+M.MISSION.forEach((s, i) => { if (i === M.MISSION.length - 1) return; const b = document.createElement('button'); b.type = 'button'; b.textContent = `${s.name} ${Math.round(s.load * 100)}%`; b.onclick = () => { stopPlay(); setLoad(s.load); }; PH.appendChild(b); });
+function setLoad(l) { ui.load = l; $('load').value = Math.round(l * 100); $('loadV').textContent = Math.round(l * 100) + ' %'; update(); }
+
+const fmtW = (w) => Math.abs(w) >= 1e6 ? (w / 1e6).toFixed(2) + ' MW' : Math.abs(w) >= 1e3 ? (w / 1e3).toFixed(w >= 1e4 ? 1 : 2) + ' kW' : w.toFixed(0) + ' W';
+function bind(id, key, fmt, scale = 1) {
+  const el = $(id), out = $(id + 'V');
+  const f = () => { ui[key] = +el.value * scale; if (out) out.textContent = fmt(+el.value); update(); };
+  el.addEventListener('input', f);
+}
+bind('load', 'load', (v) => v + ' %', 0.01);
+bind('the', 'the', (v) => v + ' K'); bind('dthe', 'dthe', (v) => v + ' K'); bind('acref', 'acref', (v) => (+v).toFixed(1) + ' kW');
+bind('etacc', 'etacc', (v) => Math.round(v * 100) + ' % Carnot'); bind('inv', 'inv', (v) => (+v).toFixed(1) + ' %'); bind('tinv', 'tinv', (v) => v + ' K');
+bind('etafc', 'etafc', (v) => Math.round(v * 100) + ' %'); bind('cable', 'cable', (v) => v + ' m'); bind('pinch', 'pinch', (v) => v + ' K');
+$('makeup').addEventListener('change', (e) => { ui.makeup = e.target.value; update(); });
+$('op').addEventListener('change', (e) => { ui.op = e.target.checked; update(); });
+$('reset').onclick = () => { stopPlay(); Object.assign(ui, DEF); for (const [id, v] of [['load', 100], ['the', 33], ['dthe', 10], ['acref', 3.5], ['etacc', 0.2], ['inv', 1.0], ['tinv', 80], ['etafc', 0.5], ['cable', 20], ['pinch', 5]]) { $(id).value = v; $(id).dispatchEvent(new Event('input')); } $('makeup').value = 'cryocooler'; $('op').checked = false; update(); };
+$('play').onclick = () => { if (playing) stopPlay(); else { playing = true; missionClock = 0; $('play').textContent = '■ Stop'; } };
+function stopPlay() { playing = false; missionT = null; $('play').textContent = '▶ Fly the mission'; }
+
+// ------------------------------------------------------------------ update
+let missionKey = '';
+function update() {
+  R = M.solve(over());
+  const key = JSON.stringify({ ...over(), load: 0 });
+  if (key !== missionKey) { missionKey = key; mission = M.runMission({ ...over(), load: undefined }); }
+  const r = R;
+  $('mP').textContent = fmtW(r.P_shaft); $('mPs').textContent = `fuel cell ${fmtW(r.P_fc)}`;
+  $('mH').textContent = r.m_h2_kgph.toFixed(1) + ' kg/h'; $('mHs').textContent = r.m_extra_kgph > 0 ? `+ ${r.m_extra_kgph.toFixed(1)} kg/h vented` : `liquid at ${props.T_sat.toFixed(1)} K, 2 bar`;
+  const marg = r.cap1 / r.Q1;
+  $('mM').textContent = marg.toFixed(2) + ' ×'; $('cMarg').className = 'metric ' + (marg >= 1 ? 'good' : 'bad');
+  $('mMs').textContent = `${fmtW(r.cap1)} available vs ${fmtW(r.Q1)} load`;
+  if (r.def1 > 0) { $('cCC').className = 'metric bad'; $('mC').textContent = r.W_cc > 0 ? fmtW(r.W_cc) : r.m_extra_kgph.toFixed(1) + ' kg/h'; $('mCs').textContent = r.W_cc > 0 ? `cryocooler input for ${fmtW(r.def1)} at ${ui.the} K` : `extra LH₂ boiled for ${fmtW(r.def1)}`; }
+  else { $('cCC').className = 'metric good'; $('mC').textContent = 'none'; $('mCs').textContent = 'LH₂ carries all cryogenic heat'; }
+  $('mT').textContent = r.T_coil.toFixed(1) + ' K'; $('mTs').textContent = `Ic ${r.Ic.toFixed(0)} A/tape · margin ${isFinite(r.Ic_margin) ? r.Ic_margin.toFixed(1) : '∞'}×`;
+  $('mE').textContent = (100 * r.eta_chain).toFixed(1) + ' %';
+  [...PH.children].forEach((b, i) => b.classList.toggle('on', Math.abs(M.MISSION[i].load - ui.load) < 1e-6));
+  drawTQ(); drawBars(); drawMission();
+  if (scene3d) scene3d.update(r);
+}
+
+// ------------------------------------------------------------------ charts
+function canvas(id, fn) {
+  const c = $(id), b = c.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 2);
+  const W = Math.max(1, Math.round(b.width * d)), H = Math.max(1, Math.round(b.height * d));
+  if (c.width !== W || c.height !== H) { c.width = W; c.height = H; }
+  const x = c.getContext('2d'); x.setTransform(d, 0, 0, d, 0, 0); x.clearRect(0, 0, b.width, b.height); x.font = '10px sans-serif'; fn(x, b.width, b.height);
+}
+function axes(x, l, t, w, h, xt, yt) {
+  x.strokeStyle = '#22364b'; x.lineWidth = 1; x.strokeRect(l, t, w, h); x.fillStyle = '#8ea3b8'; x.fillText(xt, l + w - x.measureText(xt).width, t + h + 26);
+  x.save(); x.translate(10, t + h / 2); x.rotate(-Math.PI / 2); x.fillText(yt, -x.measureText(yt).width / 2, 0); x.restore();
+}
+function drawTQ() {
+  const r = R;
+  canvas('tq', (x, W, H) => {
+    const l = 44, t = 8, w = W - l - 10, h = H - t - 34;
+    const Qtot = (r.m_h2 * M.hH2(300) / 1e3 + r.def1 / 1e3) * 1.02;
+    const X = (q) => l + w * q / Qtot, Y = (T) => t + h * (1 - Math.log(T / 15) / Math.log(400 / 15));
+    for (const T of [20, 30, 50, 100, 200, 300]) { x.strokeStyle = '#16283b'; x.beginPath(); x.moveTo(l, Y(T)); x.lineTo(l + w, Y(T)); x.stroke(); x.fillStyle = '#8ea3b8'; x.fillText(T + ' K', 4 + 12, Y(T) + 3); }
+    for (let q = 0; q <= Qtot; q += Qtot > 120 ? 50 : Qtot > 40 ? 20 : 5) { x.fillStyle = '#8ea3b8'; x.fillText(q.toFixed(0), X(q) - 5, t + h + 12); }
+    axes(x, l, t, w, h, 'heat absorbed by H₂, kW', '');
+    // load segments
+    const q1 = Math.min(r.Q1, r.cap1) / 1e3, q2 = r.Q2 / 1e3, qa = r.m_h2 * r.dh2 / 1e3;
+    x.lineWidth = 3;
+    x.strokeStyle = '#c79bff'; x.beginPath(); x.moveTo(X(0), Y(r.p.T_he_supply)); x.lineTo(X(q1), Y(r.T_ret)); x.stroke();
+    x.strokeStyle = '#ffc36b'; x.beginPath(); x.moveTo(X(q1), Y(r.T_inv)); x.lineTo(X(q1 + q2), Y(r.T_inv)); x.stroke();
+    x.strokeStyle = '#ff8a3c'; x.beginPath(); x.moveTo(X(qa), Y(345)); x.lineTo(X(r.m_h2 * M.hH2(300) / 1e3), Y(345)); x.stroke();
+    if (r.def1 > 0) { const a = X(r.m_h2 * M.hH2(300) / 1e3); x.fillStyle = 'rgba(255,74,60,.28)'; x.fillRect(a, t, l + w - a, h); x.fillStyle = '#ff9a8f'; x.fillText('deficit ' + fmtW(r.def1), a - 78, t + 12); }
+    // H2 curve
+    x.lineWidth = 2.2; x.beginPath();
+    for (let i = 0; i <= 200; i++) { const dh = M.hH2(300) * i / 200, s = M.tFromH(dh), px = X(r.m_h2 * dh / 1e3), py = Y(s.T); i ? x.lineTo(px, py) : x.moveTo(px, py); }
+    const g = x.createLinearGradient(l, 0, l + w, 0); g.addColorStop(0, '#2fa6ff'); g.addColorStop(1, '#ff8a3c'); x.strokeStyle = g; x.stroke();
+    x.fillStyle = '#c7d6e4'; x.fillText(`He ${r.p.T_he_supply}→${r.T_ret} K`, X(0) + 4, Y(r.T_ret) - 6);
+    x.fillText(`inverter ${r.T_inv.toFixed(0)} K`, X(q1) + 4, Y(r.T_inv) - 6);
+  });
+}
+const PARTS = [['AC loss (stator)', (r) => r.P_ac_mag + r.P_ac_tr, '#ff6a5c'], ['He circulator', (r) => r.W_circ, '#c79bff'], ['HTS link', (r) => r.Q_cable + r.P_link_ac, '#5cc8ff'], ['Joints + rotor eddy', (r) => r.joints + r.rotor_eddy, '#ffd28a'], ['Torque tube', (r) => r.Q_tt, '#9ad7b5'], ['Lead transition', (r) => r.Q_lead_hts, '#e3a36b'], ['MLI radiation', (r) => r.Q_rad, '#8ea3b8']];
+function drawBars() {
+  const r = R;
+  $('q1sum').textContent = `${fmtW(r.Q1)} at ${r.p.T_he_supply}–${r.T_ret} K`;
+  canvas('bars', (x, W, H) => {
+    const l = 120, t = 6, w = W - l - 56, rowH = (H - 40) / PARTS.length;
+    const vals = PARTS.map(([n, f]) => f(r)), max = Math.max(...vals, 1);
+    PARTS.forEach(([n, f, c], i) => {
+      const v = vals[i], y = t + i * rowH, bw = Math.max(1, w * Math.log10(1 + v) / Math.log10(1 + max));
+      x.fillStyle = '#c7d6e4'; x.fillText(n, 4, y + rowH / 2 + 3);
+      x.fillStyle = c; x.fillRect(l, y + rowH * 0.2, bw, rowH * 0.6);
+      x.fillStyle = '#e6eef7'; x.fillText(fmtW(v), l + bw + 4, y + rowH / 2 + 3);
+    });
+    x.fillStyle = '#8ea3b8'; x.fillText('log scale', l, H - 18);
+    const capTxt = `H₂ can absorb ${fmtW(r.cap1)} here (to ${(r.T_ret - r.p.pinch).toFixed(0)} K)`;
+    x.fillStyle = r.cap1 >= r.Q1 ? '#55d6a3' : '#ff6a5c'; x.fillText(capTxt, l, H - 4);
+  });
+  $('barsNote').textContent = `Copper current leads (${fmtW(r.Q_lead_cu)}) and inverter losses (${fmtW(r.P_inv_loss)}) land in the ${r.T_inv.toFixed(0)} K cold box, not here.`;
+}
+function drawMission() {
+  canvas('mission', (x, W, H) => {
+    const l = 40, t = 8, w = W - l - 10, h = H - t - 34, total = M.MISSION.reduce((a, s) => a + s.min, 0);
+    const maxQ = Math.max(...mission.map((s) => Math.max(s.r.cap1, s.r.Q1))) / 1e3 * 1.1;
+    const X = (m) => l + w * m / total, Y = (q) => t + h * (1 - q / maxQ);
+    axes(x, l, t, w, h, 'minutes', 'kW');
+    for (let q = 0; q <= maxQ; q += maxQ > 30 ? 10 : 5) { x.fillStyle = '#8ea3b8'; x.fillText(q, 14, Y(q) + 3); }
+    let m0 = 0; let used = 0, cc = 0, dmin = 0, extra = 0;
+    mission.forEach((s) => {
+      const a = X(m0), b = X(m0 + s.min);
+      if (s.r.def1 > 0) { x.fillStyle = 'rgba(255,74,60,.22)'; x.fillRect(a, Y(s.r.Q1 / 1e3), b - a, Y(s.r.cap1 / 1e3) - Y(s.r.Q1 / 1e3)); dmin += s.min; }
+      x.strokeStyle = '#55d6a3'; x.lineWidth = 2; x.beginPath(); x.moveTo(a, Y(s.r.cap1 / 1e3)); x.lineTo(b, Y(s.r.cap1 / 1e3)); x.stroke();
+      x.strokeStyle = '#ff6a5c'; x.beginPath(); x.moveTo(a, Y(s.r.Q1 / 1e3)); x.lineTo(b, Y(s.r.Q1 / 1e3)); x.stroke();
+      x.fillStyle = '#8ea3b8'; x.save(); x.translate((a + b) / 2 + 3, t + h - 4); x.rotate(-Math.PI / 2); x.fillText(s.name, 0, 0); x.restore();
+      x.strokeStyle = '#16283b'; x.lineWidth = 1; x.beginPath(); x.moveTo(b, t); x.lineTo(b, t + h); x.stroke();
+      used += s.H2_kg; cc += s.cc_kWh; extra += s.extra_kg; m0 += s.min;
+    });
+    for (let m = 0; m <= total; m += 20) { x.fillStyle = '#8ea3b8'; x.fillText(m, X(m) - 6, t + h + 12); }
+    x.fillStyle = '#55d6a3'; x.fillText('H₂ capacity at motor stage', l + 6, t + 12); x.fillStyle = '#ff6a5c'; x.fillText('He-loop load', l + 6, t + 24);
+    if (missionT != null) { x.strokeStyle = '#ffffff'; x.lineWidth = 1.5; x.beginPath(); x.moveTo(X(missionT), t); x.lineTo(X(missionT), t + h); x.stroke(); }
+    $('tH').textContent = used.toFixed(1) + ' kg';
+    $('tC').textContent = ui.makeup === 'cryocooler' ? cc.toFixed(1) + ' kWh' : extra.toFixed(1) + ' kg LH₂';
+    $('tD').textContent = dmin + ' min';
+  });
+}
+
+// ------------------------------------------------------------------ 3D
+let scene3d = null;
+try { scene3d = await build3D(); } catch (e) { $('scene').insertAdjacentHTML('afterbegin', `<div class="msg">3D view unavailable: ${e && e.message ? e.message : e}. The charts still work.</div>`); }
+async function build3D() {
+  const THREE = await import('three');
+  const { OrbitControls } = await import('three/addons/controls/OrbitControls.js');
+  if (!document.createElement('canvas').getContext('webgl2')) throw new Error('WebGL 2 is not available');
+  const host = $('scene');
+  const scene = new THREE.Scene(); scene.background = new THREE.Color(0x08111d);
+  const cam = new THREE.PerspectiveCamera(40, host.clientWidth / host.clientHeight, 0.1, 200);
+  cam.position.set(4, 9, 15).multiplyScalar(Math.max(1, 1.9 / cam.aspect));
+  const ren = new THREE.WebGLRenderer({ antialias: true }); ren.setPixelRatio(Math.min(devicePixelRatio, 2)); ren.setSize(host.clientWidth, host.clientHeight); host.appendChild(ren.domElement);
+  const ctl = new OrbitControls(cam, ren.domElement); ctl.enableDamping = true; ctl.target.set(0, 0.6, -1); ctl.minDistance = 5; ctl.maxDistance = 45;
+  scene.add(new THREE.HemisphereLight(0xcfe6ff, 0x1a2230, 1.8)); const key = new THREE.DirectionalLight(0xffffff, 2.2); key.position.set(6, 10, 8); scene.add(key);
+  const grid = new THREE.GridHelper(30, 30, 0x1f3550, 0x13243a); grid.position.y = -0.6; scene.add(grid);
+  const mat = (c, r = .5, m = .2, o = 1) => new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: m, transparent: o < 1, opacity: o, depthWrite: o >= 1 });
+  const add = (g, m, p, rot) => { const o = new THREE.Mesh(g, m); o.position.set(...p); if (rot) o.rotation.set(...rot); scene.add(o); return o; };
+  function label(text, pos, color = '#d9efff', s = 1) {
+    const c = document.createElement('canvas'); c.width = 512; c.height = 96; const x = c.getContext('2d');
+    x.fillStyle = 'rgba(6,14,24,.78)'; x.beginPath(); x.roundRect ? x.roundRect(2, 2, 508, 92, 16) : x.rect(2, 2, 508, 92); x.fill();
+    x.font = 'bold 34px Arial, sans-serif'; x.fillStyle = color; x.fillText(text, 18, 60);
+    const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace;
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tx, depthTest: false })); sp.position.set(...pos); sp.scale.set(3.4 * s, 0.64 * s, 1); sp.renderOrder = 9; scene.add(sp); return sp;
+  }
+  // components
+  const tank = new THREE.Group();
+  tank.add(new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.1, 3.4, 48), mat(0xdfeefa, .35, .6)));
+  for (const s of [-1, 1]) { const d = new THREE.Mesh(new THREE.SphereGeometry(1.1, 48, 24, 0, Math.PI * 2, 0, Math.PI / 2), mat(0xdfeefa, .35, .6)); d.position.y = 1.7 * s; if (s < 0) d.rotation.x = Math.PI; tank.add(d); }
+  tank.rotation.z = Math.PI / 2; tank.position.set(-7.5, 0.7, 2.5); scene.add(tank);
+  label('LH₂ TANK · 2 bar', [-7.5, 2.4, 2.5], '#bfe9ff');
+  const hx1 = add(new THREE.BoxGeometry(1.0, 1.0, 1.4), mat(0x6c8aa8, .4, .7), [-4, 0.1, 2.5]); label('HX1 · LH₂ / He', [-4, 1.25, 2.5]);
+  const cc = add(new THREE.CylinderGeometry(0.28, 0.34, 0.9, 24), mat(0x4a5a6a, .4, .6), [-4, 0.1, 3.6], [Math.PI / 2, 0, 0]);
+  const ccLabel = label('CRYOCOOLER', [-4, 0.95, 4.4], '#ff9a8f', 0.8);
+  const box = add(new THREE.BoxGeometry(1.6, 1.0, 1.3), mat(0x3a5670, .45, .5), [0.5, 0.1, 2.5]); label('HX2 · GaN INVERTER COLD BOX', [0.5, 1.25, 2.5], '#ffd28a');
+  for (const dz of [-0.3, 0.3]) add(new THREE.CylinderGeometry(0.07, 0.07, 1.4, 12), mat(0xd08a52, .35, .9), [1.15, 1.0, 2.5 + dz]);
+  label('Cu LEADS 300→80 K', [2.6, 1.9, 2.5], '#e3a36b', 0.75);
+  const hx3 = add(new THREE.BoxGeometry(0.9, 0.9, 1.2), mat(0x7c6a5a, .4, .6), [4, 0.05, 2.5]); label('HX3 · FC heat', [4, 1.15, 2.5]);
+  const fcMat = mat(0x8a4a2a, .5, .3); fcMat.emissive = new THREE.Color(0xff6a2a);
+  const fc = new THREE.Group(); for (let i = 0; i < 14; i++) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.11, 1.4, 1.4), i % 2 ? fcMat : mat(0x2a2f36, .6, .6)); p.position.x = i * 0.12; fc.add(p); }
+  fc.position.set(6.2, 0.3, 2.5); scene.add(fc); label('PEM FUEL CELL', [7.0, 1.5, 2.5], '#ffb15c');
+  // motor
+  const motor = new THREE.Group(); motor.position.set(-1.5, 1.0, -3.5); scene.add(motor);
+  const cryo = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.5, 1.8, 64, 1, true), mat(0x9ab4c8, .3, .7, 0.16)); cryo.rotation.z = Math.PI / 2; motor.add(cryo);
+  for (const s of [-1, 1]) { const rg = new THREE.Mesh(new THREE.TorusGeometry(1.5, 0.05, 10, 64), mat(0xa9c0d3, .3, .8)); rg.position.x = 0.9 * s; rg.rotation.y = Math.PI / 2; motor.add(rg); }
+  const coilMat = mat(0x5cc8ff, .4, .3); coilMat.emissive = new THREE.Color(0x000000);
+  const coils = new THREE.InstancedMesh(new THREE.BoxGeometry(1.35, 0.09, 0.16), coilMat, 48); const d = new THREE.Object3D();
+  for (let i = 0; i < 48; i++) { const a = i / 48 * Math.PI * 2; d.position.set(0, Math.cos(a) * 1.18, Math.sin(a) * 1.18); d.rotation.set(a, 0, 0); d.updateMatrix(); coils.setMatrixAt(i, d.matrix); }
+  motor.add(coils);
+  const rotor = new THREE.Group(); motor.add(rotor);
+  rotor.add(new THREE.Mesh(new THREE.CylinderGeometry(0.85, 0.85, 1.4, 48), mat(0x48525e, .5, .8)).rotateZ(Math.PI / 2));
+  const mags = new THREE.InstancedMesh(new THREE.BoxGeometry(1.3, 0.08, 0.12), mat(0xffffff, .5, .3), 40); const cA = new THREE.Color(0xc0504a), cB = new THREE.Color(0x4a6ac0);
+  for (let i = 0; i < 40; i++) { const a = i / 40 * Math.PI * 2; d.position.set(0, Math.cos(a) * 0.9, Math.sin(a) * 0.9); d.rotation.set(a, 0, 0); d.updateMatrix(); mags.setMatrixAt(i, d.matrix); mags.setColorAt(i, i % 2 ? cA : cB); }
+  rotor.add(mags);
+  const tt = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.9, 24, 1, true), mat(0xb8c4cf, .4, .8)); tt.rotation.z = Math.PI / 2; tt.position.x = -1.3; motor.add(tt);
+  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 2.4, 16), mat(0x9aa6b2, .3, .9)); shaft.rotation.z = Math.PI / 2; shaft.position.x = -2.4; motor.add(shaft);
+  const prop = new THREE.Group(); prop.position.x = -3.6; motor.add(prop);
+  for (let i = 0; i < 6; i++) { const bl = new THREE.Mesh(new THREE.BoxGeometry(0.06, 2.2, 0.28), mat(0x2b3340, .5, .3)); bl.position.y = 1.1; const piv = new THREE.Group(); piv.rotation.x = i / 6 * Math.PI * 2; piv.add(bl); prop.add(piv); }
+  prop.add(new THREE.Mesh(new THREE.SphereGeometry(0.28, 20, 12), mat(0x9aa6b2, .3, .8)));
+  label('REBCO-STATOR MOTOR · 2 MW, 1000 rpm', [-1.5, 3.0, -3.5], '#c79bff');
+  label('Ti-6Al-4V TORQUE TUBE', [-3.4, 2.1, -3.0], '#9ad7b5', 0.75);
+
+  // pipes with temperature colour
+  function pipe(pts, r) {
+    const curve = new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p)), false, 'catmullrom', 0.05);
+    const geo = new THREE.TubeGeometry(curve, 240, r, 10, false);
+    const n = geo.attributes.position.count; geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
+    const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .45, metalness: .1, emissive: 0x111111 }));
+    scene.add(m); return { curve, geo, m, segs: 240, radial: 10 };
+  }
+  function paint(p, Tof) {
+    const c = p.geo.attributes.color, per = p.radial + 1;
+    for (let i = 0; i <= p.segs; i++) { const T = Tof(i / p.segs), rgb = tColor(T); for (let j = 0; j < per; j++) { const k = i * per + j; c.setXYZ(k, rgb[0] / 255, rgb[1] / 255, rgb[2] / 255); } }
+    c.needsUpdate = true;
+  }
+  const h2 = pipe([[-5.8, 0.4, 2.5], [-4.5, 0.4, 2.5], [-3.5, 0.4, 2.5], [-0.3, 0.4, 2.5], [1.3, 0.4, 2.5], [3.5, 0.4, 2.5], [4.6, 0.4, 2.5], [6.0, 0.4, 2.5]], 0.09);
+  // fractions of the H2 path at each unit (by x position)
+  const xa = -5.8, xb = 6.0, fx = (X) => (X - xa) / (xb - xa);
+  const F1 = [fx(-4.5), fx(-3.5)], F2 = [fx(-0.3), fx(1.3)], F3 = [fx(3.55), fx(4.45)];
+  const heS = pipe([[-3.6, 0.2, 1.8], [-3.6, 0.2, -0.5], [-2.8, 0.6, -2.3], [-1.6, 0.6, -2.0]], 0.08);
+  const heR = pipe([[-1.4, 0.6, -5.0], [1.5, 0.4, -5.0], [3.0, 0.4, -3.0], [2.8, 0.2, 0.8], [1.0, 0.2, 1.6], [-2.0, 0.0, 1.6], [-4.4, 0.0, 1.9]], 0.08);
+  label('He SUPPLY', [-3.6, 1.0, 0.2], '#c79bff', 0.75); label('HTS LINK + He RETURN', [3.0, 1.2, -3.0], '#c79bff', 0.75);
+  // power cable FC -> leads (warm, copper)
+  const dc = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(6.2, 1.1, 1.8), new THREE.Vector3(4, 1.8, 1.8), new THREE.Vector3(1.6, 1.7, 2.2)]), 60, 0.05, 8), mat(0xd08a52, .4, .8)); scene.add(dc);
+
+  // particles
+  function flow(curve, n, color) {
+    const im = new THREE.InstancedMesh(new THREE.SphereGeometry(0.06, 8, 6), new THREE.MeshBasicMaterial({ color }), n); scene.add(im);
+    return { curve, im, n, u: Array.from({ length: n }, (_, i) => i / n), speed: 0.03 };
+  }
+  const fH = flow(h2.curve, 60, 0xe8f6ff), fS = flow(heS.curve, 24, 0xe0c8ff), fR = flow(heR.curve, 50, 0xe0c8ff);
+  const tmp = new THREE.Object3D();
+  function stepFlow(f, dt) { for (let i = 0; i < f.n; i++) { f.u[i] = (((f.u[i] + f.speed * dt) % 1) + 1) % 1; tmp.position.copy(f.curve.getPointAt(f.u[i])); tmp.updateMatrix(); f.im.setMatrixAt(i, tmp.matrix); } f.im.instanceMatrix.needsUpdate = true; }
+
+  let st = null;
+  function update(r) {
+    st = r;
+    const Tin = props.T_sat, T1 = r.T1, T2 = r.T2;
+    paint(h2, (u) => u < F1[0] ? Tin : u < F1[1] ? Tin + (T1 - Tin) * (u - F1[0]) / (F1[1] - F1[0]) : u < F2[0] ? T1 : u < F2[1] ? T1 + (T2 - T1) * (u - F2[0]) / (F2[1] - F2[0]) : u < F3[0] ? T2 : u < F3[1] ? T2 + (300 - T2) * (u - F3[0]) / (F3[1] - F3[0]) : 300);
+    paint(heS, () => r.p.T_he_supply);
+    paint(heR, (u) => r.p.T_he_supply + (r.T_ret - r.p.T_he_supply) * Math.min(1, 0.25 + u));
+    const col = tColor(r.T_coil); coilMat.color.setRGB(col[0] / 255, col[1] / 255, col[2] / 255);
+    coilMat.emissive.setRGB(r.def1 > 0 ? 0.35 : 0.05, r.def1 > 0 ? 0.05 : 0.08, r.def1 > 0 ? 0.03 : 0.14);
+    fcMat.emissiveIntensity = 0.15 + 0.6 * r.P_fc / 2.1e6;
+    const ccOn = r.W_cc > 0; cc.material.emissive = new THREE.Color(ccOn ? 0xff3a2a : 0x000000); ccLabel.visible = true; ccLabel.material.opacity = ccOn ? 1 : 0.35;
+    fH.speed = 0.012 + 0.10 * (r.m_h2 + r.m_extra_kgph / 3600) / 0.034; fS.speed = fR.speed = 0.02 + 0.06 * r.m_he / 0.07;
+  }
+  const resize = () => { const w = host.clientWidth, h = host.clientHeight; if (!w || !h) return; cam.aspect = w / h; cam.updateProjectionMatrix(); ren.setSize(w, h); };
+  new ResizeObserver(resize).observe(host);
+  let last = performance.now();
+  const loop = (now) => {
+    const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)); last = now;
+    if (st) { rotor.rotation.x += dt * 2.5 * (0.3 + st.p.load); prop.rotation.x += dt * 2.5 * (0.3 + st.p.load); }
+    stepFlow(fH, dt); stepFlow(fS, dt); stepFlow(fR, dt);
+    if (st && st.W_cc > 0) cc.material.emissiveIntensity = 0.6 + 0.4 * Math.sin(now / 180);
+    ctl.update(); ren.render(scene, cam);
+  };
+  ren.setAnimationLoop(loop);
+  window.addEventListener('lab-visible', (e) => { last = performance.now(); ren.setAnimationLoop(e.detail ? loop : null); });
+  return { update };
+}
+
+// ------------------------------------------------------------------ mission playback (1 s = 4 min)
+let lastT = performance.now(), visible = true;
+function tick(now) {
+  const dt = Math.max(0, (now - lastT) / 1000); lastT = now;
+  if (playing) {
+    missionClock += dt * 4; const total = M.MISSION.reduce((a, s) => a + s.min, 0);
+    if (missionClock >= total) { stopPlay(); drawMission(); }
+    else { missionT = missionClock; let m = 0; for (const s of M.MISSION) { if (missionClock < m + s.min) { if (ui.load !== s.load) setLoad(s.load); else drawMission(); break; } m += s.min; } }
+  }
+  if (visible) requestAnimationFrame(tick);
+}
+update(); requestAnimationFrame(tick);
+window.addEventListener('resize', () => { drawTQ(); drawBars(); drawMission(); });
+
+// ------------------------------------------------------------------ embedding
+window.addEventListener('message', (e) => {
+  if (e.origin !== location.origin || !e.data || typeof e.data.twinVisible !== 'boolean') return;
+  const was = visible; visible = e.data.twinVisible;
+  window.dispatchEvent(new CustomEvent('lab-visible', { detail: visible }));
+  if (visible && !was) { lastT = performance.now(); requestAnimationFrame(tick); }
+});
+if (window.parent !== window) {
+  const post = () => { try { window.parent.postMessage({ fsHeight: Math.ceil(document.documentElement.scrollHeight) }, location.origin); } catch (e) {} };
+  new ResizeObserver(post).observe(document.body); post();
+}
+</script>
+</body>
+</html>
