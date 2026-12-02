@@ -63,6 +63,14 @@ HT-PEMFC component and MEA research, including phosphoric acid migration and mul
   style="bare"
 %}
 
+{%
+  include button.html
+  link="hts-cryo-cascade"
+  text="Explore the LH₂ cold cascade of a superconducting powertrain"
+  icon="fa-solid fa-snowflake"
+  style="bare"
+%}
+
 ## Hydrogen storage and integrated energy systems
 
 Coupling MgH₂ solid-state hydrogen storage with fuel cells and organic Rankine cycles to recover heat and improve system efficiency.
