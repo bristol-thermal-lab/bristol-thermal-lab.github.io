@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>FibreSense | Methanol reforming operando lab</title>
+<style>
+:root{--bg:#08111d;--panel:#101d2b;--line:#263b50;--text:#e8f0f8;--muted:#8fa5ba;--cyan:#54d6e8;--blue:#6b9cff;--green:#55d6a3;--orange:#ffb86b;--red:#ff6f78;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{background:#08111d}
+body{margin:0;background:radial-gradient(circle at 65% -10%,#17324a 0,#08111d 44%);color:var(--text);font:14px/1.45 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+header{height:60px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 22px;background:#08111ddd}
+.brand{display:flex;align-items:center;gap:12px;font-weight:750;letter-spacing:.04em}.logo{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,#37cfe1,#557aff);display:grid;place-items:center;color:#06111b;font-weight:900}
+.brand small{display:block;color:var(--muted);font-weight:500;letter-spacing:.02em;font-size:10px}
+.topright{display:flex;align-items:center;gap:14px;color:var(--muted);font-size:12px}.status{color:var(--green);border:1px solid #2b735c;background:#12352d;padding:5px 9px;border-radius:20px;white-space:nowrap}.status.paused{color:var(--orange);border-color:#76542f;background:#382918}
+main{max-width:1600px;margin:auto;padding:18px 20px 22px}
+.heading{display:flex;justify-content:space-between;align-items:end;gap:12px;margin-bottom:14px}.eyebrow{color:var(--cyan);font-size:10px;letter-spacing:.16em;text-transform:uppercase}.heading h1{font-size:22px;margin:4px 0 2px}.sub{color:var(--muted);font-size:12px}.demo{font-size:10px;color:#ffcf91;border:1px solid #74552f;background:#382918;padding:7px 10px;border-radius:8px}
+.metrics{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:12px}.metric,.panel{background:linear-gradient(145deg,#122235,#0d1927);border:1px solid var(--line);border-radius:12px}.metric{padding:12px 14px}.metric label{font-size:10px;color:var(--muted);letter-spacing:.08em}.metric strong{display:block;font-size:22px;margin:4px 0 0;font-weight:650;font-variant-numeric:tabular-nums}.unit{font-size:11px;color:var(--muted);font-weight:400;font-style:normal}.delta{font-size:10px;color:var(--green);float:right}
+.layout{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(310px,.85fr);gap:12px}.panel{overflow:hidden}.panelhead{min-height:44px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 14px}.panelhead h2{font-size:12px;margin:0;font-weight:650;letter-spacing:.04em}.panelhead span{font-size:10px;color:var(--muted);text-align:right}
+.layout>.panel:first-child{display:flex;flex-direction:column}#scene{flex:1;min-height:440px;position:relative;background:radial-gradient(ellipse at center,#132b3d,#091521 75%)}#scene canvas{display:block;width:100%;height:100%;touch-action:none}.scenehint{position:absolute;bottom:12px;left:14px;right:14px;color:#91aabd;font-size:10px;pointer-events:none}.scenemsg{padding:30px;color:#ffb86b;font-size:12px}
+.legend{display:flex;gap:12px;flex-wrap:wrap;padding:10px 14px;border-top:1px solid var(--line);font-size:10px;color:var(--muted)}.dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:5px}
+.rightcol{display:grid;grid-template-rows:auto auto 1fr;gap:12px}.controlbody{padding:13px 14px}.controlrow{display:flex;justify-content:space-between;align-items:center;margin:11px 0 5px;color:#c9d7e4;font-size:11px}.controlrow:first-child{margin-top:0}.controlrow output{color:var(--cyan);font-variant-numeric:tabular-nums}.range{width:100%;accent-color:#4ac9dc}.select{width:100%;background:#0a1724;color:var(--text);border:1px solid var(--line);border-radius:7px;padding:8px;font-size:11px}.btnrow{display:flex;flex-wrap:wrap;gap:7px;margin-top:14px}.btn{border:1px solid var(--line);background:#172b40;color:var(--text);padding:8px 12px;border-radius:7px;font-size:11px;cursor:pointer}.btn.primary{background:#15566a;border-color:#237c91}.btn:hover{filter:brightness(1.2)}
+.channels{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:12px}.channel{border:1px solid var(--line);border-radius:8px;padding:10px;background:#0c1926}.channel b{display:block;font-size:11px}.channel small{color:var(--muted);font-size:10px}.pill{display:table;border-radius:20px;padding:2px 7px;font-size:9px;margin-top:6px;background:#123d3b;color:#72e0bc}.pill.off{background:#1b2633;color:#6f8394}
+.diag{font-size:10px;color:var(--muted);line-height:1.9}.diag b{font-weight:600}
+.bottom{display:grid;grid-template-columns:1.15fr 1fr 1fr;gap:12px;margin-top:12px}.chartwrap,.spectrum{padding:10px 12px 12px}.chartwrap canvas,.spectrum canvas{display:block;width:100%;height:160px}.chartlegend{display:flex;flex-wrap:wrap;gap:12px;color:var(--muted);font-size:10px;margin-top:4px}
+.gasgrid{padding:12px;display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.gas{background:#0b1926;border:1px solid var(--line);border-radius:8px;padding:9px}.gas span{color:var(--muted);font-size:10px}.gas b{display:block;font-size:17px;margin-top:3px;font-variant-numeric:tabular-nums}.gas small{color:var(--muted);font-size:9px}.gas.na b{color:#5d7183}
+.footer{margin-top:14px;color:#71879b;font-size:10px;display:flex;justify-content:space-between;gap:16px}
+@media(max-width:950px){.layout{grid-template-columns:1fr}.rightcol{grid-template-columns:1fr 1fr;grid-template-rows:auto}.rightcol .panel:last-child{grid-column:1/-1}.bottom{grid-template-columns:1fr 1fr}.bottom .panel:last-child{grid-column:1/-1}.metrics{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:600px){header{padding:0 12px}.topright span:first-child{display:none}main{padding:12px 10px}.metrics{grid-template-columns:repeat(2,1fr)}.bottom{grid-template-columns:1fr}.bottom .panel:last-child{grid-column:auto}.rightcol{grid-template-columns:1fr}.rightcol .panel:last-child{grid-column:auto}#scene{min-height:360px}.status{font-size:10px;padding:4px 7px}.heading{align-items:start;flex-direction:column}.footer{flex-direction:column}}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><div class="logo">FS</div><div>FIBRESENSE <small>OPERANDO GAS ANALYTICS · RESEARCH CONCEPT</small></div></div>
+  <div class="topright"><span>Methanol steam reforming · in-situ multi-gas sensing</span><span class="status" id="status">● SIMULATION RUNNING</span></div>
+</header>
+<main>
+  <div class="heading">
+    <div><div class="eyebrow">Digital experimental platform / 01</div><h1>Fibre-optic operando gas analysis of a methanol reformer</h1><div class="sub">Hollow-core fibre Raman · fibre-coupled TDLAS · sensor fusion</div></div>
+    <div class="demo">Demonstration mode: synthetic data from a simplified model, not instrument readings</div>
+  </div>
+  <section class="metrics">
+    <div class="metric"><label>REACTOR TEMPERATURE</label><strong id="mTemp">–</strong><span class="delta">● Set point</span></div>
+    <div class="metric"><label>REACTOR PRESSURE</label><strong id="mPress">–</strong><span class="delta">● Set point</span></div>
+    <div class="metric"><label>H₂ (WET BASIS)</label><strong id="mH2">–</strong><span class="delta" id="mH2src">● Raman</span></div>
+    <div class="metric"><label>CO (WET BASIS)</label><strong id="mCO">–</strong><span class="delta" id="mCOsrc" style="color:var(--orange)">● TDLAS</span></div>
+    <div class="metric"><label>RAMAN H₂ SIGNAL</label><strong id="mSignal">–</strong><span class="delta" id="mSNR">● Good SNR</span></div>
+  </section>
+
+  <section class="layout">
+    <div class="panel">
+      <div class="panelhead"><h2>REACTOR AND FIBRE PROBES · 3D VIEW</h2><span>Drag to rotate · scroll to zoom</span></div>
+      <div id="scene"><div class="scenehint">Schematic, not to scale. The optical ports sit in the product-gas zone above the catalyst bed. Blue: TDLAS line of sight · cyan: Raman fibre</div></div>
+      <div class="legend">
+        <span><i class="dot" style="background:#d2a56f"></i>Catalyst bed (glows with temperature)</span>
+        <span><i class="dot" style="background:#5ad5e7"></i>Hollow-core fibre / Raman</span>
+        <span><i class="dot" style="background:#719bff"></i>TDLAS beam</span>
+        <span><i class="dot" style="background:#ffb86b"></i>Thermowell</span>
+        <span><i class="dot" style="background:#a4b8c8"></i>Sapphire windows / probe housing</span>
+      </div>
+    </div>
+    <div class="rightcol">
+      <div class="panel">
+        <div class="panelhead"><h2>OPERATING CONDITIONS</h2><span>LIVE PARAMETERS</span></div>
+        <div class="controlbody">
+          <div class="controlrow"><label for="temp">Bed temperature</label><output id="tempVal">280 °C</output></div><input class="range" id="temp" type="range" min="200" max="350" value="280"/>
+          <div class="controlrow"><label for="press">Pressure</label><output id="pressVal">3.0 bar</output></div><input class="range" id="press" type="range" min="1" max="10" step="0.1" value="3"/>
+          <div class="controlrow"><label for="steam">Steam-to-carbon ratio</label><output id="steamVal">1.30</output></div><input class="range" id="steam" type="range" min="0.8" max="2.5" step="0.05" value="1.3"/>
+          <div class="controlrow"><label for="flow">Methanol feed (liquid)</label><output id="flowVal">20 mL/min</output></div><input class="range" id="flow" type="range" min="5" max="50" step="1" value="20"/>
+          <div class="controlrow"><label for="mode">Detection mode</label></div><select class="select" id="mode"><option value="hybrid">Hybrid: Raman + TDLAS</option><option value="raman">Raman only</option><option value="tdlas">TDLAS only</option></select>
+          <div class="btnrow"><button class="btn primary" id="run" type="button">Ⅱ Pause</button><button class="btn" id="reset" type="button">↺ Reset</button><button class="btn" id="snapshot" type="button">Export CSV</button></div>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panelhead"><h2>OPTICAL CHANNELS</h2><span>INSTRUMENT STATUS</span></div>
+        <div class="channels">
+          <div class="channel"><b>HC-ARF / Raman</b><small>H₂ · CO · CO₂ · CH₄</small><div class="pill" id="pRaman">SIMULATED ACTIVE</div></div>
+          <div class="channel"><b>Fibre-coupled TDLAS</b><small>CO · CO₂ · H₂O</small><div class="pill" id="pTdlas">SIMULATED ACTIVE</div></div>
+          <div class="channel"><b>Sapphire optical port</b><small>High-T / high-P access</small><div class="pill">MODELLED</div></div>
+          <div class="channel"><b>Composition fusion</b><small>Best channel per species</small><div class="pill">SURROGATE</div></div>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panelhead"><h2>MODEL STATE</h2><span>DIAGNOSTICS</span></div>
+        <div class="controlbody diag">
+          <div>Methanol conversion: <b id="dConv" style="color:var(--cyan)">–</b></div>
+          <div>CO selectivity (of carbon converted): <b id="dSel" style="color:var(--cyan)">–</b></div>
+          <div>rWGS approach to equilibrium: <b id="dEta" style="color:var(--cyan)">–</b></div>
+          <div>Gas number density vs. reference: <b id="dDens" style="color:var(--cyan)">–</b></div>
+          <div>Data source: <b style="color:var(--orange)">built-in synthetic model</b> · hardware: <b style="color:var(--red)">not connected</b></div>
+          <div>Elapsed: <b id="clock" style="color:var(--text)">0.0 s</b></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="bottom">
+    <div class="panel">
+      <div class="panelhead"><h2>COMPOSITION TREND</h2><span>MOLE FRACTION · % · WET BASIS</span></div>
+      <div class="chartwrap"><canvas id="trend"></canvas><div class="chartlegend"><span style="color:#55d6a3">● H₂</span><span style="color:#ffb86b">● CO₂</span><span style="color:#ff6f78">● CO × 10</span><span style="color:#8fa5ba">● H₂O</span></div></div>
+    </div>
+    <div class="panel">
+      <div class="panelhead"><h2>CURRENT COMPOSITION ESTIMATE</h2><span>FUSED OUTPUT · ± 1σ</span></div>
+      <div class="gasgrid">
+        <div class="gas" id="cH2"><span>H₂</span><b>–</b><small>–</small></div>
+        <div class="gas" id="cCO2"><span>CO₂</span><b>–</b><small>–</small></div>
+        <div class="gas" id="cCO"><span>CO</span><b>–</b><small>–</small></div>
+        <div class="gas" id="cCH4"><span>CH₄</span><b>–</b><small>–</small></div>
+        <div class="gas" id="cH2O"><span>H₂O</span><b>–</b><small>–</small></div>
+        <div class="gas" id="cMeOH"><span>CH₃OH</span><b>–</b><small>–</small></div>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panelhead"><h2>SIMULATED SPECTRA</h2><span id="specMode">RAMAN + ABSORPTION</span></div>
+      <div class="spectrum"><canvas id="spectra"></canvas><div class="chartlegend" id="specLegend"></div></div>
+    </div>
+  </section>
+  <div class="footer"><span>FibreSense research concept · browser-based demonstrator · Thermal Management &amp; Clean Energy Lab, University of Bristol</span><span>Not for equipment control, process safety or real gas-concentration decisions.</span></div>
+</main>
+
+<!-- Dashboard and model: a classic script, so it still works if the 3D module cannot load -->
+<script>
+(function(){
+"use strict";
+var $=function(id){return document.getElementById(id)};
+
+/* ---------- Reactor model (illustrative, see the page text for the equations) ----------
+   Feed per mol CH3OH: S mol H2O.
+   MSR   CH3OH + H2O -> CO2 + 3 H2,      conversion X = 1 - exp(-Da)
+   rWGS  CO2 + H2 <-> CO + H2O,          extent = eta * equilibrium extent
+   Kinetic constants are order-of-magnitude values for Cu/ZnO/Al2O3, calibrated so that
+   X = 0.90 at 280 C, 3 bar, S/C 1.3, 20 mL/min. */
+var R=8.314,T0=553.15,P0=3,S0=1.3,F0=20;
+var EA_MSR=90e3,EA_CO=120e3,DA0=Math.log(10),ETA0=0.3;
+function kWGS(T){return Math.exp(4577.8/T-4.33)}           // Moe (1962) correlation
+function model(Tc,P,S,F){
+  var T=Tc+273.15;
+  var Da=DA0*Math.exp(-EA_MSR/R*(1/T-1/T0))*(F0/F)*Math.pow(S/S0,0.2)*Math.pow(P/P0,-0.15);
+  var X=1-Math.exp(-Da), steamLimited=false;
+  if(X>0.98*S){X=0.98*S;steamLimited=true}                    // MSR consumes 1 H2O per CH3OH
+  var K=1/kWGS(T), a=1-K, b=S-X+4*K*X, c=3*K*X*X;
+  var xiEq=(-b+Math.sqrt(b*b+4*a*c))/(2*a);
+  var eta=Math.min(1,ETA0*Math.exp(EA_CO/R*(1/T0-1/T))*Math.sqrt(F0/F));
+  var xi=eta*xiEq;
+  var n={MeOH:1-X,H2O:S-X+xi,CO2:X-xi,H2:3*X-xi,CO:xi,CH4:0};
+  var tot=1+S+2*X, y={};
+  for(var k in n)y[k]=100*n[k]/tot;
+  return {y:y,X:X,sel:X>0?xi/X:0,eta:eta,steamLimited:steamLimited,T:Tc,P:P,S:S,F:F,dens:(P/P0)*(T0/T)};
+}
+
+/* ---------- Detection: which channel measures what, and with what noise ---------- */
+// 1-sigma noise in mol% at the reference number density; scales as 1/sqrt(density)
+var CH={
+  raman:{H2:0.25,CO2:0.20,CO:0.08,CH4:0.02},
+  tdlas:{CO:0.008,CO2:0.15,H2O:0.10}
+};
+var SPECIES=["H2","CO2","CO","CH4","H2O","MeOH"];
+function measure(m,mode){
+  var out={},f=1/Math.sqrt(Math.max(0.05,m.dens));
+  SPECIES.forEach(function(k){
+    var srcs=[];
+    if(mode!=="tdlas"&&CH.raman[k]!=null)srcs.push(["Raman",CH.raman[k]*f]);
+    if(mode!=="raman"&&CH.tdlas[k]!=null)srcs.push(["TDLAS",CH.tdlas[k]*f]);
+    if(k==="MeOH"){out[k]={v:m.y.MeOH,s:null,src:"Model (mass balance)"};return}
+    if(!srcs.length){out[k]=null;return}
+    // inverse-variance fusion of the available channels
+    var w=0,sig;srcs.forEach(function(s){w+=1/(s[1]*s[1])});sig=Math.sqrt(1/w);
+    out[k]={v:Math.max(0,m.y[k]+sig*gauss()),s:sig,src:srcs.map(function(s){return s[0]}).join(" + ")};
+  });
+  return out;
+}
+function gauss(){var u=1-Math.random(),v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)}
+
+/* ---------- UI state ---------- */
+var running=true,elapsed=0,last=performance.now(),acc=0,history=[],visible=true;
+var defaults={temp:280,press:3,steam:1.3,flow:20,mode:"hybrid"};
+var REF=model(280,3,1.3,20);
+function read(){return model(+$("temp").value,+$("press").value,+$("steam").value,+$("flow").value)}
+function updateLabels(){
+  $("tempVal").textContent=(+$("temp").value).toFixed(0)+" °C";
+  $("pressVal").textContent=(+$("press").value).toFixed(1)+" bar";
+  $("steamVal").textContent=(+$("steam").value).toFixed(2);
+  $("flowVal").textContent=(+$("flow").value).toFixed(0)+" mL/min";
+}
+function fmt(v,d){return v==null?"–":v.toFixed(d)}
+function setGas(id,meas,d){
+  var el=$("c"+id),b=el.querySelector("b"),s=el.querySelector("small");
+  if(!meas){el.classList.add("na");b.textContent="n/m";s.textContent=id==="H2"?"not IR-active":"no channel in this mode";return}
+  el.classList.remove("na");
+  if(id==="CH4"&&meas.v<0.05){b.textContent="< 0.05%";s.textContent=meas.src+" · not detected";return}
+  b.textContent=meas.v.toFixed(d)+"%";
+  s.textContent=meas.src+(meas.s!=null?" · ±"+meas.s.toFixed(d)+"":"");
+}
+var latest=null;
+function render(){
+  var m=read(),mode=$("mode").value,meas=measure(m,mode);latest={m:m,meas:meas,mode:mode};
+  $("mTemp").innerHTML=m.T.toFixed(1)+' <i class="unit">°C</i>';
+  $("mPress").innerHTML=m.P.toFixed(2)+' <i class="unit">bar</i>';
+  $("mH2").innerHTML=meas.H2?meas.H2.v.toFixed(1)+' <i class="unit">mol%</i>':'n/m <i class="unit">no Raman</i>';
+  $("mH2src").textContent=meas.H2?"● "+meas.H2.src:"● –";
+  $("mCO").innerHTML=meas.CO.v.toFixed(2)+' <i class="unit">mol%</i>';
+  $("mCOsrc").textContent="● "+meas.CO.src;
+  var sig=mode==="tdlas"?null:100*m.dens*m.y.H2/REF.y.H2;
+  $("mSignal").innerHTML=sig==null?'– <i class="unit">Raman off</i>':(sig*(1+0.01*gauss())).toFixed(1)+' <i class="unit">a.u.</i>';
+  var snr=$("mSNR");
+  if(sig==null){snr.textContent="● Off";snr.style.color="var(--muted)"}
+  else if(sig<40){snr.textContent="● Low SNR";snr.style.color="var(--orange)"}
+  else{snr.textContent="● Good SNR";snr.style.color="var(--green)"}
+  setGas("H2",meas.H2,1);setGas("CO2",meas.CO2,1);setGas("CO",meas.CO,2);setGas("CH4",meas.CH4,2);setGas("H2O",meas.H2O,1);setGas("MeOH",meas.MeOH,2);
+  $("dConv").textContent=(100*m.X).toFixed(1)+" %"+(m.steamLimited?" (steam-limited)":"");
+  $("dSel").textContent=(100*m.sel).toFixed(2)+" %";
+  $("dEta").textContent=(100*m.eta).toFixed(0)+" %";
+  $("dDens").textContent=m.dens.toFixed(2)+" ×";
+  $("clock").textContent=elapsed.toFixed(1)+" s";
+  $("specMode").textContent=mode==="hybrid"?"RAMAN + ABSORPTION":mode==="raman"?"RAMAN":"ABSORPTION (TDLAS)";
+  $("pRaman").className="pill"+(mode==="tdlas"?" off":"");$("pRaman").textContent=mode==="tdlas"?"STANDBY":"SIMULATED ACTIVE";
+  $("pTdlas").className="pill"+(mode==="raman"?" off":"");$("pTdlas").textContent=mode==="raman"?"STANDBY":"SIMULATED ACTIVE";
+  if(running&&(history.length===0||elapsed-history[history.length-1].t>=0.7)){
+    var row={t:elapsed,T:m.T,P:m.P,S:m.S,F:m.F,mode:mode};
+    SPECIES.forEach(function(k){row[k]=meas[k]?meas[k].v:null});
+    history.push(row);if(history.length>150)history.shift();
+  }
+  plotTrend();plotSpectra(m,mode);
+}
+
+/* ---------- Canvas helpers ---------- */
+function drawCanvas(id,fn){
+  var c=$(id),r=c.getBoundingClientRect(),dpr=Math.min(window.devicePixelRatio||1,2);
+  var W=Math.max(1,Math.round(r.width*dpr)),H=Math.max(1,Math.round(r.height*dpr));
+  if(c.width!==W||c.height!==H){c.width=W;c.height=H}
+  var x=c.getContext("2d");x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,r.width,r.height);fn(x,r.width,r.height);
+}
+function plotTrend(){
+  drawCanvas("trend",function(ctx,w,h){
+    var pad={l:26,r:6,t:6,b:16},pw=w-pad.l-pad.r,ph=h-pad.t-pad.b;
+    ctx.font="9px sans-serif";ctx.lineWidth=1;
+    for(var i=0;i<=4;i++){var y=pad.t+ph*i/4;ctx.strokeStyle="#263b50";ctx.beginPath();ctx.moveTo(pad.l,y);ctx.lineTo(w-pad.r,y);ctx.stroke();ctx.fillStyle="#8298ac";ctx.fillText(String(100-i*25),2,y+3)}
+    ctx.fillText("time →",w-40,h-3);
+    [["H2","#55d6a3",1],["CO2","#ffb86b",1],["CO","#ff6f78",10],["H2O","#8fa5ba",1]].forEach(function(s){
+      ctx.strokeStyle=s[1];ctx.lineWidth=1.7;ctx.beginPath();var pen=false;
+      history.forEach(function(p,i){var v=p[s[0]];if(v==null){pen=false;return}
+        var xx=pad.l+i/Math.max(1,history.length-1)*pw,yy=pad.t+ph*(1-Math.min(100,v*s[2])/100);
+        if(pen)ctx.lineTo(xx,yy);else{ctx.moveTo(xx,yy);pen=true}});
+      ctx.stroke();
+    });
+  });
+}
+/* Raman bands (cm-1) with approximate relative scattering cross-sections */
+var RAMAN=[["CO2",1285,0.8],["CO2",1388,1.2],["MeOH",1033,1.6],["CO",2143,1.0],["MeOH",2840,2.0],["CH4",2917,8.0],["MeOH",2950,2.5],["H2O",3657,2.5],["H2",4155,2.3]];
+var LABEL={H2:"H₂",CO2:"CO₂",CO:"CO",CH4:"CH₄",H2O:"H₂O",MeOH:"CH₃OH"};
+var IREF=REF.y.H2*2.3; // reference H2 Q-branch intensity at the default point
+/* TDLAS: one line per laser; peak absorbance normalised to 0.6 at the reference point */
+var TDL=[["CO","2.33 µm"],["CO2","2.00 µm"],["H2O","1.39 µm"]];
+function gammaL(m){return 0.07*(m.P/1.01325)*Math.pow(296/(m.T+273.15),0.75)} // HWHM, cm-1
+function plotSpectra(m,mode){
+  drawCanvas("spectra",function(ctx,w,h){
+    var showR=mode!=="tdlas",showA=mode!=="raman",both=showR&&showA;
+    var hR=both?h*0.56:h,hA=both?h-hR:h,yA=both?hR:0;
+    ctx.font="9px sans-serif";
+    if(showR){
+      var top=4,base=hR-14,lo=900,hi=4300,lbl=[];
+      ctx.strokeStyle="#263b50";ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(2,base);ctx.lineTo(w-2,base);ctx.stroke();
+      ctx.beginPath();
+      for(var i=0;i<=w;i++){
+        var nu=lo+(hi-lo)*i/w,I=0;
+        for(var j=0;j<RAMAN.length;j++){var p=RAMAN[j],d=(nu-p[1])/14;I+=m.dens*m.y[p[0]]*p[2]/(1+d*d)}
+        I=I/(IREF*1.3)+0.012*Math.random();
+        var y=base-Math.min(1,I)*(base-top);
+        i?ctx.lineTo(i,y):ctx.moveTo(i,y);
+      }
+      ctx.strokeStyle="#54d6e8";ctx.lineWidth=1.4;ctx.stroke();
+      ctx.fillStyle="#8fb7c7";
+      RAMAN.forEach(function(p){var I=m.dens*m.y[p[0]]*p[2]/(IREF*1.3);if(I<0.04)return;
+        var x=(p[1]-lo)/(hi-lo)*w,y=base-Math.min(1,I)*(base-top)-3;
+        if(lbl.some(function(q){return Math.abs(q-x)<22}))return;lbl.push(x);
+        ctx.fillText(LABEL[p[0]],Math.min(w-24,Math.max(2,x-8)),Math.max(10,y))});
+      ctx.fillStyle="#6f8699";ctx.fillText("Raman shift 900–4300 cm⁻¹",4,hR-3);
+    }
+    if(showA){
+      var cw=w/3,g=gammaL(m),gr=gammaL(REF);
+      TDL.forEach(function(t,k){
+        var x0=k*cw+4,x1=(k+1)*cw-4,b=yA+hA-14,tp=yA+6;
+        ctx.strokeStyle="#263b50";ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x0,b);ctx.lineTo(x1,b);ctx.stroke();
+        var Apk=(m.dens*m.y[t[0]]/g)/(REF.dens*REF.y[t[0]]/gr)*0.6;
+        ctx.beginPath();
+        for(var i=0;i<=x1-x0;i++){var d=(-1+2*i/(x1-x0))/g,A=Apk/(1+d*d)+0.01*Math.random();var y=b-Math.min(1,A)*(b-tp);i?ctx.lineTo(x0+i,y):ctx.moveTo(x0+i,y)}
+        ctx.strokeStyle="#719bff";ctx.lineWidth=1.4;ctx.stroke();
+        ctx.fillStyle="#8da6d6";ctx.fillText(LABEL[t[0]]+" · "+t[1],x0+2,tp+6);
+      });
+      ctx.fillStyle="#6f8699";ctx.fillText("Absorbance, ±1 cm⁻¹ around each line (width set by pressure broadening)",4,yA+hA-3);
+    }
+  });
+  $("specLegend").innerHTML=(mode!=="tdlas"?'<span style="color:#54d6e8">— Raman intensity (∝ number density × mole fraction × cross-section)</span>':"")+(mode!=="raman"?'<span style="color:#719bff">— TDLAS absorbance (schematic line strengths)</span>':"");
+}
+
+/* ---------- Controls ---------- */
+["temp","press","steam","flow"].forEach(function(id){$(id).addEventListener("input",function(){updateLabels();render()})});
+$("mode").addEventListener("change",render);
+$("run").onclick=function(){running=!running;$("run").textContent=running?"Ⅱ Pause":"▶ Resume";var s=$("status");s.textContent=running?"● SIMULATION RUNNING":"● PAUSED";s.className="status"+(running?"":" paused")};
+$("reset").onclick=function(){Object.keys(defaults).forEach(function(k){$(k).value=defaults[k]});elapsed=0;history=[];updateLabels();render()};
+$("snapshot").onclick=function(){
+  var rows=[["time_s","mode","temperature_C","pressure_bar","steam_to_carbon","methanol_feed_mL_min","H2_mol_pct","CO2_mol_pct","CO_mol_pct","CH4_mol_pct","H2O_mol_pct","MeOH_mol_pct"]];
+  history.forEach(function(p){rows.push([p.t.toFixed(2),p.mode,p.T,p.P,p.S,p.F].concat(SPECIES.map(function(k){return p[k]==null?"":p[k].toFixed(4)})))});
+  var url=URL.createObjectURL(new Blob(["# Synthetic data from the FibreSense demonstrator - not instrument readings\n"+rows.map(function(r){return r.join(",")}).join("\n")],{type:"text/csv"}));
+  var a=document.createElement("a");a.href=url;a.download="fibresense_simulation.csv";document.body.appendChild(a);a.click();a.remove();
+  setTimeout(function(){URL.revokeObjectURL(url)},2000);
+};
+
+/* ---------- Loop: model and charts at 10 Hz ---------- */
+function loop(now){
+  var dt=Math.min(0.1,(now-last)/1000);last=now;
+  if(running)elapsed+=dt;
+  acc+=dt;if(acc>=0.1){acc=0;if(running)render()}
+  if(visible)requestAnimationFrame(loop);
+}
+updateLabels();render();requestAnimationFrame(loop);
+// a module that fails to download never runs its own try/catch, so report it from here
+setTimeout(function(){var h=$("scene");if(!h.querySelector("canvas")&&!h.querySelector(".scenemsg"))h.insertAdjacentHTML("afterbegin",'<div class="scenemsg">The 3D view could not load three.js from the CDN. The dashboard below still works.</div>')},10000);
+window.addEventListener("resize",function(){plotTrend();if(latest)plotSpectra(latest.m,latest.mode)});
+
+/* ---------- Embedding: pause when scrolled out of view, report height to the parent ---------- */
+window.addEventListener("message",function(e){
+  if(e.origin!==location.origin||!e.data||typeof e.data.twinVisible!=="boolean")return;
+  var was=visible;visible=e.data.twinVisible;
+  window.dispatchEvent(new CustomEvent("fs-visible",{detail:visible}));
+  if(visible&&!was){last=performance.now();requestAnimationFrame(loop)}
+});
+if(window.parent!==window){
+  var post=function(){try{window.parent.postMessage({fsHeight:Math.ceil(document.documentElement.scrollHeight)},location.origin)}catch(e){}};
+  if("ResizeObserver" in window)new ResizeObserver(post).observe(document.body);
+  window.addEventListener("load",post);post();
+}
+})();
+</script>
+
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}
+</script>
+<script type="module">
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+
+const host=document.getElementById("scene");
+function mat(color,roughness=.5,metalness=.1,transparent=false,opacity=1){return new THREE.MeshStandardMaterial({color,roughness,metalness,transparent,opacity,side:THREE.DoubleSide,depthWrite:!transparent})}
+function addMesh(parent,geo,material,pos,rot){const m=new THREE.Mesh(geo,material);m.position.set(...pos);if(rot)m.rotation.set(...rot);parent.add(m);return m}
+function line(parent,points,color){const g=new THREE.BufferGeometry().setFromPoints(points.map(p=>new THREE.Vector3(...p)));const l=new THREE.Line(g,new THREE.LineBasicMaterial({color}));parent.add(l);return l}
+
+try{
+  if(!document.createElement("canvas").getContext("webgl2"))throw new Error("WebGL 2 is not available in this browser.");
+  const Y=2.15; // height of the optical plane: product-gas zone above the bed
+  const scene=new THREE.Scene();scene.background=new THREE.Color(0x091522);
+  const camera=new THREE.PerspectiveCamera(42,host.clientWidth/host.clientHeight,.1,100);camera.position.set(6.2,4.6,7.2).multiplyScalar(Math.max(1,1.6/camera.aspect));
+  const renderer=new THREE.WebGLRenderer({antialias:true});
+  renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(host.clientWidth,host.clientHeight);host.appendChild(renderer.domElement);
+  const controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.target.set(0,.4,0);controls.minDistance=4;controls.maxDistance=30;
+  scene.add(new THREE.HemisphereLight(0xb8dcff,0x17202b,2));const key=new THREE.DirectionalLight(0xffffff,2.4);key.position.set(5,8,5);scene.add(key);
+  const g=new THREE.Group();scene.add(g);
+
+  // reactor shell, flanges
+  const rim=mat(0x9cb6c9,.3,.8);
+  addMesh(g,new THREE.CylinderGeometry(1.25,1.25,5.2,64,1,true),mat(0x8da8bd,.28,.75,true,.18),[0,0,0]);
+  for(const y of [-2.62,2.62])addMesh(g,new THREE.TorusGeometry(1.25,.075,12,64),rim,[0,y,0],[Math.PI/2,0,0]);
+  // catalyst bed (y -2.3 … 1.5); one InstancedMesh instead of ~300 meshes
+  const pelletMat=mat(0xc28a4d,.85,.05);pelletMat.emissive=new THREE.Color(0xff6a1a);
+  const pts=[];for(let y=-2.3;y<=1.5;y+=.2)for(let a=0;a<18;a++){const ang=a*2.399+y*3.1;const r=.12+((a*7)%9)*.115;pts.push([Math.cos(ang)*r,y+Math.sin(a*9+y*2)*.035,Math.sin(ang)*r])}
+  const bed=new THREE.InstancedMesh(new THREE.SphereGeometry(.075,10,8),pelletMat,pts.length);
+  const d=new THREE.Object3D();pts.forEach((p,i)=>{d.position.set(...p);d.updateMatrix();bed.setMatrixAt(i,d.matrix)});g.add(bed);
+  // support grid on top of the bed and thermowell (off the optical axis)
+  addMesh(g,new THREE.CylinderGeometry(1.2,1.2,.03,48),mat(0x6d8295,.4,.8,true,.5),[0,1.62,0]);
+  addMesh(g,new THREE.CylinderGeometry(.035,.035,4.4,12),mat(0xffa35d,.35,.4),[0,-.4,-.62]);
+  // sapphire windows on both sides at the optical plane
+  for(const x of [-1.29,1.29]){
+    addMesh(g,new THREE.CylinderGeometry(.3,.3,.12,48),mat(0x72d7e9,.12,.1,true,.42),[x,Y,0],[0,0,Math.PI/2]);
+    addMesh(g,new THREE.CylinderGeometry(.38,.38,.08,48),rim,[x*1.04,Y,0],[0,0,Math.PI/2]);
+  }
+  // Raman probe through the front wall
+  addMesh(g,new THREE.CylinderGeometry(.12,.12,.7,24),mat(0x8197aa,.3,.8),[0,Y,1.48],[Math.PI/2,0,0]);
+  addMesh(g,new THREE.CylinderGeometry(.045,.045,1.25,16),mat(0x53d8e8,.25,.2),[0,Y,.95],[Math.PI/2,0,0]);
+  // beams
+  line(g,[[-3.0,Y,0],[3.0,Y,0]],0x709bff);
+  line(g,[[0,Y,3.1],[0,Y,.32]],0x53d8e8);
+  addMesh(g,new THREE.SphereGeometry(.05,12,8),new THREE.MeshBasicMaterial({color:0x8ff1ff}),[0,Y,.3]);
+  // laser / detector and spectrometer boxes
+  addMesh(g,new THREE.BoxGeometry(.65,.48,.48),mat(0x355b7b,.35,.5),[-3.35,Y,0]);
+  addMesh(g,new THREE.BoxGeometry(.65,.48,.48),mat(0x355b7b,.35,.5),[3.35,Y,0]);
+  addMesh(g,new THREE.BoxGeometry(.5,.5,.65),mat(0x245e6a,.35,.4),[0,Y,3.42]);
+  // fibre coil feeding the probe
+  const cp=[];for(let i=0;i<=220;i++){const t=i/220*Math.PI*8;cp.push(new THREE.Vector3(.75+Math.cos(t)*.32,Y+.95+Math.sin(t)*.32,2.6+i/220*.35))}
+  g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(cp),220,.018,8,false),mat(0x55d5e5,.3,.2)));
+  // inlet / outlet stubs
+  addMesh(g,new THREE.CylinderGeometry(.16,.16,.6,24),rim,[0,2.95,0]);addMesh(g,new THREE.CylinderGeometry(.16,.16,.6,24),rim,[0,-2.95,0]);
+  // labels
+  function label(text,pos,color="#d9efff"){const c=document.createElement("canvas");c.width=512;c.height=96;const x=c.getContext("2d");x.fillStyle="rgba(5,15,26,.78)";x.beginPath();x.roundRect?x.roundRect(2,2,508,92,18):x.rect(2,2,508,92);x.fill();x.font="bold 32px Arial, sans-serif";x.fillStyle=color;x.fillText(text,18,60);
+    const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;const s=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,depthTest:false}));s.position.set(...pos);s.scale.set(2.1,.4,1);s.renderOrder=5;g.add(s)}
+  label("SAPPHIRE PORT · TDLAS",[-2.7,Y+.75,0]);label("HC-ARF RAMAN PROBE",[.9,Y+.6,1.9],"#63e3ed");label("CATALYST BED",[1.7,-1.6,.2],"#ffd29b");label("FEED (CH₃OH + H₂O) ↑",[1.5,-3.05,0],"#b9c9d6");label("PRODUCT GAS ↑",[1.3,3.1,0],"#b9c9d6");
+  const grid=new THREE.GridHelper(12,24,0x274158,0x172b3d);grid.position.y=-3.25;scene.add(grid);
+
+  const temp=document.getElementById("temp");
+  const resize=()=>{const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h)};
+  new ResizeObserver(resize).observe(host);
+  const loop=()=>{pelletMat.emissiveIntensity=.05+.45*Math.max(0,(+temp.value-200)/150);controls.update();renderer.render(scene,camera)};
+  renderer.setAnimationLoop(loop);
+  window.addEventListener("fs-visible",e=>renderer.setAnimationLoop(e.detail?loop:null));
+}catch(e){
+  host.insertAdjacentHTML("afterbegin",'<div class="scenemsg">The 3D view could not start: '+(e&&e.message?e.message:e)+'<br>The dashboard below still works. A browser with WebGL 2 and internet access (for three.js) is needed for the 3D view.</div>');
+}
+</script>
+</body>
+</html>
