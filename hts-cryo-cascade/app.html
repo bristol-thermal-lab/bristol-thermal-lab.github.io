@@ -32,6 +32,12 @@ details{margin-top:10px;border-top:1px solid var(--line);padding-top:6px}summary
 .bottom{display:grid;grid-template-columns:1.1fr 1fr 1.1fr;gap:12px;margin-top:12px}
 .chart{padding:8px 12px 10px}.chart canvas{display:block;width:100%;height:230px}.note{font-size:10px;color:var(--muted);margin-top:4px}
 .mtot{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:6px}.mtot div{background:#0a1626;border:1px solid var(--line);border-radius:7px;padding:5px 7px;font-size:10px;color:var(--muted)}.mtot b{display:block;color:var(--text);font-size:13px}
+.qgrid{display:grid;grid-template-columns:minmax(260px,.75fr) 1.25fr 1.25fr;gap:12px;padding:12px}.qgrid canvas{display:block;width:100%;height:230px}
+.qread{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px}.qread div{background:#0a1626;border:1px solid var(--line);border-radius:7px;padding:5px 7px;font-size:10px;color:var(--muted)}.qread b{display:block;color:var(--text);font-size:13px}
+.verdict{margin-top:8px;padding:7px 9px;border-radius:7px;font-size:11px;border:1px solid var(--line);background:#0a1626}.verdict.ok{border-color:#2b735c;color:#8ff0c6}.verdict.warn{border-color:#76542f;color:#ffd4a0}.verdict.bad{border-color:#7a2f2f;color:#ffaaa0}
+#qtime{width:100%;margin-top:6px}
+@media(max-width:1100px){.qgrid{grid-template-columns:1fr 1fr}.qgrid .qctl{grid-column:1/-1}.qread{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:600px){.qgrid{grid-template-columns:1fr}}
 footer{margin-top:12px;font-size:10px;color:#71879b;display:flex;justify-content:space-between;gap:16px}
 @media(max-width:1100px){.metrics{grid-template-columns:repeat(3,1fr)}.bottom{grid-template-columns:1fr 1fr}.bottom .card:last-child{grid-column:1/-1}}
 @media(max-width:900px){.layout{grid-template-columns:1fr}}
@@ -103,6 +109,27 @@ footer{margin-top:12px;font-size:10px;color:#71879b;display:flex;justify-content
       <div class="chart"><canvas id="mission"></canvas>
         <div class="mtot"><div>LH₂ used<b id="tH">–</b></div><div>Make-up cooling<b id="tC">–</b></div><div>Time in deficit<b id="tD">–</b></div></div></div></div>
   </section>
+
+  <section class="card" style="margin-top:12px" id="quench">
+    <div class="head"><h2>QUENCH TRANSIENT · ONE STATOR COIL (4 TURNS, 3.6 m)</h2><span>1-D heat balance along the conductor, AC current sharing, detection and current dump</span></div>
+    <div class="qgrid">
+      <div class="qctl controls" style="padding:0">
+        <div class="row" style="margin-top:0"><label for="qsc">Event</label></div>
+        <select id="qsc"><option value="coolant">He circulation lost (coil adiabatic, motor at full load)</option><option value="pulse">Local heat pulse (1 cm, 10 ms)</option></select>
+        <div class="phases"><button class="btn" type="button" id="qref">Reference stator · 27 tapes</button><button class="btn" type="button" id="qlean">Lean stator · 6 tapes</button></div>
+        <div class="row"><label for="qn">Parallel tapes per turn</label><output id="qnV">27</output></div><input type="range" id="qn" min="2" max="27" step="1" value="27"/>
+        <div class="row"><label for="qcu">Copper per tape (total)</label><output id="qcuV">20 µm</output></div><input type="range" id="qcu" min="5" max="80" step="1" value="20"/>
+        <div class="row"><label for="qe">Pulse energy</label><output id="qeV">5 J</output></div><input type="range" id="qe" min="-2" max="2" step="0.05" value="0.7"/>
+        <div class="row"><label for="qv">Detection threshold</label><output id="qvV">100 mV</output></div><input type="range" id="qv" min="-2" max="0" step="0.05" value="-1"/>
+        <div class="row"><label for="qtau">Current dump time constant</label><output id="qtauV">100 ms</output></div><input type="range" id="qtau" min="-2" max="0.3" step="0.05" value="-1"/>
+        <label class="chk"><input type="checkbox" id="qprot" checked/> Quench protection active (10 ms validation)</label>
+        <div class="phases"><button class="btn primary" type="button" id="qrun">▶ Run transient</button></div>
+        <div class="verdict" id="qverdict">Press "Run transient".</div>
+      </div>
+      <div><canvas id="qprof"></canvas><input type="range" id="qtime" min="0" max="1000" value="0"/><div class="note" id="qprofNote">Temperature along the conductor (centre = event location; heat-pulse runs zoom to ±15 cm). Dashed: current-sharing temperature.</div></div>
+      <div><canvas id="qhist"></canvas><div class="qread"><div>T<sub>cs</sub><b id="qTcs">–</b></div><div>Quench onset<b id="qtQ">–</b></div><div>Detected<b id="qtD">–</b></div><div>Hot spot<b id="qTp">–</b></div><div>Cu current density<b id="qJ">–</b></div><div>NZPV sim / adiabatic<b id="qnz">–</b></div><div>MIITs<b id="qmi">–</b></div><div>AC loss per metre<b id="qac">–</b></div></div></div>
+    </div>
+  </section>
   <footer><span>Thermal Management &amp; Clean Energy Lab, University of Bristol · model: tools/lh2_cryo_cascade.py</span><span>For explanation and early design trade-offs only.</span></footer>
 </main>
 
@@ -111,6 +138,7 @@ footer{margin-top:12px;font-size:10px;color:#71879b;display:flex;justify-content
 </script>
 <script type="module">
 import * as M from './model.js';
+import * as Q from './quench.js';
 const $ = (id) => document.getElementById(id);
 
 // ------------------------------------------------------------------ colour map (log T)
@@ -302,10 +330,13 @@ async function build3D() {
   const motor = new THREE.Group(); motor.position.set(-1.5, 1.0, -3.5); scene.add(motor);
   const cryo = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.5, 1.8, 64, 1, true), mat(0x9ab4c8, .3, .7, 0.16)); cryo.rotation.z = Math.PI / 2; motor.add(cryo);
   for (const s of [-1, 1]) { const rg = new THREE.Mesh(new THREE.TorusGeometry(1.5, 0.05, 10, 64), mat(0xa9c0d3, .3, .8)); rg.position.x = 0.9 * s; rg.rotation.y = Math.PI / 2; motor.add(rg); }
-  const coilMat = mat(0x5cc8ff, .4, .3); coilMat.emissive = new THREE.Color(0x000000);
+  const coilMat = mat(0xffffff, .4, .3); coilMat.emissive = new THREE.Color(0x000000);
   const coils = new THREE.InstancedMesh(new THREE.BoxGeometry(1.35, 0.09, 0.16), coilMat, 48); const d = new THREE.Object3D();
   for (let i = 0; i < 48; i++) { const a = i / 48 * Math.PI * 2; d.position.set(0, Math.cos(a) * 1.18, Math.sin(a) * 1.18); d.rotation.set(a, 0, 0); d.updateMatrix(); coils.setMatrixAt(i, d.matrix); }
+  for (let i = 0; i < 48; i++) coils.setColorAt(i, new THREE.Color(0x5cc8ff));
   motor.add(coils);
+  const qLabel = label('QUENCHING COIL', [-1.5, 3.0 - 0.75, -2.4], '#ff8a7a', 0.8); qLabel.visible = false;
+  let qT = null;
   const rotor = new THREE.Group(); motor.add(rotor);
   rotor.add(new THREE.Mesh(new THREE.CylinderGeometry(0.85, 0.85, 1.4, 48), mat(0x48525e, .5, .8)).rotateZ(Math.PI / 2));
   const mags = new THREE.InstancedMesh(new THREE.BoxGeometry(1.3, 0.08, 0.12), mat(0xffffff, .5, .3), 40); const cA = new THREE.Color(0xc0504a), cB = new THREE.Color(0x4a6ac0);
@@ -358,12 +389,22 @@ async function build3D() {
     paint(h2, (u) => u < F1[0] ? Tin : u < F1[1] ? Tin + (T1 - Tin) * (u - F1[0]) / (F1[1] - F1[0]) : u < F2[0] ? T1 : u < F2[1] ? T1 + (T2 - T1) * (u - F2[0]) / (F2[1] - F2[0]) : u < F3[0] ? T2 : u < F3[1] ? T2 + (300 - T2) * (u - F3[0]) / (F3[1] - F3[0]) : 300);
     paint(heS, () => r.p.T_he_supply);
     paint(heR, (u) => r.p.T_he_supply + (r.T_ret - r.p.T_he_supply) * Math.min(1, 0.25 + u));
-    const col = tColor(r.T_coil); coilMat.color.setRGB(col[0] / 255, col[1] / 255, col[2] / 255);
+    paintCoils(r.T_coil);
     coilMat.emissive.setRGB(r.def1 > 0 ? 0.35 : 0.05, r.def1 > 0 ? 0.05 : 0.08, r.def1 > 0 ? 0.03 : 0.14);
     fcMat.emissiveIntensity = 0.15 + 0.6 * r.P_fc / 2.1e6;
     const ccOn = r.W_cc > 0; cc.material.emissive = new THREE.Color(ccOn ? 0xff3a2a : 0x000000); ccLabel.visible = true; ccLabel.material.opacity = ccOn ? 1 : 0.35;
     fH.speed = 0.012 + 0.10 * (r.m_h2 + r.m_extra_kgph / 3600) / 0.034; fS.speed = fR.speed = 0.02 + 0.06 * r.m_he / 0.07;
   }
+  let baseT = 40;
+  function paintCoils(Tc) {
+    baseT = Tc; const c0 = tColor(Tc), tmpC = new THREE.Color();
+    for (let i = 0; i < 48; i++) {
+      const T = (qT != null && (qT.all || i === 0)) ? qT.T : Tc, c = tColor(T);
+      tmpC.setRGB(c[0] / 255, c[1] / 255, c[2] / 255); coils.setColorAt(i, tmpC);
+    }
+    coils.instanceColor.needsUpdate = true; qLabel.visible = qT != null && qT.T > Tc + 5;
+  }
+  function setQuench(state) { qT = state; paintCoils(baseT); }
   const resize = () => { const w = host.clientWidth, h = host.clientHeight; if (!w || !h) return; cam.aspect = w / h; cam.updateProjectionMatrix(); ren.setSize(w, h); };
   new ResizeObserver(resize).observe(host);
   let last = performance.now();
@@ -376,7 +417,7 @@ async function build3D() {
   };
   ren.setAnimationLoop(loop);
   window.addEventListener('lab-visible', (e) => { last = performance.now(); ren.setAnimationLoop(e.detail ? loop : null); });
-  return { update };
+  return { update, setQuench };
 }
 
 // ------------------------------------------------------------------ mission playback (1 s = 4 min)
@@ -392,6 +433,86 @@ function tick(now) {
 }
 update(); requestAnimationFrame(tick);
 window.addEventListener('resize', () => { drawTQ(); drawBars(); drawMission(); });
+
+
+// ------------------------------------------------------------------ quench transient
+const qui = { scenario: 'coolant', n: 27, cu: 20, e: Math.pow(10, 0.7), v: 0.1, tau: 0.1, prot: true };
+let QR = null, qPlay = null;
+const fmtT = (s) => s == null ? '–' : s < 1 ? (s * 1e3).toFixed(s < 0.1 ? 1 : 0) + ' ms' : s.toFixed(2) + ' s';
+function qbind(id, f, fmt) { const el = $(id), out = $(id + 'V'); const g = () => { f(+el.value); if (out) out.textContent = fmt(+el.value); }; el.addEventListener('input', g); g(); }
+qbind('qn', (v) => qui.n = v, (v) => v);
+qbind('qcu', (v) => qui.cu = v, (v) => v + ' µm');
+qbind('qe', (v) => qui.e = Math.pow(10, v), (v) => { const e = Math.pow(10, v); return e < 1 ? (e * 1e3).toFixed(0) + ' mJ' : e.toFixed(e < 10 ? 1 : 0) + ' J'; });
+qbind('qv', (v) => qui.v = Math.pow(10, v), (v) => (Math.pow(10, v) * 1e3).toFixed(0) + ' mV');
+qbind('qtau', (v) => qui.tau = Math.pow(10, v), (v) => fmtT(Math.pow(10, v)));
+$('qsc').addEventListener('change', (e) => { qui.scenario = e.target.value; $('qe').disabled = qui.scenario !== 'pulse'; });
+$('qe').disabled = true;
+$('qprot').addEventListener('change', (e) => qui.prot = e.target.checked);
+function setQ(n, cu, sc, e) { $('qn').value = n; $('qcu').value = cu; $('qsc').value = sc; $('qe').value = Math.log10(e); for (const id of ['qn', 'qcu', 'qe']) $(id).dispatchEvent(new Event('input')); $('qsc').dispatchEvent(new Event('change')); }
+$('qref').onclick = () => setQ(27, 20, 'coolant', 5);
+$('qlean').onclick = () => setQ(6, 20, 'pulse', 5);
+$('qrun').onclick = () => {
+  $('qverdict').className = 'verdict'; $('qverdict').textContent = 'Computing…';
+  setTimeout(() => {
+    QR = Q.simulate({ scenario: qui.scenario, n_par: qui.n, t_cu: qui.cu * 1e-6, E_pulse: qui.e, V_th: qui.v, tau: qui.tau, protect: qui.prot,
+      T_gas: R.p.T_he_supply + R.p.dT_he / 2, t_end: qui.scenario === 'coolant' ? 90 : 20 });
+    const r = QR;
+    $('qTcs').textContent = r.Tcs.toFixed(1) + ' K'; $('qtQ').textContent = r.tQuench == null ? 'none' : fmtT(r.tQuench);
+    $('qtD').textContent = r.tDet == null ? '—' : fmtT(r.tDet); $('qTp').textContent = r.Tpeak.toFixed(0) + ' K';
+    $('qJ').textContent = (r.Jcu / 1e6).toFixed(0) + ' A/mm²';
+    $('qnz').textContent = (r.nzpv != null ? (r.nzpv * 1e3).toFixed(1) : '–') + ' / ' + (r.nzpvA * 1e3).toFixed(1) + ' mm/s';
+    $('qmi').textContent = r.miits.toFixed(3) + ' MA²s'; $('qac').textContent = r.qAC0.toFixed(1) + ' W/m';
+    const v = $('qverdict');
+    if (r.recovered) { v.className = 'verdict ok'; v.textContent = `Recovered: the disturbance stayed below the minimum quench energy and the coil returned to ${r.T0.toFixed(0)} K.`; }
+    else if (r.Tpeak > 400) { v.className = 'verdict bad'; v.textContent = `Thermal runaway: hot spot above 400 K${r.tDet == null ? ' with no protection action' : ''}. The conductor would be damaged.`; }
+    else if (r.Tpeak > 200) { v.className = 'verdict warn'; v.textContent = `Protected, but the hot spot reached ${r.Tpeak.toFixed(0)} K, above a conservative 200 K limit. Detect earlier or dump faster.`; }
+    else { v.className = 'verdict ok'; v.textContent = `Protected: quench ${qui.scenario === 'coolant' ? 'began ' + fmtT(r.tQuench) + ' after the He flow stopped' : 'detected'} and the hot spot peaked at ${r.Tpeak.toFixed(0)} K.`; }
+    qPlay = { start: performance.now(), dur: 6000 }; $('qtime').value = 0;
+  }, 30);
+};
+$('qtime').addEventListener('input', () => { qPlay = null; drawQ(+$('qtime').value / 1000); });
+function frameAt(u) { const fr = QR.frames, tEnd = fr[fr.length - 1].t, t = u * tEnd; let k = 0; while (k < fr.length - 1 && fr[k + 1].t <= t) k++; return fr[k]; }
+function drawQ(u) {
+  if (!QR) return;
+  const fr = frameAt(u), r = QR, half = r.p.scenario === 'pulse' ? 0.15 : r.p.L / 2;
+  const Tmax = Math.max(...fr.T);
+  if (scene3d) scene3d.setQuench({ T: Tmax, all: r.p.scenario === 'coolant' });
+  const yMax = Math.max(100, Math.min(460, Math.ceil(r.Tpeak / 50) * 50 + 20));
+  canvas('qprof', (x, W, H) => {
+    const l = 40, t = 8, w = W - l - 8, h = H - t - 30, X = (s) => l + w * (s + half) / (2 * half), Y = (T) => t + h * (1 - (T - 20) / (yMax - 20));
+    axes(x, l, t, w, h, 'position', '');
+    for (let T = 50; T <= yMax; T += 50) { x.fillStyle = '#8ea3b8'; x.fillText(T + ' K', 4, Y(T) + 3); x.strokeStyle = '#16283b'; x.beginPath(); x.moveTo(l, Y(T)); x.lineTo(l + w, Y(T)); x.stroke(); }
+    for (const s of [-1, -0.5, 0, 0.5, 1].map((k) => k * half)) { x.fillStyle = '#8ea3b8'; x.fillText((s * (half < 1 ? 100 : 1)).toFixed(half < 1 ? 0 : 1) + (half < 1 ? ' cm' : ' m'), X(s) - 12, t + h + 12); }
+    x.setLineDash([5, 4]); x.strokeStyle = '#ff9a8f'; x.beginPath(); x.moveTo(l, Y(r.Tcs)); x.lineTo(l + w, Y(r.Tcs)); x.stroke(); x.setLineDash([]);
+    x.lineWidth = 2.2; x.beginPath();
+    const pts = [...r.xs.map((s, i) => [-s, fr.T[i]]).reverse(), ...r.xs.map((s, i) => [s, fr.T[i]])].filter(([s]) => Math.abs(s) <= half);
+    pts.forEach(([s, T], k) => { const px = X(s), py = Y(Math.min(T, yMax)); k ? x.lineTo(px, py) : x.moveTo(px, py); });
+    const g = x.createLinearGradient(0, Y(yMax), 0, Y(20)); g.addColorStop(0, '#ff4a3c'); g.addColorStop(0.6, '#ffd28a'); g.addColorStop(1, '#2fa6ff'); x.strokeStyle = g; x.stroke();
+    x.fillStyle = '#e6eef7'; x.fillText(`t = ${fmtT(fr.t)}   I = ${(fr.I).toFixed(0)} A peak   T max = ${Tmax.toFixed(0)} K`, l + 6, t + 12);
+  });
+  canvas('qhist', (x, W, H) => {
+    const l = 40, t = 8, w = W - l - 40, h = H - t - 30, hs = r.hist, tEnd = r.frames[r.frames.length - 1].t;
+    const X = (tt) => l + w * tt / tEnd, Y = (T) => t + h * (1 - (T - 20) / (yMax - 20)), Yi = (i) => t + h * (1 - i / r.p.I_peak);
+    axes(x, l, t, w, h, 'time', '');
+    for (let T = 50; T <= yMax; T += 50) { x.fillStyle = '#8ea3b8'; x.fillText(T + ' K', 4, Y(T) + 3); }
+    x.fillStyle = '#8ea3b8'; x.fillText('0', l - 8, t + h + 12); x.fillText(fmtT(tEnd), l + w - 30, t + h + 12);
+    const line = (arr, Yf, col) => { x.strokeStyle = col; x.lineWidth = 2; x.beginPath(); hs.t.forEach((tt, k) => { const px = X(tt), py = Yf(arr[k]); k ? x.lineTo(px, py) : x.moveTo(px, py); }); x.stroke(); };
+    line(hs.Tmax, (T) => Y(Math.min(T, yMax)), '#ff8a3c'); line(hs.I, Yi, '#5cc8ff');
+    const vmax = Math.max(...hs.V, r.p.V_th * 1.2); line(hs.V, (v) => t + h * (1 - v / vmax), '#c79bff');
+    x.setLineDash([4, 4]); x.strokeStyle = '#c79bff'; x.beginPath(); x.moveTo(l, t + h * (1 - r.p.V_th / vmax)); x.lineTo(l + w, t + h * (1 - r.p.V_th / vmax)); x.stroke(); x.setLineDash([]);
+    if (r.tDet != null) { x.strokeStyle = '#ffffff'; x.beginPath(); x.moveTo(X(r.tDet), t); x.lineTo(X(r.tDet), t + h); x.stroke(); x.fillStyle = '#fff'; x.fillText('detect', X(r.tDet) + 3, t + h - 4); }
+    x.strokeStyle = 'rgba(255,255,255,.5)'; x.beginPath(); x.moveTo(X(fr.t), t); x.lineTo(X(fr.t), t + h); x.stroke();
+    const lx = l + w * 0.42; x.fillStyle = 'rgba(7,13,22,.82)'; x.fillRect(lx - 4, t + 2, w * 0.58, 40);
+    x.fillStyle = '#ff8a3c'; x.fillText('hot spot T', lx, t + 12); x.fillStyle = '#5cc8ff'; x.fillText('current (peak, % of rated)', lx, t + 24); x.fillStyle = '#c79bff'; x.fillText(`resistive voltage (max ${vmax < 1 ? (vmax * 1e3).toFixed(0) + ' mV' : vmax.toFixed(2) + ' V'}; dashed = threshold)`, lx, t + 36);
+    x.fillStyle = '#8ea3b8'; x.fillText('100 %', l + w + 4, Yi(r.p.I_peak) + 8); x.fillText('0', l + w + 4, Yi(0));
+  });
+}
+function qTick(now) {
+  if (qPlay && QR) { const u = Math.min(1, (now - qPlay.start) / qPlay.dur); $('qtime').value = Math.round(u * 1000); drawQ(u); if (u >= 1) qPlay = null; }
+  requestAnimationFrame(qTick);
+}
+requestAnimationFrame(qTick);
+window.addEventListener('resize', () => { if (QR) drawQ(+$('qtime').value / 1000); });
 
 // ------------------------------------------------------------------ embedding
 window.addEventListener('message', (e) => {
