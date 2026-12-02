@@ -97,9 +97,30 @@ $$
 
 **Stage 3.** Fuel-cell waste heat warms the hydrogen to 300 K. This is a free radiator: 135 kW at take-off.
 
+## Quench transient
+
+The panel under the cascade follows one stator coil, the 27-tape bundle wound four turns (3.6 m), through a quench. It solves the one-dimensional heat balance along the conductor,
+
+$$
+C(T)\,\frac{\partial T}{\partial t} = \frac{\partial}{\partial x}\!\left(K(T)\,\frac{\partial T}{\partial x}\right) + q_\mathrm{AC}(T) + \left\langle \frac{\rho_\mathrm{Cu}(T)}{A_\mathrm{Cu}}\,\lvert i\rvert\,\max\!\left(0,\ \lvert i\rvert - I_c(T)\right)\right\rangle_\mathrm{cycle} + q_\mathrm{pulse} - hP\,(T - T_\mathrm{gas}),
+$$
+
+where the current above $I\_c$ is pushed into the copper stabiliser and the Joule heat is averaged over one 333 Hz cycle. The AC loss $q\_\mathrm{AC}$ is the same calibrated Norris and Brandt loss as in the cascade, so it changes as the tapes warm. Heat capacity and conductance per metre combine copper (NIST OFHC fits, RRR 100), Hastelloy C-276 substrate (values approximated from Lu, Choi and Zhou, 2008) and 8 mm² of G-10 potting per metre (NIST fit; the potting area is an assumption). Copper resistivity uses a Bloch–Grüneisen phonon term scaled to 1.54 × 10⁻⁸ Ω m at 273 K, plus the residual resistivity for RRR 100. Magnetoresistance is neglected, which makes hot-spot temperatures somewhat optimistic.
+
+Protection works as in a real drive. The resistive voltage over the coil must exceed a threshold for 10 ms, then the inverter ramps the current down with a time constant $\tau$.
+
+What it shows:
+
+- **The reference stator is very stable.** With 27 tapes sharing 1.3 kA, each tape runs at under 10 % of its critical current, the current-sharing temperature is 72 K, and a local heat pulse of several joules dies away without a quench.
+- **Its weak point is the coolant, not a disturbance.** If the helium stops circulating at full load, the stator's 20 W/m of AC loss warms the potted winding from 40 K to the current-sharing temperature in about 6 s. That is the window for detecting the flow failure and derating. Because the whole coil warms together, the quench is uniform and easy to detect.
+- **A lean conductor behaves like a classic HTS magnet.** With 6 tapes, the copper carries over 2700 A/mm² once the tape goes normal. The normal zone creeps along at tens of mm/s, which is the same order as the 3–8 mm/s measured in REBCO pancake coils at 30–50 K. The hot spot therefore heats quickly while the resistive voltage stays small. Detection threshold and dump time constant now decide whether the coil survives: try $\tau$ = 0.5 s, or turn protection off.
+
+The propagation velocity shown beside the simulated one is Wilson's adiabatic estimate, $v = (I/C)\sqrt{\rho K / (A\_\mathrm{Cu}(T\_t - T\_0))}$ with properties at $T\_t = (T\_\mathrm{cs} + T\_c)/2$. The solver source is [quench.js](https://github.com/bristol-thermal-lab/bristol-thermal-lab.github.io/blob/main/hts-cryo-cascade/quench.js).
+
 ## Limits
 
 - The AC loss magnitude is anchored to one finite-element result. Its trends with temperature and current come from thin-strip theory, which ignores the shielding between stacked tapes and the armature's own field.
+- The quench model follows one coil in one dimension: no turn-to-turn heat flow, equal current sharing between the tapes of a bundle, and no magnetoresistance. After the current is dumped, the rotor field keeps sweeping the stator, so magnetisation loss continues until the motor stops.
 - Flight phases are treated as steady states. The thermal mass of the motor and of the helium inventory would smooth the transitions.
 - The layout and pipe lengths in the 3D view are schematic. Tank pressure is fixed at 2 bar, and tank heat leak and boil-off management are not modelled.
 - The source code, in Python with the same equations, is at [tools/lh2_cryo_cascade.py](https://github.com/bristol-thermal-lab/bristol-thermal-lab.github.io/blob/main/tools/lh2_cryo_cascade.py). The browser version reproduces it to the digits printed.
@@ -113,7 +134,11 @@ $$
 5. NIST cryogenic material properties: [Ti-6Al-4V](https://trc.nist.gov/cryogenics/materials/Ti6Al4V/Ti6Al4V_rev.htm).
 6. B. T. Nugent et al., "Characterization testing of a 20 Kelvin cryocooler for space applications", [NASA](https://ntrs.nasa.gov/api/citations/20260005078/downloads/NUGENT_Updated.pdf).
 7. "SiC and GaN devices with cryogenic cooling", [IEEE Open Journal of Power Electronics](https://www.osti.gov/biblio/1817397), 2021.
-8. Airbus, [Cryoprop superconducting propulsion demonstrator](https://airbus.com/en/newsroom/press-releases/2024-05-airbus-takes-superconductivity-research-for-hydrogen-powered), 2024.
+8. NIST cryogenic material properties: [OFHC copper](https://trc.nist.gov/cryogenics/materials/OFHC%20Copper/OFHC_Copper_rev1.htm) and [G-10 CR](https://trc.nist.gov/cryogenics/materials/G-10%20CR%20Fiberglass%20Epoxy/G10CRFiberglassEpoxy_rev.htm).
+9. J. Lu, E. S. Choi, H. D. Zhou, "Physical properties of Hastelloy C-276 at cryogenic temperatures", J. Appl. Phys. 103, 064908 (2008).
+10. Quench behaviour of a REBCO impregnated pancake coil with 75 µm copper stabiliser, normal-zone propagation 3–8 mm/s at 30–50 K, [ICEC/ICMC 2014](https://indico.cern.ch/event/244641/contributions/1563370).
+11. M. Bonura, C. Senatore, "An equation for the quench propagation velocity valid for high field magnet use of REBCO coated conductors", [arXiv:1606.05073](https://arxiv.org/abs/1606.05073); M. N. Wilson, Superconducting Magnets, Oxford, 1983.
+12. Airbus, [Cryoprop superconducting propulsion demonstrator](https://airbus.com/en/newsroom/press-releases/2024-05-airbus-takes-superconductivity-research-for-hydrogen-powered), 2024.
 
 {%
   include button.html
