@@ -569,8 +569,10 @@ Change the operating point and watch the composition, the spectra and the measur
     if (!f) return;
     // size the frame to its content, so the page scrolls rather than the frame
     window.addEventListener("message", function (e) {
-      if \(e.origin !== location.origin \|| !e.data \|| typeof e.data.fsHeight !== \"number\") return;
-      if (e.source === f.contentWindow) f.style.height = Math.max(600, e.data.fsHeight) + "px";
+      var d = e.data;
+      if (e.origin === location.origin && e.source === f.contentWindow && d && typeof d.fsHeight === "number") {
+        f.style.height = Math.max(600, d.fsHeight) + "px";
+      }
     });
     // pause the 3D view and the model while the frame is out of view
     if ("IntersectionObserver" in window) {
