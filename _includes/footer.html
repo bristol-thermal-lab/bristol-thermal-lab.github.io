@@ -9,11 +9,10 @@
   {% endif %}
   data-size="wide"
 >
-  <!--
-    <div>
-      Extra details like contact info or address
-    </div>
-  -->
+  <div>
+    {% include icon.html icon="fa-regular fa-envelope" %}
+    <a href="mailto:info@thermallab.org">info@thermallab.org</a>
+  </div>
 
   <div>
     {% for link in site.links %}
