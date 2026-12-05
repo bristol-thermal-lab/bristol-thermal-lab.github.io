@@ -1,1 +1,1 @@
-Sitemap: http://thermallab.org/sitemap.xml
+Sitemap: https://thermallab.org/sitemap.xml
