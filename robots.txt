@@ -1,1 +1,1 @@
-Sitemap: https://bristol-thermal-lab.github.io/sitemap.xml
+Sitemap: http://thermallab.org/sitemap.xml
