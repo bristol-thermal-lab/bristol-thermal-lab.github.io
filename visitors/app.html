@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Visitor globe · Thermal Management &amp; Clean Energy Lab</title>
+<style>
+:root{--bg:#070d16;--line:#1f3347;--text:#e6eef7;--muted:#8ea3b8;--cold:#5cc8ff;--warm:#ffc261;--hot:#ff8a5c;--ok:#55d6a3;--hub:#ffffff;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--bg)}
+body{margin:0;background:radial-gradient(circle at 70% -10%,#12304a 0,#070d16 48%);color:var(--text);font:14px/1.45 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding:12px 20px;border-bottom:1px solid var(--line)}
+header h1{font-size:18px;margin:0;font-weight:700}header .sub{font-size:11px;color:var(--muted)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{background:#0d1b2b;color:var(--muted);border:0;border-right:1px solid var(--line);padding:6px 12px;font:inherit;font-size:12px;cursor:pointer}
+.seg button:last-child{border-right:0}.seg button[aria-pressed=true]{background:#17324b;color:var(--text)}
+.seg button:focus-visible,.list button:focus-visible,.btn:focus-visible{outline:2px solid var(--cold);outline-offset:-2px}
+main{max-width:1600px;margin:auto;padding:14px 18px 18px}
+.banner{display:none;margin-bottom:10px;padding:7px 11px;border-radius:8px;font-size:12px;border:1px solid #6b4c2c;background:#2c1f12;color:#ffd4a0}
+.banner.on{display:block}
+.metrics{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:12px}
+.card,.metric{background:linear-gradient(145deg,#10213a,#0a1727);border:1px solid var(--line);border-radius:12px}
+.metric{padding:10px 13px}.metric label{display:block;font-size:10px;color:var(--muted);letter-spacing:.07em;text-transform:uppercase}
+.metric b{display:block;font-size:21px;font-weight:650;margin-top:2px;font-variant-numeric:tabular-nums}.metric small{display:block;font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.layout>.card{display:flex;flex-direction:column}
+.layout{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(290px,.75fr);gap:12px;align-items:start}
+.head{min-height:40px;flex-wrap:wrap;padding-top:6px!important;padding-bottom:6px!important;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 14px;border-bottom:1px solid var(--line)}
+.head h2{font-size:12px;letter-spacing:.05em;margin:0;text-transform:uppercase;color:#c7d6e4}.head span{font-size:11px;color:var(--muted)}
+#stage{position:relative;height:640px;overflow:hidden;border-radius:0 0 12px 12px}
+#stage canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}#stage canvas:active{cursor:grabbing}
+.lbl{position:absolute;left:0;top:0;pointer-events:none;font-size:11px;white-space:nowrap;padding:2px 7px;border-radius:6px;background:rgba(7,13,22,.78);border:1px solid var(--line);transform:translate(-50%,-150%);transition:opacity .2s}
+.lbl.hub{border-color:#5e7690}.lbl.you{border-color:#2b735c;color:#8ff0c6}
+#tip{position:absolute;left:0;top:0;pointer-events:none;min-width:190px;max-width:260px;padding:9px 11px;border-radius:9px;background:rgba(9,18,30,.94);border:1px solid #2c4864;box-shadow:0 10px 28px rgba(0,0,0,.45);font-size:12px;opacity:0;transition:opacity .12s}
+#tip.on{opacity:1}#tip h3{margin:0 0 5px;font-size:13px}#tip .r{display:flex;justify-content:space-between;gap:14px;color:var(--muted)}#tip .r b{color:var(--text);font-weight:600;font-variant-numeric:tabular-nums}
+.empty{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);padding:8px 14px;border-radius:8px;background:rgba(7,13,22,.82);border:1px solid var(--line);font-size:12px;color:var(--muted);display:none;text-align:center;max-width:90%}
+.empty.on{display:block}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;padding:8px 14px;border-top:1px solid var(--line);font-size:11px;color:var(--muted);align-items:center}
+.sw{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+.side{display:flex;flex-direction:column;gap:12px}
+.list{list-style:none;margin:0;padding:6px 8px 10px}
+.list li{margin:0}.list button{display:grid;grid-template-columns:30px minmax(0,1fr) auto;align-items:center;gap:8px;width:100%;background:none;border:0;color:var(--text);font:inherit;font-size:12px;text-align:left;padding:5px 6px;border-radius:7px;cursor:pointer}
+.list button:hover,.list button[aria-pressed=true]{background:#132a42}
+.cc{font:600 10px ui-monospace,SFMono-Regular,Menlo,monospace;color:#9fb8cf;background:#0b1a2b;border:1px solid var(--line);border-radius:5px;text-align:center;padding:2px 0}
+.nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bar{display:block;height:3px;border-radius:2px;background:linear-gradient(90deg,var(--cold),var(--warm));margin-top:3px;opacity:.85}
+.ct{font-variant-numeric:tabular-nums;color:#c7d6e4;font-size:12px}
+.none{padding:12px 14px;font-size:12px;color:var(--muted)}
+#spark{display:block;width:100%;height:70px}
+.sparkwrap{padding:8px 12px 10px}.sparkwrap .note{display:flex;justify-content:space-between;font-size:10px;color:var(--muted);margin-top:3px}
+.privacy{margin-top:12px;padding:12px 14px;font-size:12px;color:var(--muted);display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;justify-content:space-between}
+.privacy p{margin:0;max-width:980px}
+.btn{border:1px solid var(--line);background:#14283e;color:var(--text);padding:6px 10px;border-radius:7px;font:inherit;font-size:12px;cursor:pointer}
+.btn:hover{background:#1b3653}
+@media(max-width:1100px){.metrics{grid-template-columns:repeat(3,1fr)}.layout{grid-template-columns:1fr}.side{display:grid;grid-template-columns:1fr 1fr}.side .spark{grid-column:1/-1}}
+@media(max-width:640px){header{padding:10px 12px}main{padding:10px}.metrics{grid-template-columns:repeat(2,1fr)}#stage{height:420px}.side{grid-template-columns:1fr}.metric b{font-size:18px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <div><h1>Where our visitors come from</h1><div class="sub">Unique visitors to thermallab.org by city, counted without cookies and without storing IP addresses</div></div>
+  <div class="seg" role="group" aria-label="Time range">
+    <button data-range="30d" aria-pressed="false">30 days</button><button data-range="1y" aria-pressed="true">12 months</button><button data-range="all" aria-pressed="false">All time</button>
+  </div>
+</header>
+<main>
+  <div class="banner" id="banner"></div>
+  <section class="metrics" aria-label="Summary">
+    <div class="metric"><label>Visitors</label><b id="mVis">–</b><small id="mVisS">unique per day</small></div>
+    <div class="metric"><label>Page views</label><b id="mViews">–</b><small id="mViewsS">&nbsp;</small></div>
+    <div class="metric"><label>Countries</label><b id="mCountries">–</b><small id="mCountriesS">&nbsp;</small></div>
+    <div class="metric"><label>Cities</label><b id="mCities">–</b><small id="mCitiesS">&nbsp;</small></div>
+    <div class="metric"><label>Farthest visitor</label><b id="mFar">–</b><small id="mFarS">&nbsp;</small></div>
+  </section>
+  <div class="layout">
+    <section class="card">
+      <div class="head"><h2>Visitor globe</h2><span id="youLine">&nbsp;</span></div>
+      <div id="stage" aria-label="Interactive globe of visitor cities. The lists beside it give the same data as text.">
+        <div id="tip" role="status"></div>
+        <div class="empty" id="empty"></div>
+      </div>
+      <div class="legend">
+        <span><i class="sw" style="background:#fff;box-shadow:0 0 6px #fff"></i>Our lab, Bristol</span>
+        <span><i class="sw" style="background:var(--cold)"></i>Visitor city</span>
+        <span><i class="sw" style="background:var(--warm)"></i>Top 10 %</span>
+        <span><i class="sw" style="background:var(--ok)"></i>You (approximate)</span>
+        <span>Arcs run from visitor cities to Bristol · land shading shows current day and night · drag to rotate, scroll to zoom, click a city</span>
+      </div>
+    </section>
+    <aside class="side">
+      <section class="card"><div class="head"><h2>Countries</h2><span id="ctyN"></span></div><ul class="list" id="countries"></ul></section>
+      <section class="card"><div class="head"><h2>Cities</h2><span id="cityN"></span></div><ul class="list" id="cities"></ul></section>
+      <section class="card spark"><div class="head"><h2>Daily visitors</h2><span id="sparkMax"></span></div><div class="sparkwrap"><canvas id="spark" aria-label="Daily visitor counts"></canvas><div class="note"><span id="sparkA"></span><span id="sparkB"></span></div></div></section>
+    </aside>
+  </div>
+  <section class="card privacy">
+    <p><b style="color:var(--text)">How we count.</b> Each page view sends one request with no cookie. Cloudflare's network gives the approximate city of your connection, which is often your provider's nearest hub rather than where you are. We keep only daily totals per city. To avoid counting you twice on the same day, a one-way hash of your connection and browser is kept with a random key that changes daily; both are deleted after two days. Browsers that send Do Not Track or Global Privacy Control are not counted.</p>
+    <button class="btn" id="optout" type="button">Don't count my visits</button>
+  </section>
+</main>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/","topojson-client":"https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/+esm"}}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import * as topojson from 'topojson-client';
+
+const $ = (id) => document.getElementById(id);
+const qs = new URLSearchParams(location.search);
+const API = 'https://api.thermallab.org';
+const DEMO = qs.get('demo') === '1';
+const HUB = { city: 'Bristol', country: 'GB', lat: 51.4545, lon: -2.5879 };
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const nf = new Intl.NumberFormat('en-GB');
+let regionNames = null; try { regionNames = new Intl.DisplayNames(['en'], { type: 'region' }); } catch (e) {}
+const countryName = (cc) => { try { return (regionNames && regionNames.of(cc)) || cc; } catch (e) { return cc; } };
+const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) {} } };
+
+// ------------------------------------------------------------------ geometry helpers
+const D2R = Math.PI / 180;
+function vec(lat, lon, r = 1) {
+  const la = lat * D2R, lo = lon * D2R;
+  return new THREE.Vector3(r * Math.cos(la) * Math.sin(lo), r * Math.sin(la), r * Math.cos(la) * Math.cos(lo));
+}
+function km(a, b) {
+  const p1 = a.lat * D2R, p2 = b.lat * D2R, dl = (b.lon - a.lon) * D2R;
+  const h = Math.sin((p2 - p1) / 2) ** 2 + Math.cos(p1) * Math.cos(p2) * Math.sin(dl / 2) ** 2;
+  return 2 * 6371 * Math.asin(Math.min(1, Math.sqrt(h)));
+}
+function sunDirection(date) {
+  const start = Date.UTC(date.getUTCFullYear(), 0, 0);
+  const n = (date - start) / 86400000;
+  const decl = -23.44 * Math.cos((2 * Math.PI / 365) * (n + 10));
+  const g = (2 * Math.PI / 365) * (n - 1);
+  const eot = 229.18 * (0.000075 + 0.001868 * Math.cos(g) - 0.032077 * Math.sin(g) - 0.014615 * Math.cos(2 * g) - 0.040849 * Math.sin(2 * g));
+  const minutes = date.getUTCHours() * 60 + date.getUTCMinutes() + date.getUTCSeconds() / 60;
+  const lon = -((minutes + eot) / 4 - 180);
+  return vec(decl, ((lon + 540) % 360) - 180).normalize();
+}
+
+// ------------------------------------------------------------------ renderer
+const stage = $('stage');
+let renderer;
+try {
+  renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+} catch (e) {
+  stage.insertAdjacentHTML('beforeend', '<div class="empty on">This globe needs WebGL, which is not available in this browser. The lists beside it show the same data.</div>');
+}
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(36, 1, 0.05, 100);
+const START = vec(34, -4, 3.25);
+camera.position.copy(START);
+let controls = null;
+const uniforms = { uTime: { value: 0 }, uPR: { value: 1 }, uSun: { value: sunDirection(new Date()) }, uFocus: { value: -1 }, uFocusCountry: { value: -1 }, uMotion: { value: reduceMotion ? 0 : 1 }, uScale: { value: 1 } };
+
+if (renderer) {
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  uniforms.uPR.value = renderer.getPixelRatio();
+  stage.prepend(renderer.domElement);
+  renderer.domElement.setAttribute('aria-hidden', 'true');
+  controls = new OrbitControls(camera, renderer.domElement);
+  controls.enableDamping = true; controls.dampingFactor = 0.07;
+  controls.enablePan = false; controls.minDistance = 1.55; controls.maxDistance = 6;
+  controls.rotateSpeed = 0.55; controls.zoomSpeed = 0.7;
+  controls.autoRotate = !reduceMotion; controls.autoRotateSpeed = 0.35;
+}
+
+// ocean sphere and atmosphere
+const earth = new THREE.Mesh(new THREE.SphereGeometry(0.995, 96, 64), new THREE.ShaderMaterial({
+  uniforms,
+  vertexShader: `varying vec3 vN; varying vec3 vW; void main(){ vN = normalize(position); vec4 w = modelMatrix*vec4(position,1.); vW = w.xyz; gl_Position = projectionMatrix*viewMatrix*w; }`,
+  fragmentShader: `uniform vec3 uSun; varying vec3 vN; varying vec3 vW;
+    void main(){ float d = smoothstep(-.2,.35,dot(vN,uSun)); vec3 v = normalize(cameraPosition - vW); float f = pow(1.-max(dot(vN,v),0.),3.);
+      vec3 c = mix(vec3(.018,.04,.07), vec3(.035,.085,.14), d) + f*vec3(.10,.30,.50); gl_FragColor = vec4(c,1.); }`
+}));
+scene.add(earth);
+const atmo = new THREE.Mesh(new THREE.SphereGeometry(1.13, 64, 48), new THREE.ShaderMaterial({
+  uniforms, side: THREE.BackSide, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+  vertexShader: `varying vec3 vN; varying vec3 vW; void main(){ vN = normalize(normalMatrix*normal); vec4 w = modelMatrix*vec4(position,1.); vW=w.xyz; gl_Position = projectionMatrix*viewMatrix*w; }`,
+  fragmentShader: `varying vec3 vN; void main(){ float i = pow(clamp(.72 - dot(vN, vec3(0.,0.,1.)), 0., 1.), 4.); gl_FragColor = vec4(vec3(.30,.62,1.)*i*1.05, i); }`
+}));
+scene.add(atmo);
+
+// ------------------------------------------------------------------ land dots, coast, borders
+const ATLAS = 'https://cdn.jsdelivr.net/npm/world-atlas@2/';
+const landMat = new THREE.ShaderMaterial({
+  uniforms, transparent: true, depthWrite: false,
+  vertexShader: `uniform float uPR; uniform float uScale; uniform vec3 uSun; varying float vDay; varying float vRim;
+    void main(){ vec3 n = normalize(position); vDay = smoothstep(-.18,.28,dot(n,uSun));
+      vec4 mv = modelViewMatrix*vec4(position,1.); vRim = clamp(dot(n, normalize(cameraPosition-position))*3.,0.,1.);
+      gl_PointSize = 2.35*uPR*uScale*(3.4/-mv.z); gl_Position = projectionMatrix*mv; }`,
+  fragmentShader: `varying float vDay; varying float vRim;
+    void main(){ vec2 p = gl_PointCoord-.5; float d = length(p); if(d>.5) discard; float a = smoothstep(.5,.28,d);
+      vec3 night = vec3(.16,.34,.50), day = vec3(.45,.78,.95); gl_FragColor = vec4(mix(night,day,vDay), a*(.42+.5*vDay)*vRim); }`
+});
+function lineMat(color, opacity) { return new THREE.LineBasicMaterial({ color, transparent: true, opacity, depthWrite: false }); }
+// land, coastlines and borders from Natural Earth (public domain) via the world-atlas package
+function unwrapRing(ring) {
+  const out = [[ring[0][0], ring[0][1]]];
+  for (let k = 1; k < ring.length; k++) { let lo = ring[k][0]; const prev = out[k - 1][0]; while (lo - prev > 180) lo -= 360; while (lo - prev < -180) lo += 360; out.push([lo, ring[k][1]]); }
+  return out;
+}
+function landDots(geo, step = 0.75) {
+  const W = 2048, H = 1024, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const ctx = cv.getContext('2d', { willReadFrequently: true }); ctx.fillStyle = '#fff';
+  const polys = [];
+  for (const f of geo.features) { const g = f.geometry; if (!g) continue; (g.type === 'MultiPolygon' ? g.coordinates : [g.coordinates]).forEach((p) => polys.push(p)); }
+  for (const shift of [-W, 0, W]) {
+    for (const poly of polys) {
+      ctx.beginPath();
+      for (const ring of poly) { unwrapRing(ring).forEach(([lo, la], k) => { const x = (lo + 180) / 360 * W + shift, y = (90 - la) / 180 * H; k ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); ctx.closePath(); }
+      ctx.fill('evenodd');
+    }
+  }
+  const px = ctx.getImageData(0, 0, W, H).data, pos = [];
+  for (let lat = 90 - step / 2; lat > -90; lat -= step) {
+    const n = Math.max(1, Math.round(360 * Math.cos(lat * D2R) / step));
+    const y = Math.min(H - 1, Math.floor((90 - lat) / 180 * H));
+    for (let i = 0; i < n; i++) {
+      const lon = -180 + (i + 0.5) * 360 / n, x = Math.floor((lon + 180) / 360 * W) % W;
+      if (px[4 * (y * W + x) + 3] > 127) { const v = vec(lat, lon, 1.0); pos.push(v.x, v.y, v.z); }
+    }
+  }
+  return pos;
+}
+function meshSegments(ms, r) {
+  const out = [];
+  for (const line of ms.coordinates) for (let k = 0; k + 1 < line.length; k++) {
+    const [lo1, la1] = line[k], [lo2, la2] = line[k + 1]; if (Math.abs(lo1 - lo2) > 180) continue;
+    const a = vec(la1, lo1, r), b = vec(la2, lo2, r); out.push(a.x, a.y, a.z, b.x, b.y, b.z);
+  }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(out, 3)); return geo;
+}
+async function buildLand() {
+  try {
+    const [land, countries] = await Promise.all([fetch(ATLAS + 'land-110m.json').then((r) => r.json()), fetch(ATLAS + 'countries-110m.json').then((r) => r.json())]);
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(landDots(topojson.feature(land, land.objects.land)), 3));
+    scene.add(new THREE.Points(g, landMat));
+    scene.add(new THREE.LineSegments(meshSegments(topojson.mesh(land, land.objects.land), 1.0015), lineMat(0x4f86ad, 0.32)));
+    scene.add(new THREE.LineSegments(meshSegments(topojson.mesh(countries, countries.objects.countries, (a, b) => a !== b), 1.0015), lineMat(0x3b6585, 0.20)));
+  } catch (e) { console.warn('map data', e); }
+}
+buildLand();
+
+// ------------------------------------------------------------------ markers (cities, hub, you)
+const markerMat = new THREE.ShaderMaterial({
+  uniforms, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+  vertexShader: `attribute float aSize; attribute vec3 aColor; attribute float aPhase; attribute float aId; attribute float aCountry;
+    uniform float uPR; uniform float uScale; uniform float uFocus; uniform float uFocusCountry; varying vec3 vC; varying float vPhase; varying float vDim; varying float vRim;
+    void main(){ vC = aColor; vPhase = aPhase; vec3 n = normalize(position);
+      vRim = smoothstep(-.02,.25,dot(n, normalize(cameraPosition-position)));
+      bool any = uFocus >= 0. || uFocusCountry >= 0.; bool hit = (uFocus >= 0. && abs(aId-uFocus)<.5) || (uFocusCountry >= 0. && abs(aCountry-uFocusCountry)<.5);
+      vDim = (!any || hit || aId < 0.) ? 1. : .28;
+      vec4 mv = modelViewMatrix*vec4(position,1.); gl_PointSize = aSize*uPR*max(uScale,.7)*(3.4/-mv.z)*(hit ? 1.35 : 1.); gl_Position = projectionMatrix*mv; }`,
+  fragmentShader: `uniform float uTime; uniform float uMotion; varying vec3 vC; varying float vPhase; varying float vDim; varying float vRim;
+    void main(){ vec2 p = gl_PointCoord-.5; float d = length(p)*2.; if(d>1.) discard;
+      float core = smoothstep(.42,.26,d); float halo = smoothstep(1.,.2,d)*.18;
+      float t = fract(uTime*.45 + vPhase); float rr = .3 + .68*t; float ring = smoothstep(.07,0.,abs(d-rr))*(1.-t)*.75*uMotion;
+      float a = (core + halo + ring)*vDim*vRim; gl_FragColor = vec4(vC*a, a); }`
+});
+let markerPoints = null;
+const markerData = []; // {lat, lon, pos, idx, country...}
+
+const arcMat = new THREE.ShaderMaterial({
+  uniforms, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+  vertexShader: `attribute float aT; attribute float aPhase; attribute float aSpeed; attribute vec3 aColor; attribute float aId; attribute float aCountry;
+    varying float vT; varying float vPhase; varying float vSpeed; varying vec3 vC; varying float vId; varying float vCountry;
+    void main(){ vT=aT; vPhase=aPhase; vSpeed=aSpeed; vC=aColor; vId=aId; vCountry=aCountry; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
+  fragmentShader: `uniform float uTime; uniform float uMotion; uniform float uFocus; uniform float uFocusCountry;
+    varying float vT; varying float vPhase; varying float vSpeed; varying vec3 vC; varying float vId; varying float vCountry;
+    void main(){ float env = smoothstep(0.,.05,vT)*smoothstep(1.,.95,vT);
+      float head = fract(uTime*vSpeed + vPhase)*1.5 - .25; float d = head - vT; float tail = .3;
+      float comet = (d >= 0. && d <= tail) ? pow(1.-d/tail, 2.2) : 0.;
+      float base = mix(.34, .22, uMotion);
+      bool any = uFocus >= 0. || uFocusCountry >= 0.; bool hit = (uFocus >= 0. && abs(vId-uFocus)<.5) || (uFocusCountry >= 0. && abs(vCountry-uFocusCountry)<.5);
+      float k = !any ? 1. : (hit ? 2.4 : .12);
+      float a = (base + comet*uMotion*.95)*env*k; gl_FragColor = vec4(mix(vC, vec3(1.), comet*.35)*a, a); }`
+});
+let arcLines = null;
+
+const COLD = new THREE.Color('#5cc8ff'), WARM = new THREE.Color('#ffc261'), YOU = new THREE.Color('#55d6a3'), WHITE = new THREE.Color('#ffffff');
+
+function buildMarkers(cities, you) {
+  if (markerPoints) { scene.remove(markerPoints); markerPoints.geometry.dispose(); }
+  if (arcLines) { scene.remove(arcLines); arcLines.geometry.dispose(); }
+  markerData.length = 0;
+  const maxV = Math.max(1, ...cities.map((c) => c.visitors));
+  const sorted = [...cities].sort((a, b) => b.visitors - a.visitors);
+  const topCut = sorted.length >= 10 ? sorted[Math.floor(sorted.length * 0.1)].visitors : Infinity;
+  const pos = [], size = [], color = [], phase = [], ids = [], ctry = [];
+  const push = (lat, lon, s, c, ph, id, ci) => { const v = vec(lat, lon, 1.004); pos.push(v.x, v.y, v.z); size.push(s); color.push(c.r, c.g, c.b); phase.push(ph); ids.push(id); ctry.push(ci); };
+  cities.forEach((c, i) => {
+    const s = 7 + 15 * Math.sqrt(c.visitors / maxV);
+    const col = c.visitors >= topCut && topCut > 1 ? WARM : COLD;
+    push(c.lat, c.lon, s, col, Math.random(), i, c.countryIdx);
+    markerData.push({ i, c, pos: vec(c.lat, c.lon, 1.004) });
+  });
+  push(HUB.lat, HUB.lon, 15, WHITE, 0.0, -1, -1);
+  if (you) push(you.lat, you.lon, 11, YOU, 0.5, -2, -1);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('aSize', new THREE.Float32BufferAttribute(size, 1));
+  g.setAttribute('aColor', new THREE.Float32BufferAttribute(color, 3));
+  g.setAttribute('aPhase', new THREE.Float32BufferAttribute(phase, 1));
+  g.setAttribute('aId', new THREE.Float32BufferAttribute(ids, 1));
+  g.setAttribute('aCountry', new THREE.Float32BufferAttribute(ctry, 1));
+  markerPoints = new THREE.Points(g, markerMat); markerPoints.renderOrder = 3; scene.add(markerPoints);
+
+  // arcs: each city to Bristol, the busiest 160 cities
+  const hubV = vec(HUB.lat, HUB.lon, 1).normalize();
+  const A = { p: [], t: [], ph: [], sp: [], c: [], id: [], ct: [] };
+  const N = 56;
+  sorted.slice(0, 160).forEach((c) => {
+    const i = cities.indexOf(c);
+    const from = vec(c.lat, c.lon, 1).normalize();
+    const ang = from.angleTo(hubV);
+    if (ang < 0.012) return;
+    const h = 0.03 + 0.20 * Math.sqrt(ang / Math.PI);
+    const q = new THREE.Quaternion().setFromUnitVectors(from, hubV);
+    const pts = [];
+    for (let k = 0; k <= N; k++) {
+      const t = k / N;
+      const qq = new THREE.Quaternion().slerpQuaternions(new THREE.Quaternion(), q, t);
+      pts.push(from.clone().applyQuaternion(qq).multiplyScalar(1.004 + h * Math.sin(Math.PI * t)));
+    }
+    const col = c.visitors >= topCut && topCut > 1 ? WARM : COLD;
+    const ph = Math.random(), sp = 0.16 + 0.10 * Math.random() + 0.05 * (1 - ang / Math.PI);
+    for (let k = 0; k < N; k++) {
+      for (const kk of [k, k + 1]) {
+        A.p.push(pts[kk].x, pts[kk].y, pts[kk].z); A.t.push(kk / N); A.ph.push(ph); A.sp.push(sp);
+        A.c.push(col.r, col.g, col.b); A.id.push(i); A.ct.push(c.countryIdx);
+      }
+    }
+  });
+  const ag = new THREE.BufferGeometry();
+  ag.setAttribute('position', new THREE.Float32BufferAttribute(A.p, 3));
+  ag.setAttribute('aT', new THREE.Float32BufferAttribute(A.t, 1));
+  ag.setAttribute('aPhase', new THREE.Float32BufferAttribute(A.ph, 1));
+  ag.setAttribute('aSpeed', new THREE.Float32BufferAttribute(A.sp, 1));
+  ag.setAttribute('aColor', new THREE.Float32BufferAttribute(A.c, 3));
+  ag.setAttribute('aId', new THREE.Float32BufferAttribute(A.id, 1));
+  ag.setAttribute('aCountry', new THREE.Float32BufferAttribute(A.ct, 1));
+  arcLines = new THREE.LineSegments(ag, arcMat); arcLines.renderOrder = 2; scene.add(arcLines);
+}
+
+// ------------------------------------------------------------------ labels and tooltip
+const labels = [];
+function addLabel(text, lat, lon, cls) { const el = document.createElement('div'); el.className = 'lbl ' + cls; el.textContent = text; stage.appendChild(el); const L = { el, pos: vec(lat, lon, 1.004) }; labels.push(L); return L; }
+const hubLabel = addLabel('Bristol · our lab', HUB.lat, HUB.lon, 'hub');
+let youLabel = null, selLabel = null;
+const tip = $('tip');
+const proj = new THREE.Vector3();
+function screenOf(p) { proj.copy(p).project(camera); const w = stage.clientWidth, h = stage.clientHeight; return { x: (proj.x + 1) / 2 * w, y: (1 - proj.y) / 2 * h }; }
+function facing(p) { return p.clone().normalize().dot(camera.position.clone().sub(p).normalize()); }
+function placeLabels() {
+  for (const L of labels) {
+    const f = facing(L.pos); const s = screenOf(L.pos);
+    L.el.style.opacity = f > 0.08 ? Math.min(1, (f - 0.08) * 6) : 0;
+    const hw = L.el.offsetWidth / 2 + 4, x = Math.min(Math.max(s.x, hw), stage.clientWidth - hw);
+    L.el.style.transform = `translate(${x}px, ${s.y}px) translate(-50%, -150%)`;
+  }
+}
+
+// ------------------------------------------------------------------ data
+let DATA = null, range = '1y', focusCountry = null, selected = null;
+const cache = {};
+function demoData() {
+  const C = [
+    ['GB','London',51.51,-0.13,96],['GB','Bristol',51.45,-2.59,140],['GB','Manchester',53.48,-2.24,34],['GB','Birmingham',52.49,-1.89,28],['GB','Edinburgh',55.95,-3.19,21],['GB','Cardiff',51.48,-3.18,19],['GB','Cambridge',52.2,0.12,25],['GB','Oxford',51.75,-1.26,22],['GB','Nottingham',52.95,-1.15,18],['GB','Canterbury',51.28,1.08,12],
+    ['CN','Shanghai',31.23,121.47,62],['CN','Beijing',39.9,116.4,55],['CN','Guangzhou',23.13,113.26,41],['CN','Tianjin',39.13,117.2,38],['CN','Shenzhen',22.54,114.06,26],['CN','Hangzhou',30.27,120.15,22],['CN','Xi’an',34.34,108.94,14],['CN','Chengdu',30.57,104.07,12],['CN','Wuhan',30.59,114.31,11],['HK','Hong Kong',22.32,114.17,17],
+    ['US','New York',40.71,-74.01,24],['US','San Francisco',37.77,-122.42,19],['US','Boston',42.36,-71.06,16],['US','Chicago',41.88,-87.63,9],['US','Houston',29.76,-95.37,8],['US','Seattle',47.61,-122.33,10],['US','Atlanta',33.75,-84.39,6],['CA','Toronto',43.65,-79.38,9],['CA','Vancouver',49.28,-123.12,5],['MX','Mexico City',19.43,-99.13,4],
+    ['DE','Munich',48.14,11.58,15],['DE','Berlin',52.52,13.4,12],['DE','Aachen',50.78,6.08,9],['FR','Paris',48.86,2.35,17],['FR','Toulouse',43.6,1.44,11],['NL','Delft',52.01,4.36,10],['NL','Amsterdam',52.37,4.9,8],['CH','Zurich',47.38,8.54,13],['IT','Milan',45.46,9.19,9],['ES','Madrid',40.42,-3.7,8],
+    ['SE','Stockholm',59.33,18.07,6],['NO','Trondheim',63.43,10.4,5],['DK','Copenhagen',55.68,12.57,5],['PL','Warsaw',52.23,21.01,6],['IE','Dublin',53.35,-6.26,9],['BE','Leuven',50.88,4.7,6],['AT','Vienna',48.21,16.37,4],['PT','Lisbon',38.72,-9.14,4],['GR','Athens',37.98,23.73,3],['TR','Istanbul',41.01,28.98,7],
+    ['IN','Bengaluru',12.97,77.59,14],['IN','Delhi',28.61,77.21,11],['IN','Chennai',13.08,80.27,8],['IN','Mumbai',19.08,72.88,7],['JP','Tokyo',35.68,139.69,13],['JP','Kyoto',35.01,135.77,5],['KR','Seoul',37.57,126.98,12],['KR','Daejeon',36.35,127.38,6],['SG','Singapore',1.35,103.82,11],['MY','Kuala Lumpur',3.14,101.69,6],
+    ['TW','Taipei',25.03,121.57,7],['TH','Bangkok',13.76,100.5,3],['VN','Hanoi',21.03,105.85,3],['ID','Jakarta',-6.2,106.85,3],['AU','Sydney',-33.87,151.21,8],['AU','Melbourne',-37.81,144.96,7],['NZ','Auckland',-36.85,174.76,3],['AE','Dubai',25.2,55.27,6],['SA','Jeddah',21.49,39.19,5],['QA','Doha',25.29,51.53,3],
+    ['IR','Tehran',35.69,51.39,5],['PK','Lahore',31.55,74.34,4],['EG','Cairo',30.04,31.24,5],['NG','Lagos',6.52,3.38,4],['ZA','Cape Town',-33.92,18.42,4],['KE','Nairobi',-1.29,36.82,2],['BR','São Paulo',-23.55,-46.63,5],['AR','Buenos Aires',-34.6,-58.38,2],['CL','Santiago',-33.45,-70.67,2],['CO','Bogotá',4.71,-74.07,2]
+  ];
+  const cities = C.map(([country, city, lat, lon, v]) => ({ country, city, lat, lon, visitors: v, views: Math.round(v * (1.6 + Math.random() * 1.6)), last: '2026-12-05' }));
+  const days = []; const now = Date.now();
+  for (let k = 364; k >= 0; k--) { const t = new Date(now - k * 86400000); const wk = t.getUTCDay(); const base = 4 + 3 * Math.sin(k / 58) + (wk === 0 || wk === 6 ? -2 : 2); const v = Math.max(0, Math.round(base + Math.random() * 4 + (k < 30 ? 2 : 0))); days.push({ day: t.toISOString().slice(0, 10), visitors: v, views: Math.round(v * 2.3) }); }
+  return { ok: true, range: '1y', cities, days, you: { country: 'GB', city: 'Bristol', lat: 51.5, lon: -2.6 } };
+}
+
+async function load(r) {
+  range = r;
+  document.querySelectorAll('.seg button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.range === r)));
+  if (DEMO) {
+    const base = cache.demo || (cache.demo = demoData()); const f = { '30d': 0.11, '1y': 1, all: 1.18 }[r];
+    const cities = base.cities.map((c) => ({ ...c, visitors: Math.max(1, Math.round(c.visitors * f)), views: Math.max(1, Math.round(c.views * f)) })).filter((c, i) => r !== '30d' || i % 3 !== 2);
+    const days = r === '30d' ? base.days.slice(-30) : base.days;
+    DATA = { ...base, cities, days }; render(); return;
+  }
+  if (cache[r]) { DATA = cache[r]; render(); return; }
+  try {
+    const res = await fetch(`${API}/globe?range=${r}`, { credentials: 'omit' });
+    if (!res.ok) throw new Error(res.status);
+    DATA = cache[r] = await res.json();
+    $('banner').classList.remove('on');
+  } catch (e) {
+    DATA = { cities: [], days: [], you: null, failed: true };
+    $('banner').textContent = 'Live visitor data could not be loaded just now. The globe will fill in when the counter is reachable again.';
+    $('banner').classList.add('on');
+  }
+  render();
+}
+
+function render() {
+  const cities = (DATA.cities || []).filter((c) => Number.isFinite(c.lat) && Number.isFinite(c.lon));
+  const countryList = [];
+  const byCountry = new Map();
+  for (const c of cities) {
+    if (!byCountry.has(c.country)) { byCountry.set(c.country, { cc: c.country, visitors: 0, views: 0, cities: [] }); }
+    const e = byCountry.get(c.country); e.visitors += c.visitors; e.views += c.views; e.cities.push(c);
+  }
+  for (const e of byCountry.values()) countryList.push(e);
+  countryList.sort((a, b) => b.visitors - a.visitors || b.views - a.views);
+  countryList.forEach((e, k) => { e.idx = k; e.cities.forEach((c) => (c.countryIdx = k)); });
+  for (const c of cities) { c.name = c.city || countryName(c.country); c.km = km(HUB, c); }
+  DATA._cities = cities; DATA._countries = countryList;
+
+  const totV = cities.reduce((s, c) => s + c.visitors, 0), totP = cities.reduce((s, c) => s + c.views, 0);
+  $('mVis').textContent = nf.format(totV); $('mViews').textContent = nf.format(totP);
+  $('mViewsS').textContent = totV ? `${(totP / totV).toFixed(1)} pages per visitor` : ' ';
+  $('mCountries').textContent = nf.format(countryList.length);
+  $('mCountriesS').textContent = countryList[0] ? `most from ${countryName(countryList[0].cc)}` : ' ';
+  $('mCities').textContent = nf.format(cities.length);
+  const intl = cities.filter((c) => c.country !== 'GB').reduce((s, c) => s + c.visitors, 0);
+  $('mCitiesS').textContent = totV ? `${Math.round(100 * intl / totV)} % of visitors from outside the UK` : ' ';
+  let far = cities.reduce((m, c) => (!m || c.km > m.km ? c : m), null); if (far && far.km < 60) far = null;
+  $('mFar').textContent = far ? `${nf.format(Math.round(far.km / 10) * 10)} km` : '–';
+  $('mFarS').textContent = far ? `${far.name}, ${countryName(far.country)}` : ' ';
+  const label = { '30d': 'last 30 days', '1y': 'last 12 months', all: 'since counting began' }[range];
+  $('mVisS').textContent = label;
+
+  // lists
+  const maxC = countryList[0] ? countryList[0].visitors : 1;
+  $('countries').innerHTML = countryList.length ? '' : '<li class="none">No visitors counted yet in this period.</li>';
+  $('ctyN').textContent = countryList.length ? `${countryList.length} in total` : '';
+  countryList.slice(0, 8).forEach((e) => {
+    const li = document.createElement('li'); const b = document.createElement('button'); b.type = 'button';
+    b.setAttribute('aria-pressed', String(focusCountry === e.cc));
+    b.innerHTML = `<span class="cc">${e.cc}</span><span><span class="nm"></span><span class="bar" style="width:${Math.max(4, 100 * e.visitors / maxC)}%"></span></span><span class="ct">${nf.format(e.visitors)}</span>`;
+    b.querySelector('.nm').textContent = countryName(e.cc);
+    b.addEventListener('click', () => focusOnCountry(focusCountry === e.cc ? null : e.cc));
+    li.appendChild(b); $('countries').appendChild(li);
+  });
+  const topCities = [...cities].sort((a, b) => b.visitors - a.visitors || b.views - a.views);
+  const maxCi = topCities[0] ? topCities[0].visitors : 1;
+  $('cities').innerHTML = topCities.length ? '' : '<li class="none">No visitors counted yet in this period.</li>';
+  $('cityN').textContent = topCities.length ? `${topCities.length} in total` : '';
+  topCities.slice(0, 8).forEach((c) => {
+    const li = document.createElement('li'); const b = document.createElement('button'); b.type = 'button';
+    b.setAttribute('aria-pressed', String(selected === c));
+    b.innerHTML = `<span class="cc">${c.country}</span><span><span class="nm"></span><span class="bar" style="width:${Math.max(4, 100 * c.visitors / maxCi)}%"></span></span><span class="ct">${nf.format(c.visitors)}</span>`;
+    b.querySelector('.nm').textContent = c.name;
+    b.addEventListener('click', () => selectCity(selected === c ? null : c, true));
+    li.appendChild(b); $('cities').appendChild(li);
+  });
+
+  drawSpark();
+  if (renderer) buildMarkers(cities, DATA.you);
+  // "you"
+  if (youLabel) { youLabel.el.remove(); labels.splice(labels.indexOf(youLabel), 1); youLabel = null; }
+  const near = DATA.you && km(HUB, DATA.you) < 60;
+  hubLabel.el.textContent = near ? 'Bristol · our lab · you are nearby' : 'Bristol · our lab';
+  if (DATA.you && renderer && !near) youLabel = addLabel('You (approx.)', DATA.you.lat, DATA.you.lon, 'you');
+  if (DATA.you) {
+    const d = km(HUB, DATA.you);
+    const where = DATA.you.city ? `${DATA.you.city}, ${countryName(DATA.you.country)}` : countryName(DATA.you.country);
+    $('youLine').textContent = d < 60 ? `You seem to be near ${where}, close to our lab` : `You seem to be near ${where}, ${nf.format(Math.round(d / 10) * 10)} km from our lab`;
+  } else $('youLine').textContent = ' ';
+  const empty = $('empty');
+  if (!cities.length) { empty.textContent = DATA.failed ? 'Visitor data is temporarily unavailable.' : 'No visitors counted in this period yet. Cities will appear here as people browse the site.'; empty.classList.add('on'); } else empty.classList.remove('on');
+  selected = null; focusCountry = null; uniforms.uFocus.value = -1; uniforms.uFocusCountry.value = -1; hideSelLabel();
+}
+
+function drawSpark() {
+  if (!DATA) return;
+  const cv = $('spark'); const ctx = cv.getContext('2d'); const pr = Math.min(devicePixelRatio, 2);
+  const W = cv.clientWidth, H = cv.clientHeight; cv.width = W * pr; cv.height = H * pr; ctx.setTransform(pr, 0, 0, pr, 0, 0); ctx.clearRect(0, 0, W, H);
+  const rows = DATA.days || [];
+  const n = { '30d': 30, '1y': 365 }[range] || Math.max(30, rows.length ? Math.ceil((Date.now() - Date.parse(rows[0].day)) / 86400000) + 1 : 30);
+  const map = new Map(rows.map((r) => [r.day, r.visitors]));
+  const vals = []; const labelsD = [];
+  for (let k = n - 1; k >= 0; k--) { const d = new Date(Date.now() - k * 86400000).toISOString().slice(0, 10); vals.push(map.get(d) || 0); labelsD.push(d); }
+  const max = Math.max(1, ...vals);
+  $('sparkMax').textContent = rows.length ? `peak ${nf.format(max)} a day` : '';
+  $('sparkA').textContent = labelsD[0] ? new Date(labelsD[0]).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
+  $('sparkB').textContent = 'today';
+  const x = (i) => 2 + (W - 4) * i / Math.max(1, vals.length - 1), y = (v) => H - 4 - (H - 10) * v / max;
+  ctx.beginPath(); ctx.moveTo(x(0), H);
+  vals.forEach((v, i) => ctx.lineTo(x(i), y(v))); ctx.lineTo(x(vals.length - 1), H); ctx.closePath();
+  const grad = ctx.createLinearGradient(0, 0, 0, H); grad.addColorStop(0, 'rgba(92,200,255,.45)'); grad.addColorStop(1, 'rgba(92,200,255,0)');
+  ctx.fillStyle = grad; ctx.fill();
+  ctx.beginPath(); vals.forEach((v, i) => (i ? ctx.lineTo(x(i), y(v)) : ctx.moveTo(x(i), y(v)))); ctx.strokeStyle = '#5cc8ff'; ctx.lineWidth = 1.3; ctx.stroke();
+}
+
+// ------------------------------------------------------------------ interaction
+let fly = null, idleTimer = null;
+function flyTo(lat, lon, dist) {
+  if (!renderer) return;
+  const from = camera.position.clone(); const r0 = from.length();
+  const r1 = dist || Math.min(Math.max(r0, 2.4), 3.6);
+  const to = vec(lat, lon, 1).normalize();
+  fly = { from: from.clone().normalize(), to, r0, r1, t: 0, dur: reduceMotion ? 0.01 : 1.1 };
+  controls.autoRotate = false;
+}
+function pauseAuto() { if (!controls) return; controls.autoRotate = false; clearTimeout(idleTimer); idleTimer = setTimeout(() => { if (!selected && !focusCountry && !reduceMotion) controls.autoRotate = true; }, 9000); }
+function hideSelLabel() { if (selLabel) { selLabel.el.remove(); labels.splice(labels.indexOf(selLabel), 1); selLabel = null; } }
+function selectCity(c, fromList) {
+  selected = c; focusCountry = null; hideSelLabel();
+  uniforms.uFocusCountry.value = -1;
+  uniforms.uFocus.value = c ? DATA._cities.indexOf(c) : -1;
+  if (c) { if (renderer) selLabel = addLabel(`${c.name} · ${nf.format(c.visitors)}`, c.lat, c.lon, ''); flyTo(c.lat, c.lon); pauseAuto(); }
+  document.querySelectorAll('#cities button').forEach((b) => b.setAttribute('aria-pressed', String(!!c && b.querySelector('.nm').textContent === c.name)));
+  document.querySelectorAll('#countries button').forEach((b) => b.setAttribute('aria-pressed', 'false'));
+}
+function focusOnCountry(cc) {
+  focusCountry = cc; selected = null; hideSelLabel(); uniforms.uFocus.value = -1;
+  const e = cc && DATA._countries.find((x) => x.cc === cc);
+  uniforms.uFocusCountry.value = e ? e.idx : -1;
+  if (e) {
+    let x = 0, y = 0, z = 0; for (const c of e.cities) { const v = vec(c.lat, c.lon).multiplyScalar(c.visitors); x += v.x; y += v.y; z += v.z; }
+    const v = new THREE.Vector3(x, y, z).normalize(); const lat = Math.asin(v.y) / D2R, lon = Math.atan2(v.x, v.z) / D2R;
+    flyTo(lat, lon); pauseAuto();
+  }
+  document.querySelectorAll('#countries button').forEach((b) => b.setAttribute('aria-pressed', String(!!cc && b.querySelector('.cc').textContent === cc)));
+  document.querySelectorAll('#cities button').forEach((b) => b.setAttribute('aria-pressed', 'false'));
+}
+function pick(px, py) {
+  let best = null, bd = 1e9;
+  for (const m of markerData) {
+    if (facing(m.pos) < 0.12) continue;
+    const s = screenOf(m.pos); const d = Math.hypot(s.x - px, s.y - py);
+    const r = 7 + 8 * Math.sqrt(m.c.visitors / (DATA._cities[0] ? Math.max(...DATA._cities.map((c) => c.visitors)) : 1));
+    if (d < Math.max(10, r) && d < bd) { bd = d; best = m; }
+  }
+  return best;
+}
+function showTip(m, px, py) {
+  if (!m) { tip.classList.remove('on'); return; }
+  const c = m.c;
+  tip.innerHTML = `<h3></h3><div class="r"><span>Visitors</span><b>${nf.format(c.visitors)}</b></div><div class="r"><span>Page views</span><b>${nf.format(c.views)}</b></div><div class="r"><span>Distance from Bristol</span><b>${nf.format(Math.round(c.km / 10) * 10)} km</b></div><div class="r"><span>Last visit</span><b>${new Date(c.last).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</b></div>`;
+  tip.querySelector('h3').textContent = `${c.name}, ${countryName(c.country)}`;
+  const w = stage.clientWidth, h = stage.clientHeight; const tw = 230, th = 110;
+  const x = Math.min(px + 14, w - tw - 8), y = py + th + 18 > h ? py - th - 14 : py + 14;
+  tip.style.transform = `translate(${Math.max(8, x)}px, ${Math.max(8, y)}px)`; tip.classList.add('on');
+}
+if (renderer) {
+  const el = renderer.domElement; let down = null;
+  el.addEventListener('pointerdown', (e) => { down = { x: e.clientX, y: e.clientY }; pauseAuto(); fly = null; });
+  el.addEventListener('pointermove', (e) => {
+    if (e.pointerType === 'touch') return;
+    const r = el.getBoundingClientRect(); const m = pick(e.clientX - r.left, e.clientY - r.top);
+    showTip(m, e.clientX - r.left, e.clientY - r.top); el.style.cursor = m ? 'pointer' : '';
+  });
+  el.addEventListener('pointerleave', () => showTip(null));
+  el.addEventListener('pointerup', (e) => {
+    if (!down || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 5) return;
+    const r = el.getBoundingClientRect(); const m = pick(e.clientX - r.left, e.clientY - r.top);
+    if (m) { selectCity(m.c); if (e.pointerType === 'touch') showTip(m, e.clientX - r.left, e.clientY - r.top); }
+    else { selectCity(null); focusOnCountry(null); showTip(null); }
+  });
+  el.addEventListener('wheel', pauseAuto, { passive: true });
+}
+document.querySelectorAll('.seg button').forEach((b) => b.addEventListener('click', () => load(b.dataset.range)));
+
+// opt-out
+const optBtn = $('optout');
+const syncOpt = () => { const off = store.get('tl-optout') === '1'; optBtn.textContent = off ? 'Your visits are not counted · count them again' : "Don't count my visits"; };
+optBtn.addEventListener('click', () => { store.set('tl-optout', store.get('tl-optout') === '1' ? null : '1'); syncOpt(); });
+syncOpt();
+if (DEMO) { $('banner').textContent = 'Sample data: these cities and numbers are invented to preview the design. They are not real visitors.'; $('banner').classList.add('on'); }
+
+// ------------------------------------------------------------------ loop
+let visible = true, last = performance.now(), running = false;
+function resize() {
+  if (!renderer) return;
+  const w = stage.clientWidth, h = stage.clientHeight; renderer.setSize(w, h, false); camera.aspect = w / h;
+  const R = 1.24, d0 = START.length(), a = w / h;
+  camera.fov = 2 * Math.atan(a >= 1 ? R / d0 : R / d0 / a) / D2R; camera.updateProjectionMatrix();
+  uniforms.uScale.value = Math.min(1.4, (h / Math.tan(camera.fov * D2R / 2)) / (640 / Math.tan(2 * Math.atan(R / d0) / 2)));
+  drawSpark();
+}
+new ResizeObserver(resize).observe(stage);
+function tick(now) {
+  running = false;
+  if (!renderer || !visible || document.hidden) return;
+  const dt = Math.min(0.1, Math.max(0, (now - last) / 1000)); last = now;
+  uniforms.uTime.value += dt;
+  if (Math.floor(uniforms.uTime.value) % 30 === 0) uniforms.uSun.value.copy(sunDirection(new Date()));
+  if (fly) {
+    fly.t = Math.min(1, fly.t + dt / fly.dur); const k = fly.t < .5 ? 4 * fly.t ** 3 : 1 - (-2 * fly.t + 2) ** 3 / 2;
+    const dir = fly.from.clone().lerp(fly.to, k).normalize(); // short path, adequate for small arcs
+    const q = new THREE.Quaternion().setFromUnitVectors(fly.from, fly.to); const dq = new THREE.Quaternion().slerpQuaternions(new THREE.Quaternion(), q, k);
+    camera.position.copy(fly.from.clone().applyQuaternion(dq).multiplyScalar(fly.r0 + (fly.r1 - fly.r0) * k));
+    if (!Number.isFinite(camera.position.x)) camera.position.copy(dir.multiplyScalar(fly.r1));
+    if (fly.t >= 1) fly = null;
+  }
+  controls.update();
+  placeLabels();
+  renderer.render(scene, camera);
+  schedule();
+}
+function schedule() { if (!running) { running = true; requestAnimationFrame(tick); } }
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { last = performance.now(); schedule(); } });
+window.addEventListener('message', (e) => {
+  if (e.origin !== location.origin || !e.data || typeof e.data.twinVisible !== 'boolean') return;
+  const was = visible; visible = e.data.twinVisible;
+  if (visible && !was) { last = performance.now(); schedule(); }
+});
+if (window.parent !== window) {
+  const post = () => { try { window.parent.postMessage({ fsHeight: Math.ceil(document.documentElement.scrollHeight) }, location.origin); } catch (e) {} };
+  new ResizeObserver(post).observe(document.body); post();
+}
+resize();
+load('1y');
+schedule();
+</script>
+</body>
+</html>
