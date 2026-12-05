@@ -34,12 +34,18 @@ University of Bristol students interested in a final-year or master's project in
 
 ## How to apply
 
-Email [Dr Bo Li](mailto:bo.li@bristol.ac.uk) with:
+Email us at [info@thermallab.org](mailto:info@thermallab.org), or contact [Dr Bo Li](mailto:bo.li@bristol.ac.uk) directly, with:
 
 - your CV, including publications if any
 - a short statement (around one page) of your research interests and which of our themes they relate to
 - the funding scheme or position you are applying for, if known
 
+{%
+  include button.html
+  type="email"
+  text="info@thermallab.org"
+  link="info@thermallab.org"
+%}
 {%
   include button.html
   type="email"
