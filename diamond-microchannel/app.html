@@ -1,0 +1,705 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<link rel="icon" href="data:,"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Diamond Microchannel Thermal Lab</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/manrope@5.3.0/latin-400.css"/>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/manrope@5.3.0/latin-600.css"/>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/manrope@5.3.0/latin-800.css"/>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/dm-mono@5.3.0/latin-400.css"/>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/dm-mono@5.3.0/latin-500.css"/>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<style>
+/* VOICE: lab instrument, calm and exact.  IDEA: a live CHT bench you can tune.
+   PICTURE: the heat sink itself, its field painted from a running 2-D solver.
+   COLOUR: deep night ground, cyan instrument ink, thermal ramp as the only warm colour.
+   TYPE: Manrope + DM Mono.  LAYOUT: KPIs left, model centre, control dock right; bottom sheet on phones. */
+:root{--bg:#030812;--ink:#eaf7ff;--mut:#7f9db3;--dim:#56768d;--cy:#65e8ff;--line:#75dfff26;--line2:#75dfff4d;--amb:#ffb45d;--red:#ff5d6c;--grn:#7df3bf;--glass:linear-gradient(150deg,#0a1a2ae6,#06101ce8);--L:300px;--R:372px;--sheet:46vh}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font:14px/1.5 Manrope,system-ui,sans-serif;-webkit-font-smoothing:antialiased;overscroll-behavior:none}
+.mono,output,button,.k label,.tag{font-family:'DM Mono',ui-monospace,Menlo,monospace}
+#scene{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.vig{position:fixed;inset:0;pointer-events:none;z-index:1;background:radial-gradient(ellipse at 50% 46%,transparent 35%,rgba(2,7,16,.35) 72%,#02050c 100%)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="scene"></canvas><div class="vig"></div>
+
+<style>
+#loading{position:fixed;inset:0;z-index:20;background:var(--bg);display:grid;place-items:center;transition:opacity .6s}
+#loading .t{font:11px 'DM Mono',monospace;letter-spacing:.3em;color:#8feeff;text-align:center}
+#loading .bar{width:190px;height:2px;background:#163047;margin:18px auto;overflow:hidden}
+#loading .bar i{display:block;width:40%;height:100%;background:var(--cy);animation:ld 1.2s ease-in-out infinite}
+#loading .err{max-width:320px;color:#ffb3ba;font:12px/1.6 Manrope,sans-serif;letter-spacing:0;margin-top:10px;display:none}
+@keyframes ld{from{transform:translateX(-100%)}to{transform:translateX(350%)}}
+</style>
+<div id="loading"><div><div class="t">INITIALISING THERMAL FIELD</div><div class="bar"><i></i></div><div class="t" style="font-size:9px;color:var(--dim)">2-D CONJUGATE SOLVER · DEMO 03</div><div class="err" id="lerr"></div></div></div>
+
+<style>
+.top{position:fixed;z-index:6;left:28px;right:28px;top:20px;display:flex;align-items:center;justify-content:space-between;pointer-events:none;gap:12px}
+.brand{display:flex;align-items:center;gap:12px}
+.mark{width:30px;height:30px;border:1px solid #69dcff88;transform:rotate(45deg);display:grid;place-items:center;box-shadow:0 0 22px #42cfff33;flex:none}
+.mark:after{content:"";width:10px;height:10px;background:linear-gradient(135deg,#b9f8ff,#238bff);box-shadow:0 0 14px #5bdcff}
+.bt{font-size:12px;letter-spacing:.2em;font-weight:800;white-space:nowrap}.bt small{display:block;color:#7695ad;font:9px 'DM Mono',monospace;letter-spacing:.26em;margin-top:3px}
+.stat{font:10px 'DM Mono',monospace;letter-spacing:.1em;color:#7fa3bc;text-align:right;line-height:1.7}
+.live{color:var(--grn)}.live:before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:#75f3b8;box-shadow:0 0 10px #75f3b8;margin-right:7px;vertical-align:1px}
+.live.busy{color:var(--amb)}.live.busy:before{background:var(--amb);box-shadow:0 0 10px var(--amb)}
+</style>
+<header class="top"><div class="brand"><div class="mark"></div><div class="bt">DIAMOND<span style="color:#70dcff">/</span>THERMAL<small>MICROCHANNEL RESEARCH LAB</small></div></div>
+<div class="stat"><span class="live" id="slv">SOLVER CONVERGED</span><br><span id="sinfo">96×56 CELLS · RES — · — FPS</span></div></header>
+
+<style>
+.left{position:fixed;z-index:4;left:28px;top:84px;width:var(--L);pointer-events:none;max-height:calc(100vh - 170px);overflow:hidden}
+.eb{font:10px 'DM Mono',monospace;letter-spacing:.22em;color:#69dfff}
+h1{font-size:clamp(28px,2.8vw,42px);line-height:1;letter-spacing:-.05em;margin:12px 0 10px;font-weight:600}h1 span{color:#77eaff;text-shadow:0 0 30px #45bfff66}
+.sub{font-size:12px;line-height:1.65;color:#8ba6b9;margin:0;max-width:270px}
+.legend{margin:18px 0 4px}.legend .bar{height:6px;border-radius:4px;background:linear-gradient(90deg,#1d79ff,#50e7ff,#fff18b,#ff8b42,#ff3d50)}
+.legend .ll{display:flex;justify-content:space-between;font:9px 'DM Mono',monospace;color:#86a6bc;margin-top:5px}.legend .lt{font:9px 'DM Mono',monospace;color:#8cb0c8;letter-spacing:.16em;margin-bottom:7px}
+.hero-k{margin-top:16px;border-top:1px solid var(--line);padding-top:12px;display:flex;align-items:flex-end;justify-content:space-between;gap:10px}
+.hero-k label{font:9px 'DM Mono',monospace;letter-spacing:.13em;color:#6f91a9;display:block}
+.hero-k strong{font:500 34px/1 'DM Mono',monospace;letter-spacing:-.03em}.hero-k strong em{font-style:normal;font-size:12px;color:var(--cy);margin-left:3px}
+#spark{width:120px;height:38px}
+.kg{display:grid;grid-template-columns:1fr 1fr;gap:10px 16px;margin-top:12px;border-top:1px solid var(--line);padding-top:12px}
+.k label{font-size:9px;letter-spacing:.12em;color:#6f91a9;display:block;white-space:nowrap}
+.tm{display:none}.k b{font:400 15px 'DM Mono',monospace;color:#e7faff;white-space:nowrap}.k b em{font-style:normal;color:#68dfff;font-size:10px;margin-left:3px}
+.warns{margin-top:12px;display:flex;flex-wrap:wrap;gap:6px}
+.tag{font-size:9px;letter-spacing:.08em;padding:4px 7px;border-radius:5px;border:1px solid var(--line2);color:#a9d8ec;background:#0a1a2a99}
+.tag.w{border-color:#ffb45d77;color:var(--amb)}.tag.r{border-color:#ff5d6c88;color:#ff9aa4;background:#2a0a1299}.tag.g{border-color:#7df3bf55;color:var(--grn)}
+.bud{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}.bud .lt{font:9px 'DM Mono',monospace;color:#8cb0c8;letter-spacing:.14em;margin-bottom:7px}.bb{display:flex;height:8px;border-radius:4px;overflow:hidden;background:#0d2032}.bb i{display:block;height:100%}.bl{display:grid;grid-template-columns:1fr 1fr;gap:3px 12px;margin-top:7px;font:9px 'DM Mono',monospace;color:#86a6bc}.bl span{display:flex;justify-content:space-between;gap:6px}.bl b{color:#dff8ff;font-weight:400}.bl i{display:inline-block;width:7px;height:7px;border-radius:2px;margin-right:5px}
+.foot{margin-top:10px;font:9px 'DM Mono',monospace;color:var(--dim);letter-spacing:.06em}
+</style>
+<section class="left" id="left">
+<div class="hero"><div class="eb">ADVANCED COOLING SYSTEMS</div><h1>Heat has<br/>a <span>new</span> path.</h1><p class="sub">A live conjugate heat-transfer model of a diamond microchannel heat sink. Tune the coolant, channels and heat map; the field re-solves as you move.</p></div>
+<div class="legend"><div class="lt" id="lgT">TEMPERATURE / °C · DIES SHOW T_J</div><div class="bar"></div><div class="ll"><span id="lg0">25</span><span id="lg1">50</span><span id="lg2">75</span></div></div>
+<div class="hero-k k"><div><label>T<sub>J,MAX</sub> · JUNCTION</label><strong id="kT">—<em>°C</em></strong></div><canvas id="spark"></canvas></div>
+<div class="kg">
+<div class="k tm"><label>T<sub>J,MAX</sub></label><b id="kT2">—</b></div>
+<div class="k"><label>HEAT LOAD Q</label><b id="kQ">—</b></div>
+<div class="k"><label>COOLANT ΔT</label><b id="kdT">—</b></div>
+<div class="k"><label>R<sub>TH</sub> J → INLET</label><b id="kR">—</b></div>
+<div class="k"><label>T<sub>SINK,MAX</sub></label><b id="kR2">—</b></div>
+<div class="k"><label>h<sub>EFF</sub> (FIN)</label><b id="kh">—</b></div>
+<div class="k"><label>PRESSURE DROP</label><b id="kdp">—</b></div>
+<div class="k"><label>PUMPING POWER</label><b id="kPp">—</b></div>
+<div class="k"><label>COP = Q/P</label><b id="kCOP">—</b></div>
+</div>
+<div class="bud" id="bud"><div class="lt">THERMAL BUDGET AT T<sub>J,MAX</sub> / K</div><div class="bb" id="bb"></div><div class="bl" id="bl"></div></div>
+<div class="warns" id="warns"></div>
+<div class="foot">Reduced-order model · vertical scale ×3 · die and TIM layers solved in 2-D</div>
+</section>
+
+<style>
+.dock{position:fixed;z-index:5;right:20px;top:76px;bottom:20px;width:var(--R);background:var(--glass);border:1px solid var(--line);border-radius:16px;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:0 14px 60px #0008;display:flex;flex-direction:column;overflow:hidden}
+.grab{display:none}
+.tabs{display:flex;gap:2px;padding:8px;border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none;flex:none}.tabs::-webkit-scrollbar{display:none}
+.tabs button{flex:1 0 auto;padding:9px 7px}
+button{border:1px solid transparent;background:transparent;color:#7f9fb5;font-size:10px;letter-spacing:.08em;padding:9px 10px;border-radius:8px;cursor:pointer;transition:.18s;min-height:34px}
+button:hover{color:#eaffff;border-color:#6cddff55}button:focus-visible,input:focus-visible{outline:2px solid var(--cy);outline-offset:2px}
+button.on{background:linear-gradient(135deg,#16415a,#10314a);border-color:#69ddff77;color:#d4fbff;box-shadow:0 0 18px #43caff22}
+.pane{display:none;padding:14px 16px 6px;overflow-y:auto;flex:1 1 auto}.pane.on{display:block}
+.h{font:10px 'DM Mono',monospace;letter-spacing:.16em;color:#7fa5bb;margin:4px 0 10px;display:flex;justify-content:space-between}
+.h strong{color:#dff8ff;font-weight:500}
+.seg{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:14px;padding:4px;border:1px solid var(--line);border-radius:10px;background:#04101c88}
+.seg button{flex:1 1 auto;padding:8px 6px}
+.row{margin:4px 0 14px}.row .t{display:flex;justify-content:space-between;align-items:baseline;font-size:11px;color:#a3bccd;margin-bottom:5px}
+.row output{font-size:11px;color:#86ecff}
+input[type=range]{width:100%;appearance:none;-webkit-appearance:none;height:18px;background:transparent;margin:0;cursor:pointer;--p:50%}
+input[type=range]::-webkit-slider-runnable-track{height:3px;border-radius:3px;background:linear-gradient(90deg,#47d9ff,#398fff var(--p),#18324a var(--p))}
+input[type=range]::-moz-range-track{height:3px;border-radius:3px;background:linear-gradient(90deg,#47d9ff,#398fff var(--p),#18324a var(--p))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;margin-top:-5.5px;border-radius:50%;background:#d9fbff;border:2px solid #3bcfff;box-shadow:0 0 12px #5bdfff}
+input[type=range]::-moz-range-thumb{width:12px;height:12px;border-radius:50%;background:#d9fbff;border:2px solid #3bcfff;box-shadow:0 0 12px #5bdfff}
+@media (pointer:coarse){input[type=range]{height:30px}input[type=range]::-webkit-slider-thumb{width:22px;height:22px;margin-top:-9.5px}button{min-height:40px}}
+.ro{display:grid;grid-template-columns:1fr 1fr;gap:8px 14px;padding:10px 0 4px;border-top:1px dashed var(--line);margin-top:6px}
+.ro div{display:flex;justify-content:space-between;font-size:10px;color:#7f9db3}.ro b{font:400 11px 'DM Mono',monospace;color:#dff8ff;white-space:nowrap}
+.note{font-size:11px;line-height:1.55;color:#7f9db3;margin:6px 0 12px}
+.btns{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 14px}.btns button{border-color:#70dfff33;background:#0b1b2bc9;color:#bdeeff;flex:1 1 auto}
+.btns button.p{background:linear-gradient(135deg,#14618a,#174d79);color:#fff;border-color:#73e5ff88}
+.spots{display:flex;flex-direction:column;gap:5px;margin-bottom:10px}.spots div{display:flex;justify-content:space-between;align-items:center;font:10px 'DM Mono',monospace;color:#a9cfe0;padding:3px 0 3px 10px;border-left:2px solid #ff8b42}
+.spots button{min-height:26px;padding:3px 8px}
+.fig{position:relative;height:200px;border:1px solid var(--line);border-radius:10px;background:#040d18aa;margin-bottom:8px}.fig canvas{position:absolute;inset:0;width:100%;height:100%}
+.prog{height:2px;background:#163047;border-radius:2px;overflow:hidden;margin:2px 0 10px}.prog i{display:block;height:100%;width:0;background:var(--cy);transition:width .15s}
+.prof{flex:none;border-top:1px solid var(--line);padding:10px 14px 12px}
+.prof .fig{height:132px;margin:0}
+.pl{display:flex;flex-wrap:wrap;gap:4px 12px;font:9px 'DM Mono',monospace;color:#86a6bc;margin-top:7px}.pl i{display:inline-block;width:12px;height:2px;margin-right:5px;vertical-align:3px}
+</style>
+<aside class="dock" id="dock">
+<div class="grab" id="grab"><i></i></div>
+<nav class="tabs" id="tabs"><button class="on" data-tab="cool">COOLANT</button><button data-tab="geo">GEOMETRY</button><button data-tab="heat">HEAT</button><button data-tab="pkg">PACKAGE</button><button data-tab="opt">OPTIMISE</button><button data-tab="view">VIEW</button></nav>
+
+<div class="pane on" id="p-cool">
+<div class="h"><span>WORKING FLUID</span><strong>SINGLE-PHASE</strong></div>
+<div class="seg" data-key="fluid"><button data-v="water">WATER</button><button data-v="eg50">EG/W 50%</button><button data-v="hfe">HFE-7100</button></div>
+<div class="row"><div class="t"><span>Mean channel velocity</span><output data-for="u"></output></div><input type="range" data-key="u" min="0.2" max="4" step="0.05"/></div>
+<div class="row"><div class="t"><span>Inlet temperature</span><output data-for="Tin"></output></div><input type="range" data-key="Tin" min="10" max="45" step="1"/></div>
+<div class="ro" id="roCool"></div>
+<p class="note">Laminar: Shah &amp; London f·Re and Nu<sub>H1</sub> with a developing-flow Graetz correction. Above Re 2300: Petukhov friction and Gnielinski Nu.</p>
+</div>
+
+<div class="pane" id="p-geo">
+<div class="h"><span>SUBSTRATE</span><strong id="kmat">k = 2000 W/m·K</strong></div>
+<div class="seg" data-key="mat"><button data-v="diamond">DIAMOND</button><button data-v="sic">SiC</button><button data-v="cu">Cu</button><button data-v="aln">AlN</button><button data-v="si">Si</button></div>
+<div class="row"><div class="t"><span>Channel count (12 mm span)</span><output data-for="N"></output></div><input type="range" data-key="N" min="8" max="60" step="1"/></div>
+<div class="row"><div class="t"><span>Channel width</span><output data-for="wc"></output></div><input type="range" data-key="wc" min="40" max="600" step="5"/></div>
+<div class="row"><div class="t"><span>Channel depth</span><output data-for="Hc"></output></div><input type="range" data-key="Hc" min="100" max="900" step="10"/></div>
+<div class="row"><div class="t"><span>Base thickness</span><output data-for="tb"></output></div><input type="range" data-key="tb" min="100" max="1200" step="10"/></div>
+<div class="ro" id="roGeo"></div>
+</div>
+
+<div class="pane" id="p-heat">
+<div class="h"><span>POWER MAP</span><strong id="kQ2">— W</strong></div>
+<div class="seg" data-key="preset"><button data-v="gpu">GPU + HBM</button><button data-v="tandem">TANDEM</button><button data-v="hotspot">HOTSPOT</button><button data-v="uniform">UNIFORM</button><button data-v="custom">CUSTOM</button></div>
+<div class="row"><div class="t"><span>Background heat flux</span><output data-for="q"></output></div><input type="range" data-key="q" min="20" max="300" step="5"/></div>
+<div class="row"><div class="t"><span>Hotspot peak factor</span><output data-for="hs"></output></div><input type="range" data-key="hs" min="1" max="6" step="0.1"/></div>
+<div class="btns"><button id="placeBtn">TAP MODEL TO PLACE HOTSPOT</button><button id="clrSpots">CLEAR</button></div>
+<div class="spots" id="spots"></div>
+<p class="note">Custom map: a 12 × 7 mm die at the background flux plus up to six Gaussian hotspots (σ = 0.9 mm). Placing a hotspot switches to the custom map.</p>
+</div>
+
+<div class="pane" id="p-pkg">
+<div class="h"><span>DIE</span><strong id="kdie">k = 130 W/m·K</strong></div>
+<div class="seg" data-key="die"><button data-v="si">Si</button><button data-v="sic">SiC</button><button data-v="gan">GaN</button><button data-v="ga2o3">β-Ga₂O₃</button></div>
+<div class="row"><div class="t"><span>Die thickness (junction → backside)</span><output data-for="td"></output></div><input type="range" data-key="td" min="50" max="800" step="10"/></div>
+<div class="h"><span>THERMAL INTERFACE</span><strong>R″<sub>TIM</sub></strong></div>
+<div class="seg" data-key="tim"><button data-v="dbond">DIRECT BOND</button><button data-v="solder">In SOLDER</button><button data-v="lm">LIQ. METAL</button><button data-v="pcm">PCM</button><button data-v="grease">GREASE</button><button data-v="pad">GAP PAD</button></div>
+<div class="row"><div class="t"><span>TIM resistance (log scale)</span><output data-for="lR"></output></div><input type="range" data-key="lR" min="-2.7" max="0" step="0.01"/></div>
+<div class="ro" id="roPkg"></div>
+<p class="note">Junction layer: the die conducts sideways (k<sub>d</sub>·t<sub>d</sub>) and couples to the sink top through g = 1/(t<sub>d</sub>/k<sub>d</sub> + R″<sub>TIM</sub>). Heat is generated at the junction under the cold plate (back-side cooled flip-chip). HBM stacks use an effective through-stack k of 60 W/m·K over 720 µm. Separate dies do not conduct to each other.</p>
+</div>
+
+<div class="pane" id="p-opt">
+<div class="h"><span>PARAMETRIC SWEEP</span><strong>N × DEPTH</strong></div>
+<div class="row"><div class="t"><span>Pressure-drop limit</span><output data-for="dpLim"></output></div><input type="range" data-key="dpLim" min="5" max="200" step="5"/></div>
+<div class="row"><div class="t"><span>Allowable T<sub>j</sub></span><output data-for="Tlim"></output></div><input type="range" data-key="Tlim" min="50" max="130" step="1"/></div>
+<div class="btns"><button class="p" id="runSweep">RUN SWEEP · 110 DESIGNS</button><button id="applyBest" disabled>APPLY BEST</button></div>
+<div class="prog"><i id="prog"></i></div>
+<div class="fig"><canvas id="pareto"></canvas></div>
+<p class="note" style="margin-top:-2px">Colour = channel depth (blue 150 µm → red 600 µm) · white ring = best feasible · red ring = current design.</p>
+<p class="note" id="optNote">Each point is a full 2-D conjugate solve (40 × 24) at the current flux map, fluid and velocity, with channel width set to half the pitch. Tap a point to load it.</p>
+</div>
+
+<div class="pane" id="p-view">
+<div class="row"><div class="t"><span>Section cut (across channels)</span><output id="secv">OFF</output></div><input type="range" id="sec" min="0" max="1" step="0.01" value="0"/></div>
+<div class="h"><span>CAMERA</span></div>
+<div class="btns"><button data-cam="iso">ISO</button><button data-cam="top">TOP</button><button data-cam="sec">SECTION</button><button data-cam="axial">ALONG FLOW</button></div>
+<div class="h"><span>RENDER</span></div>
+<div class="btns" id="tgls"><button data-t="explode">EXPLODE</button><button data-t="spin">AUTO-ROTATE</button><button data-t="iso">ISOTHERMS</button><button data-t="labels">LABELS</button><button data-t="parts">PARTICLES</button><button data-t="bloom">BLOOM</button></div>
+<div class="h"><span>OUTPUT</span></div>
+<div class="btns"><button id="snap">SNAPSHOT</button><button id="copyRep">COPY REPORT</button><button id="resetAll">RESET ALL</button></div>
+<p class="note">Keys: 1–5 field · E explode · R reset view · Space rotate · S section.</p>
+</div>
+
+<div class="prof"><div class="h" style="margin:0 0 8px"><span>STREAMWISE PROFILE · INLET → OUTLET</span></div><div class="fig"><canvas id="profile"></canvas></div>
+<div class="pl"><span><i style="background:#ff9ad5"></i>JUNCTION MAX</span><span><i style="background:#ff5d6c"></i>WALL MAX</span><span><i style="background:#ffb45d"></i>WALL MEAN</span><span><i style="background:#65e8ff"></i>FLUID MEAN</span><span><i style="background:repeating-linear-gradient(90deg,#c58bff 0 3px,transparent 3px 5px)"></i>T<sub>SAT</sub></span></div></div>
+</aside>
+
+<style>
+.modes{position:fixed;z-index:5;bottom:22px;left:calc(28px + var(--L));right:calc(var(--R) + 20px);display:flex;justify-content:center;pointer-events:none}
+.modes nav{pointer-events:auto;display:flex;gap:4px;padding:7px;background:#071522d9;border:1px solid var(--line);border-radius:12px;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);overflow-x:auto;scrollbar-width:none;max-width:100%}
+.modes nav::-webkit-scrollbar{display:none}.modes button{flex:none}
+.tip{position:fixed;z-index:9;display:none;padding:8px 11px;background:#071827ee;border:1px solid #69ddff55;border-radius:8px;color:#dffaff;font:10px/1.6 'DM Mono',monospace;pointer-events:none;box-shadow:0 0 25px #39bfff22;white-space:nowrap}
+.tip b{color:var(--cy);font-weight:500}
+.lbl{font:9px/1.4 'DM Mono',monospace;letter-spacing:.1em;color:#cdefff;background:#06111dcc;border:1px solid #69ddff44;padding:4px 7px;border-radius:6px;white-space:nowrap;pointer-events:none}
+.lbl b{display:block;font-size:12px;font-weight:500;color:#fff;letter-spacing:0}.lbl.hot{border-color:#ff5d6c99}.lbl.hot b{color:#ffb3ba}
+.modal{position:fixed;inset:0;z-index:30;background:#020610e6;display:none;place-items:center;padding:20px}
+.modal.on{display:grid}.modal .in{max-width:min(920px,100%);text-align:center}.modal img{max-width:100%;max-height:72vh;border:1px solid var(--line2);border-radius:10px}
+.modal p{font:11px 'DM Mono',monospace;color:#8fb3c8;letter-spacing:.06em}
+.toast{position:fixed;z-index:31;left:50%;top:70px;transform:translate(-50%,-10px);opacity:0;transition:.25s;font:10px 'DM Mono',monospace;letter-spacing:.1em;padding:9px 14px;border-radius:8px;background:#0b2234;border:1px solid var(--line2);color:#cff6ff;pointer-events:none}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+
+@media (min-width:821px) and (max-width:1180px){:root{--L:224px;--R:330px}.left{left:18px;top:74px}.hero{display:none}.dock{right:12px;top:70px;bottom:12px}.top{left:18px;right:18px;top:16px}.kg{gap:8px 10px}.k b{font-size:13px}.hero-k strong{font-size:28px}#spark{width:86px}}
+@media (max-width:820px){
+ :root{--L:0px;--R:0px}
+ .top{left:14px;right:14px;top:10px}.bt small{display:none}.stat{font-size:8px}
+ .left{left:0;right:0;top:50px;width:auto;max-height:none;overflow:visible}
+ .hero,.foot,.hero-k canvas{display:none}
+  .bud{display:none}
+ .legend{position:fixed;right:14px;top:calc(50px + 64px);width:150px;margin:0}.legend .lt{font-size:8px;letter-spacing:.08em;text-align:right}
+ .hero-k,.kg{border:0;margin:0;padding:0}
+ .left>.hero-k{display:none}
+ .kg{display:flex;gap:6px;overflow-x:auto;padding:0 14px 4px;scrollbar-width:none;pointer-events:auto}.kg::-webkit-scrollbar{display:none}
+ .kg .k{flex:none;background:#071522cc;border:1px solid var(--line);border-radius:9px;padding:6px 9px}
+ .kg .k b{font-size:13px}.k label{font-size:8px}
+ .kg .k.tm{display:block;border-color:#ff8b4266}#sinfo{display:none}
+ .warns{position:fixed;left:14px;top:114px;margin:0;max-width:calc(100% - 190px)}
+ .dock{left:0;right:0;bottom:0;top:auto;width:auto;height:var(--sheet);border-radius:18px 18px 0 0;border-bottom:0;transition:height .3s;padding-bottom:env(safe-area-inset-bottom)}
+ .dock.min{height:96px}
+ .grab{display:block;padding:8px 0 0;cursor:grab;touch-action:none}.grab i{display:block;margin:0 auto;width:40px;height:4px;border-radius:3px;background:#3f6580}
+ .prof .fig{height:120px}
+ .dock{overflow-y:auto;display:block}.dock .pane{overflow:visible}.dock .tabs{position:sticky;top:0;z-index:2;background:#08172a}
+ .modes{left:8px;right:8px;bottom:calc(var(--sheet) + 8px)}
+ body.sheetmin .modes{bottom:104px}
+ .modes nav{padding:5px}.modes button{padding:8px 9px;font-size:9px}
+}
+</style>
+<div class="modes"><nav id="modes"><button class="on" data-mode="0">TEMPERATURE</button><button data-mode="1">FLOW</button><button data-mode="2">PRESSURE</button><button data-mode="3">HEAT FLUX</button><button data-mode="4">STRUCTURE</button></nav></div>
+<div class="tip" id="tip"></div>
+<div class="modal" id="modal"><div class="in"><img id="snapImg" alt="Snapshot of the heat sink view"/><p>Long-press or right-click the image to save it · tap anywhere to close</p></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+// Report load problems instead of leaving the loader spinning forever.
+window.__fail=function(m){var e=document.getElementById('lerr');if(e){e.style.display='block';e.textContent=m}};
+window.addEventListener('error',function(e){if(!window.__ready)__fail('Could not start the 3-D engine: '+(e.message||'script error')+'. A WebGL-capable browser is required.')});
+setTimeout(function(){if(!window.__ready)__fail('The 3-D engine is taking a long time to load. Check the connection, or open this page in a WebGL-capable browser.')},12000);
+</script>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
+import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
+import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
+import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
+import {CSS2DRenderer,CSS2DObject} from 'three/addons/renderers/CSS2DRenderer.js';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const mobile=()=>innerWidth<=820;
+const MOB=mobile();
+
+/* ================= physical data ================= */
+const Lx=20,Wy=12;                 // footprint, mm (flow along x)
+const W=7.2,SX=W/Lx,DZ=Wy*SX;      // scene units
+const VS=1.0;                      // scene units per mm vertically (≈×3 exaggeration)
+const MATS={diamond:{k:2000,c:0x5ccfff,n:'CVD diamond'},sic:{k:490,c:0x58a9d6,n:'SiC'},cu:{k:398,c:0xd08a55,n:'Copper'},aln:{k:180,c:0xa9bfcc,n:'AlN'},si:{k:148,c:0x7d8fb0,n:'Silicon'}};
+const FLUIDS={water:{n:'Water',rho:997,cp:4180,k:.607,mu:8.9e-4,Ts:100},eg50:{n:'EG/water 50%',rho:1070,cp:3300,k:.40,mu:3.8e-3,Ts:107},hfe:{n:'HFE-7100',rho:1510,cp:1183,k:.069,mu:5.8e-4,Ts:61}};
+// power maps: rects {x,y,w,h,f} (f × background flux), gaussians {x,y,s,a} (a × (hs−1) × flux); mm, centred
+const PRESETS={
+ gpu:{r:[{x:0,y:0,w:9,h:7,f:1,t:'GPU'},{x:-7.1,y:2.4,w:3.4,h:3.8,f:.3,t:'HBM'},{x:-7.1,y:-2.4,w:3.4,h:3.8,f:.3,t:'HBM'},{x:7.1,y:2.4,w:3.4,h:3.8,f:.3,t:'HBM'},{x:7.1,y:-2.4,w:3.4,h:3.8,f:.3,t:'HBM'}],g:[{x:-1.8,y:1.3,s:1,a:1},{x:1.9,y:-1.2,s:1,a:1},{x:1.6,y:1.6,s:.8,a:.6}]},
+ tandem:{r:[{x:-4.8,y:0,w:7,h:6,f:1,t:'DIE A'},{x:4.8,y:0,w:7,h:6,f:1,t:'DIE B'}],g:[{x:-4.8,y:0,s:1.1,a:.7},{x:4.8,y:0,s:1.1,a:.7}]},
+ hotspot:{r:[{x:0,y:0,w:12,h:7,f:1,t:'DIE'}],g:[{x:1.5,y:0,s:1.1,a:1}]},
+ uniform:{r:[{x:0,y:0,w:12,h:7,f:1,t:'DIE'}],g:[]},
+ custom:{r:[{x:0,y:0,w:12,h:7,f:1,t:'DIE'}],g:[]}
+};
+const DIES={si:{n:'Si',k:130},sic:{n:'SiC',k:370},gan:{n:'GaN',k:130},ga2o3:{n:'β-Ga₂O₃',k:15}};
+const TIMS={dbond:{n:'Direct bond',R:.003},solder:{n:'Indium solder',R:.02},lm:{n:'Liquid metal',R:.035},pcm:{n:'Phase-change',R:.08},grease:{n:'Grease',R:.15},pad:{n:'Gap pad',R:.5}};
+const HBMK=60,HBMT=720; // effective through-stack k (W/m·K) and height (µm) of an 8-high HBM stack
+const DEF={fluid:'water',u:1.0,Tin:25,mat:'diamond',N:30,wc:200,Hc:400,tb:300,preset:'gpu',q:120,hs:3,spots:[],dpLim:50,Tlim:105,die:'si',td:300,tim:'solder',lR:Math.log10(.02)};
+let S=structuredClone(DEF);
+try{const s=JSON.parse(localStorage.getItem('dmlab3')||'null');if(s)S=Object.assign(structuredClone(DEF),s)}catch(e){}
+const V={mode:0,explode:false,spin:false,iso:true,labels:true,parts:true,bloom:!MOB,place:false,sec:0};
+const save=()=>{try{localStorage.setItem('dmlab3',JSON.stringify(S))}catch(e){}};
+
+const clampWc=(N,wc)=>Math.max(40,Math.min(wc,Wy*1000/N-30));
+function hyd(p){
+ const F=FLUIDS[p.fluid],ks=MATS[p.mat].k;
+ const pitch=Wy/1000/p.N,wc=clampWc(p.N,p.wc)*1e-6,Hc=p.Hc*1e-6,tb=p.tb*1e-6,wf=pitch-wc;
+ const Dh=2*wc*Hc/(wc+Hc),a=Math.min(wc,Hc)/Math.max(wc,Hc);
+ const Re=F.rho*p.u*Dh/F.mu,Pr=F.mu*F.cp/F.k;
+ const fRe=96*(1-1.3553*a+1.9467*a**2-1.7012*a**3+.9564*a**4-.2537*a**5);
+ const NuFD=8.235*(1-2.0421*a+3.0853*a**2-2.4765*a**3+1.0578*a**4-.1861*a**5);
+ let f,Nu,reg;
+ if(Re<2300){f=fRe/Re;const Gz=Re*Pr*Dh/(Lx/1000);Nu=NuFD+.065*Gz/(1+.04*Gz**(2/3));reg='LAMINAR'}
+ else{f=(.79*Math.log(Re)-1.64)**-2;Nu=(f/8)*(Re-1000)*Pr/(1+12.7*Math.sqrt(f/8)*(Pr**(2/3)-1));reg=Re<4000?'TRANSITIONAL':'TURBULENT'}
+ const h=Nu*F.k/Dh,m=Math.sqrt(2*h/(ks*wf)),eta=Math.tanh(m*Hc)/(m*Hc);
+ const heff=h*(wc+2*eta*Hc)/pitch,U=1/(1/heff+tb/ks);
+ const G=ks*(tb+Hc*wf/pitch);
+ const Qv=p.N*wc*Hc*p.u,mdot=F.rho*Qv;
+ const dp=(f*(Lx/1000)/Dh+1.5)*.5*F.rho*p.u**2,Pp=dp*Qv;
+ return{F,ks,pitch,wc,Hc,tb,wf,Dh,a,Re,Pr,f,Nu,reg,h,eta,heff,U,G,Qv,mdot,cp:F.cp,dp,Pp,ar:(wc+2*Hc)/pitch};
+}
+function qFn(p){ // returns q(x,y) in W/cm², x/y in mm centred
+ const P=PRESETS[p.preset],g=p.preset==='custom'?p.spots.map(s=>({x:s.x,y:s.y,s:.9,a:1})):P.g;
+ const amp=(p.hs-1)*p.q;
+ const box=(d,hw)=>Math.min(1,Math.max(0,(hw-Math.abs(d))/.25+.5));
+ return(x,y)=>{let q=0,inside=0;
+  for(const r of P.r){const b=box(x-r.x,r.w/2)*box(y-r.y,r.h/2);if(b>0){q=Math.max(q,b*r.f*p.q);if(r.f===1)inside=Math.max(inside,b)}}
+  for(const s of g){const d2=((x-s.x)**2+(y-s.y)**2)/(2*s.s*s.s);if(d2<9)q+=inside*s.a*amp*Math.exp(-d2)}
+  return q};
+}
+
+function dieFn(p){ // returns per-cell die props: lateral conductance k·t (W/K) and vertical conductance 1/(t/k+R″TIM) (W/m²K)
+ const P=PRESETS[p.preset],Rt=10**p.lR*1e-4,dk=DIES[p.die].k,dt=p.td*1e-6;
+ return(x,y)=>{for(const r of P.r){if(Math.abs(x-r.x)<r.w/2&&Math.abs(y-r.y)<r.h/2){const hb=r.t==='HBM',k=hb?HBMK:dk,t=hb?HBMT*1e-6:dt;return{G:k*t,g:1/(t/k+Rt)}}}return null}}
+/* ================= 2-D conjugate solver =================
+   die layer:  k_d t_d ∇²T_j − g (T_j − T_s) + q″ = 0,   g = 1/(t_d/k_d + R″_TIM)
+   sink plane: k_s t_eff ∇²T_s − U (T_s − T_f) + g (T_j − T_s) = 0;
+   each row of cells owns its share of channels, T_f marched along x by energy balance. */
+class Field{
+ constructor(nx,ny){this.nx=nx;this.ny=ny;this.dx=Lx/1000/nx;this.dy=Wy/1000/ny;const n=nx*ny;this.Tj=new Float32Array(n);this.msk=new Uint8Array(n);this.Gd=new Float32Array(n);this.gV=new Float32Array(n);this.T=new Float32Array(n);this.Tf=new Float32Array(n);this.q=new Float32Array(n);this.res=1;this.Q=0;this.qmax=1}
+ setQ(fn){const{nx,ny}=this;let Q=0,mx=1;for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const v=fn((i+.5)*Lx/nx-Lx/2,(j+.5)*Wy/ny-Wy/2);this.q[j*nx+i]=v*1e4;Q+=v*1e4;if(v>mx)mx=v}this.Q=Q*this.dx*this.dy;this.qmax=mx;this.res=1}
+ setDie(fn){const{nx,ny}=this;for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const k=j*nx+i,d=fn((i+.5)*Lx/nx-Lx/2,(j+.5)*Wy/ny-Wy/2);this.msk[k]=d?1:0;this.Gd[k]=d?d.G:0;this.gV[k]=d?d.g:0}this.res=1}
+ init(T0){this.T.fill(T0);this.Tf.fill(T0);this.Tj.fill(T0)}
+ setHyd(H,Tin){this.H=H;this.Tin=Tin;this.aE=H.G*this.dy/this.dx;this.aN=H.G*this.dx/this.dy;this.uA=H.U*this.dx*this.dy;this.mc=H.mdot*H.cp/this.ny;this.res=1}
+ sweep(){const{nx,ny,T,Tf,Tj,msk,Gd,gV,q,aE,aN,uA}=this,A=this.dx*this.dy,w=1.7,rx=this.dy/this.dx,ry=this.dx/this.dy;let md=0;
+  const hm=(a,b)=>2*a*b/(a+b);
+  for(let j=0;j<ny;j++){const r=j*nx;for(let i=0;i<nx;i++){const k=r+i;let s,a;
+   if(msk[k]){const gA=gV[k]*A;s=q[k]*A+gA*T[k];a=gA;let c;
+    if(i>0&&msk[k-1]){c=hm(Gd[k],Gd[k-1])*rx;s+=c*Tj[k-1];a+=c}if(i<nx-1&&msk[k+1]){c=hm(Gd[k],Gd[k+1])*rx;s+=c*Tj[k+1];a+=c}
+    if(j>0&&msk[k-nx]){c=hm(Gd[k],Gd[k-nx])*ry;s+=c*Tj[k-nx];a+=c}if(j<ny-1&&msk[k+nx]){c=hm(Gd[k],Gd[k+nx])*ry;s+=c*Tj[k+nx];a+=c}
+    const dj=s/a-Tj[k];Tj[k]+=w*dj;const adj=dj<0?-dj:dj;if(adj>md)md=adj;
+    s=uA*Tf[k]+gA*Tj[k];a=uA+gA}
+   else{s=q[k]*A+uA*Tf[k];a=uA}
+   if(i>0){s+=aE*T[k-1];a+=aE}if(i<nx-1){s+=aE*T[k+1];a+=aE}if(j>0){s+=aN*T[k-nx];a+=aN}if(j<ny-1){s+=aN*T[k+nx];a+=aN}
+   const d=s/a-T[k];T[k]+=w*d;const ad=d<0?-d:d;if(ad>md)md=ad;if(!msk[k])Tj[k]=T[k]}}return md}
+ march(){const{nx,ny,T,Tf,uA,mc}=this,r=uA/(2*mc);let out=0;
+  for(let j=0;j<ny;j++){let Tc=this.Tin;for(let i=0;i<nx;i++){const k=j*nx+i;const tf=(Tc+r*T[k])/(1+r);Tf[k]=tf;Tc=2*tf-Tc}out+=Tc}this.Tout=out/ny}
+ step(n){let d=0;for(let s=0;s<n;s++){d=this.sweep();if(s%3===2)this.march()}this.march();this.res=d;return d}
+ solve(){for(let it=0;it<5000;it+=6){if(this.step(6)<2e-3&&it>30)break}}
+ stats(){const{nx,ny,T,Tf,Tj}=this;let mx=-1e9,ms=-1e9,km=0;for(let k=0;k<T.length;k++){if(Tj[k]>mx){mx=Tj[k];km=k}if(T[k]>ms)ms=T[k]}
+  const pw=new Float32Array(nx),pm=new Float32Array(nx),pf=new Float32Array(nx),pj=new Float32Array(nx);
+  for(let i=0;i<nx;i++){let a=-1e9,b=0,c=0,e=-1e9;for(let j=0;j<ny;j++){const k=j*nx+i;if(T[k]>a)a=T[k];if(Tj[k]>e)e=Tj[k];b+=T[k];c+=Tf[k]}pw[i]=a;pm[i]=b/ny;pf[i]=c/ny;pj[i]=e}
+  return{Tmax:mx,Ts:ms,km,im:km%nx,jm:(km/nx)|0,pw,pm,pf,pj}}
+}
+const NX=MOB?72:96,NY=MOB?42:56;
+const field=new Field(NX,NY);field.init(S.Tin);
+let H=hyd(S),qf=qFn(S);field.setQ(qf);field.setDie(dieFn(S));field.setHyd(H,S.Tin);field.solve();
+let ST=field.stats();
+
+/* ================= renderer & scene ================= */
+const canvas=$('#scene');
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
+const DPR=()=>Math.min(devicePixelRatio,MOB?1.6:2);
+renderer.setPixelRatio(DPR());renderer.setSize(innerWidth,innerHeight);
+renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.localClippingEnabled=true;
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x030812);scene.fog=new THREE.FogExp2(0x030812,.028);
+const pmrem=new THREE.PMREMGenerator(renderer);scene.environment=pmrem.fromScene(new RoomEnvironment(renderer),.04).texture;
+const camera=new THREE.PerspectiveCamera(34,innerWidth/innerHeight,.1,120);
+const controls=new OrbitControls(camera,canvas);controls.enableDamping=true;controls.dampingFactor=.06;controls.minDistance=4;controls.maxDistance=40;controls.autoRotateSpeed=.8;controls.maxPolarAngle=Math.PI*.92;
+scene.add(new THREE.HemisphereLight(0x9deaff,0x101a35,1.1));
+const key=new THREE.DirectionalLight(0xbfeaff,2.4);key.position.set(4,9,6);scene.add(key);
+const rim=new THREE.PointLight(0x168cff,40,24);rim.position.set(-6,3,-5);scene.add(rim);
+const warm=new THREE.PointLight(0xff7a38,18,14);warm.position.set(1.5,2.2,2.5);scene.add(warm);
+
+const clip=new THREE.Plane(new THREE.Vector3(-1,0,0),99);const CP=[clip];
+const css=new CSS2DRenderer();css.setSize(innerWidth,innerHeight);Object.assign(css.domElement.style,{position:'fixed',inset:'0',pointerEvents:'none',zIndex:2});document.body.appendChild(css.domElement);
+
+/* shared field texture: R = wall T, G = fluid T, B = heat flux */
+const tex=new Uint8Array(NX*NY*4);const fTex=new THREE.DataTexture(tex,NX,NY,THREE.RGBAFormat);fTex.magFilter=fTex.minFilter=THREE.LinearFilter;fTex.needsUpdate=true;
+const U0={uTex:{value:fTex},uMode:{value:0},uIso:{value:1},uTime:{value:0},uFlow:{value:1},uHalf:{value:new THREE.Vector2(W/2,DZ/2)}};
+const VERT=`#include <common>
+#include <clipping_planes_pars_vertex>
+varying vec3 vW;varying vec3 vN;
+void main(){vec4 lp=vec4(position,1.);
+#ifdef USE_INSTANCING
+lp=instanceMatrix*lp;
+#endif
+vec4 wp=modelMatrix*lp;vW=wp.xyz;vN=normalize(mat3(modelMatrix)*normal);vec4 mvPosition=viewMatrix*wp;
+#include <clipping_planes_vertex>
+gl_Position=projectionMatrix*mvPosition;}`;
+const FRAG=`uniform sampler2D uTex;uniform float uMode,uIso,uTime,uFlow,uKind,uOp;uniform vec2 uHalf;
+varying vec3 vW;varying vec3 vN;
+#include <clipping_planes_pars_fragment>
+vec3 cmap(float t){t=clamp(t,0.,1.);vec3 a=vec3(.114,.475,1.),b=vec3(.314,.906,1.),c=vec3(1.,.945,.545),d=vec3(1.,.545,.259),e=vec3(1.,.239,.314);float s=t*4.;
+ vec3 r=s<1.?mix(a,b,s):s<2.?mix(b,c,s-1.):s<3.?mix(c,d,s-2.):mix(d,e,s-3.);return pow(r,vec3(2.2));}
+float iso(float t,float n){float f=t*n;float l=abs(fract(f-.5)-.5)/max(fwidth(f),1e-4);return 1.-min(l,1.);}
+void main(){
+#include <clipping_planes_fragment>
+ vec2 uv=vec2((vW.x+uHalf.x)/(2.*uHalf.x),(vW.z+uHalf.y)/(2.*uHalf.y));vec4 s=texture2D(uTex,clamp(uv,0.,1.));
+ float lit=.62+.38*max(dot(normalize(vN),normalize(vec3(.35,1.,.45))),0.);vec3 col;float a=uOp;
+ if(uKind<.5){ /* solid top surface (sink or die) */
+  if(uMode<.5){float tv=uKind<-.5?s.a:s.r;col=cmap(tv)*.92;col=mix(col,vec3(1.),iso(tv,12.)*.32*uIso);}
+  else if(uMode>2.5&&uMode<3.5){col=cmap(s.b)*.92;col+=vec3(1.,.4,.1)*pow(s.b,3.)*.6;}
+  else{vec2 g=abs(fract(vW.xz*4.)-.5);float gl=1.-smoothstep(0.,.035,min(g.x,g.y));col=vec3(.012,.05,.09)+vec3(.05,.35,.55)*gl*.35;if(uKind<-.5)col+=vec3(.02,.06,.1);a=uKind<-.5?1.:uOp;}
+ }else{ /* coolant */
+  if(uMode<.5){col=cmap(s.g)*.95;}
+  else if(uMode<1.5){float st=smoothstep(.75,1.,fract(vW.x*1.6-uTime*uFlow));col=cmap(.32)*.9+vec3(.6,.95,1.)*st*.5;}
+  else if(uMode<2.5){float p=1.-uv.x;col=cmap(p)*.95;col=mix(col,vec3(1.),iso(p,10.)*.25*uIso);}
+  else{col=vec3(.03,.25,.45);}
+ }
+ gl_FragColor=vec4(col*lit,a);
+#include <tonemapping_fragment>
+#include <colorspace_fragment>
+}`;
+function fieldMat(kind,op,extra={}){return new THREE.ShaderMaterial(Object.assign({uniforms:Object.assign({},U0,{uKind:{value:kind},uOp:{value:op}}),vertexShader:VERT,fragmentShader:FRAG,clipping:true,clippingPlanes:CP,transparent:true,extensions:{derivatives:true}},extra))}
+
+/* ---------- geometry ---------- */
+const root=new THREE.Group();scene.add(root);
+const gSlab=new THREE.Group(),gCh=new THREE.Group(),gCover=new THREE.Group(),gChip=new THREE.Group();root.add(gSlab,gCh,gCover,gChip);
+const matDia=new THREE.MeshPhysicalMaterial({color:0x5ccfff,metalness:.05,roughness:.08,ior:2.4,clearcoat:.6,clearcoatRoughness:.1,transparent:true,opacity:.3,envMapIntensity:.35,clippingPlanes:CP,side:THREE.DoubleSide,depthWrite:false});
+const matFin=matDia.clone();matFin.opacity=.55;matFin.clippingPlanes=CP;
+const matCover=new THREE.MeshStandardMaterial({color:0x132a40,metalness:.85,roughness:.28,clippingPlanes:CP,envMapIntensity:.6});
+const matEdge=new THREE.LineBasicMaterial({color:0x65dfff,transparent:true,opacity:.55,clippingPlanes:CP});
+const matTop=fieldMat(0,.96,{depthWrite:false});
+const matFluid=fieldMat(1,.85,{depthWrite:false,side:THREE.DoubleSide});
+const matChipTop=fieldMat(-1,1);
+const matChipSide=new THREE.MeshPhysicalMaterial({color:0x13283c,metalness:.75,roughness:.22,clearcoat:1,clippingPlanes:CP,envMapIntensity:.8});
+const matHBM=new THREE.MeshPhysicalMaterial({color:0x1e3a52,metalness:.7,roughness:.3,clippingPlanes:CP});
+const matPlen=new THREE.MeshPhysicalMaterial({color:0x1e8fc5,metalness:.4,roughness:.15,transparent:true,opacity:.6,emissive:0x0a3b66,emissiveIntensity:.6,clippingPlanes:CP});
+const matPlenO=matPlen.clone();matPlenO.clippingPlanes=CP;
+let geo={};
+const dispose=g=>{while(g.children.length){const c=g.children.pop();c.geometry?.dispose();}};
+function buildSink(){
+ dispose(gSlab);dispose(gCh);dispose(gCover);
+ const tb=S.tb/1000*VS*1.2,hc=S.Hc/1000*VS,cov=.12;
+ const N=S.N,pv=DZ/N,wcv=clampWc(N,S.wc)/1000*SX,wfv=pv-wcv;
+ geo={tb,hc,pv,wcv,yCh:-tb-hc/2,yBot:-tb-hc-cov};
+ const slab=new THREE.Mesh(new THREE.BoxGeometry(W,tb,DZ),matDia);slab.position.y=-tb/2;slab.renderOrder=4;gSlab.add(slab);
+ const e=new THREE.LineSegments(new THREE.EdgesGeometry(slab.geometry),matEdge);e.position.copy(slab.position);gSlab.add(e);
+ const top=new THREE.Mesh(new THREE.PlaneGeometry(W,DZ),matTop);top.rotation.x=-Math.PI/2;top.position.y=.004;top.renderOrder=5;top.name='top';gSlab.add(top);
+ // fins (walls) incl. half-walls at both sides
+ const fins=new THREE.InstancedMesh(new THREE.BoxGeometry(W,hc,1),matFin,N+1);const m4=new THREE.Matrix4();
+ for(let k=0;k<=N;k++){const w=(k===0||k===N)?wfv/2:wfv;const z=-DZ/2+k*pv+(k===0?w/2:k===N?-w/2:0);m4.compose(new THREE.Vector3(0,geo.yCh,z),new THREE.Quaternion(),new THREE.Vector3(1,1,Math.max(w,.004)));fins.setMatrixAt(k,m4)}
+ fins.renderOrder=3;gCh.add(fins);
+ const fl=new THREE.InstancedMesh(new THREE.BoxGeometry(W-.02,hc*.98,wcv*.98),matFluid,N);fl.name='fluid';
+ for(let k=0;k<N;k++){m4.makeTranslation(0,geo.yCh,-DZ/2+(k+.5)*pv);fl.setMatrixAt(k,m4)}fl.renderOrder=1;gCh.add(fl);
+ const ce=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(W,hc,DZ)),matEdge);ce.position.y=geo.yCh;gCh.add(ce);
+ // cover plate + plenums + pipes
+ const cp=new THREE.Mesh(new THREE.BoxGeometry(W+1.3,cov,DZ+.5),matCover);cp.position.y=geo.yBot+cov/2;gCover.add(cp);
+ const r=Math.max(.2,hc*.62+.06);
+ [[-1,matPlen],[1,matPlenO]].forEach(([s,m])=>{
+  const pl=new THREE.Mesh(new THREE.CylinderGeometry(r,r,DZ+.3,48),m);pl.rotation.x=Math.PI/2;pl.position.set(s*(W/2+r*.85),geo.yCh,0);gCh.add(pl);
+  const pp=new THREE.Mesh(new THREE.CylinderGeometry(.16,.16,1.1,32),m);pp.rotation.z=Math.PI/2;pp.position.set(s*(W/2+r*1.7+.55),geo.yCh,0);gCh.add(pp);
+  const cn=new THREE.Mesh(new THREE.ConeGeometry(.14,.3,24),new THREE.MeshBasicMaterial({color:s<0?0x4fb8ff:0xff9a5a,clippingPlanes:CP}));cn.rotation.z=-Math.PI/2;cn.position.set(s*(W/2+r*1.7+1.25),geo.yCh,0);gCh.add(cn);
+ });
+ geo.inX=-(W/2+r*1.7+1.3);geo.outX=W/2+r*1.7+1.3;
+ lblIn.position.set(geo.inX-.2,geo.yCh+.55,0);lblOut.position.set(geo.outX+.2,geo.yCh+.55,0);
+ gChip.position.y=0;gSlab.position.y=0;gCh.position.y=0;
+ resetParticles();
+ matDia.color.set(MATS[S.mat].c).multiplyScalar(.5);matFin.color.set(MATS[S.mat].c).multiplyScalar(.6);
+}
+function buildChips(){
+ dispose(gChip);const P=PRESETS[S.preset];
+ for(const r of P.r){const hbm=r.t==='HBM',h=hbm?.46:.26;
+  const box=new THREE.Mesh(new THREE.BoxGeometry(r.w*SX,h,r.h*SX),[hbm?matHBM:matChipSide,hbm?matHBM:matChipSide,matChipTop,matChipSide,hbm?matHBM:matChipSide,hbm?matHBM:matChipSide]);
+  box.position.set(r.x*SX,h/2+.006,r.y*SX);box.name='chip';gChip.add(box);
+  const e=new THREE.LineSegments(new THREE.EdgesGeometry(box.geometry),matEdge);e.position.copy(box.position);gChip.add(e);
+  if(hbm)for(let l=1;l<4;l++){const ln=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.PlaneGeometry(r.w*SX,r.h*SX)),matEdge);ln.rotation.x=-Math.PI/2;ln.position.set(r.x*SX,l*h/4+.006,r.y*SX);gChip.add(ln)}
+ }
+}
+// scenery
+const grid=new THREE.GridHelper(30,60,0x16415d,0x0a2034);grid.position.y=-1.55;grid.material.transparent=true;grid.material.opacity=.32;scene.add(grid);
+for(let j=0;j<3;j++){const ring=new THREE.Mesh(new THREE.TorusGeometry(5.9+j*.36,.008,8,200),new THREE.MeshBasicMaterial({color:0x2b9fce,transparent:true,opacity:.2}));ring.rotation.x=Math.PI/2;ring.position.y=-1.5-j*.06;scene.add(ring)}
+{const n=600,a=new Float32Array(n*3);for(let i=0;i<n*3;i+=3){a[i]=(Math.random()-.5)*40;a[i+1]=(Math.random()-.5)*20;a[i+2]=(Math.random()-.5)*40}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(a,3));scene.add(new THREE.Points(g,new THREE.PointsMaterial({color:0x5f9fbe,size:.02,transparent:true,opacity:.45})))}
+// section-plane outline
+const secFrame=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.PlaneGeometry(DZ+.9,2.2)),new THREE.LineBasicMaterial({color:0x8af0ff,transparent:true,opacity:.7}));secFrame.visible=false;secFrame.rotation.y=Math.PI/2;scene.add(secFrame);
+
+/* labels + T_max marker */
+const mkL=(cls='')=>{const d=document.createElement('div');d.className='lbl '+cls;const o=new CSS2DObject(d);root.add(o);return o};
+const lblIn=mkL(),lblOut=mkL(),lblMax=mkL('hot');
+const marker=new THREE.Group();{const r=new THREE.Mesh(new THREE.RingGeometry(.1,.14,40),new THREE.MeshBasicMaterial({color:0xff5d6c,side:THREE.DoubleSide,depthTest:false,transparent:true}));r.rotation.x=-Math.PI/2;r.renderOrder=9;marker.add(r);
+ const l=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(),new THREE.Vector3(0,.7,0)]),new THREE.LineBasicMaterial({color:0xff8b92,transparent:true,opacity:.8,depthTest:false}));l.renderOrder=9;marker.add(l);lblMax.position.set(0,.85,0);marker.add(lblMax);root.add(marker)}
+
+/* particles */
+const PN=MOB?1400:3000;const pg=new THREE.BufferGeometry(),pP=new Float32Array(PN*3),pC=new Float32Array(PN*3);
+const pd={lane:new Int16Array(PN),z:new Float32Array(PN),e:new Float32Array(PN),v:new Float32Array(PN)};
+pg.setAttribute('position',new THREE.BufferAttribute(pP,3));pg.setAttribute('color',new THREE.BufferAttribute(pC,3));
+const spr=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');const g=x.createRadialGradient(32,32,0,32,32,32);g.addColorStop(0,'#fff');g.addColorStop(.35,'rgba(255,255,255,.7)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,64,64);return new THREE.CanvasTexture(c)})();
+const pMat=new THREE.PointsMaterial({size:.06,map:spr,vertexColors:true,transparent:true,opacity:.95,blending:THREE.AdditiveBlending,depthWrite:false,clippingPlanes:CP});
+const parts=new THREE.Points(pg,pMat);parts.renderOrder=2;parts.frustumCulled=false;gCh.add(parts);
+function resetParticles(){if(!geo.pv)return;for(let i=0;i<PN;i++){pd.lane[i]=i%S.N;pd.z[i]=(Math.random()*2-1)*.9;pd.e[i]=(Math.random()*2-1)*.9;pd.v[i]=2.25*(1-pd.z[i]**2)*(1-pd.e[i]**2);
+ pP[i*3]=(Math.random()-.5)*W;pP[i*3+1]=geo.yCh+pd.e[i]*geo.hc/2;pP[i*3+2]=-DZ/2+(pd.lane[i]+.5)*geo.pv+pd.z[i]*geo.wcv/2}pg.attributes.position.needsUpdate=true}
+
+/* CPU colormap (same stops as shader & legend) */
+const STOPS=[[.114,.475,1],[.314,.906,1],[1,.945,.545],[1,.545,.259],[1,.239,.314]];
+function cmap(t,o){t=Math.min(1,Math.max(0,t))*4;const i=Math.min(3,t|0),f=t-i,a=STOPS[i],b=STOPS[i+1];o[0]=a[0]+(b[0]-a[0])*f;o[1]=a[1]+(b[1]-a[1])*f;o[2]=a[2]+(b[2]-a[2])*f;return o}
+const css3=t=>{const c=cmap(t,[0,0,0]);return`rgb(${c.map(v=>v*255|0)})`};
+
+/* ================= UI binding ================= */
+const FMT={td:v=>v+' µm',lR:v=>(10**v<.01?(10**v).toFixed(3):(10**v).toFixed(2))+' K·cm²/W',u:v=>(+v).toFixed(2)+' m/s',Tin:v=>v+' °C',N:v=>v+'',wc:v=>v+' µm',Hc:v=>v+' µm',tb:v=>v+' µm',q:v=>v+' W/cm²',hs:v=>(+v).toFixed(1)+'×',dpLim:v=>v+' kPa',Tlim:v=>v+' °C'};
+const fill=el=>el.style.setProperty('--p',((el.value-el.min)/(el.max-el.min)*100)+'%');
+function syncUI(){
+ $$('input[data-key]').forEach(el=>{const k=el.dataset.key;if(k==='wc')el.max=Math.floor((Wy*1000/S.N-30)/5)*5;el.value=S[k];fill(el);$(`output[data-for="${k}"]`).textContent=FMT[k](S[k])});
+ $$('.seg').forEach(g=>g.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v===S[g.dataset.key])));
+ $('#kmat').textContent='k = '+MATS[S.mat].k+' W/m·K';$('#kdie').textContent='k = '+DIES[S.die].k+' W/m·K';
+ $('#spots').innerHTML=S.preset==='custom'?S.spots.map((s,i)=>`<div><span>HOTSPOT ${i+1} · x ${s.x.toFixed(1)} · y ${s.y.toFixed(1)} mm</span><button data-rm="${i}">REMOVE</button></div>`).join(''):'';
+ $('#placeBtn').classList.toggle('on',V.place);
+ $$('#tgls button').forEach(b=>b.classList.toggle('on',!!V[b.dataset.t]));
+}
+let geomDirty=false;
+function onParam(k){
+ if(k==='N'){S.wc=clampWc(S.N,S.wc);}
+ if(['N','wc','Hc','tb','mat'].includes(k))geomDirty=true;
+ if(['preset','q','hs'].includes(k)||k==='spots'){qf=qFn(S);field.setQ(qf);if(k==='preset'||k==='spots')buildChips()}
+ if(['preset','die','td','lR','tim'].includes(k)){if(k==='tim')S.lR=Math.log10(TIMS[S.tim].R);if(k==='lR')S.tim='';field.setDie(dieFn(S))}
+ H=hyd(S);field.setHyd(H,S.Tin);U0.uFlow.value=.55*S.u**.75+.15;
+ sweepStale();syncUI();save();
+}
+$$('input[data-key]').forEach(el=>el.addEventListener('input',()=>{S[el.dataset.key]=+el.value;onParam(el.dataset.key)}));
+$$('.seg button').forEach(b=>b.addEventListener('click',()=>{const k=b.parentElement.dataset.key;S[k]=b.dataset.v;onParam(k)}));
+$('#spots').addEventListener('click',e=>{const i=e.target.dataset.rm;if(i!==undefined){S.spots.splice(+i,1);onParam('spots')}});
+$('#clrSpots').addEventListener('click',()=>{S.spots=[];onParam('spots')});
+$('#placeBtn').addEventListener('click',()=>{V.place=!V.place;syncUI();toast(V.place?'TAP THE MODEL TO DROP A HOTSPOT':'PLACEMENT OFF')});
+$$('#tabs button').forEach(b=>b.addEventListener('click',()=>{$$('#tabs button').forEach(x=>x.classList.toggle('on',x===b));$$('.pane').forEach(p=>p.classList.toggle('on',p.id==='p-'+b.dataset.tab));if(mobile()&&$('#dock').classList.contains('min'))toggleSheet(false);requestAnimationFrame(sizeCharts)}));
+function setMode(m){V.mode=m;U0.uMode.value=m;$$('#modes button').forEach(b=>b.classList.toggle('on',+b.dataset.mode===m));
+ matTop.uniforms.uOp.value=m===0||m===3?.96:m===4?0:.08;
+ matDia.opacity=m===4?.55:m===0||m===3?.3:.07;matFin.opacity=m===4?.75:m===1||m===2?.16:.45;
+ matFluid.uniforms.uOp.value=m===4?.25:.85;
+ const L=[['TEMPERATURE / °C · DIES SHOW T_J'],['VELOCITY / m·s⁻¹'],['STATIC PRESSURE / kPa'],['HEAT FLUX / W·cm⁻²'],['STRUCTURE']][m][0];$('#lgT').textContent=L;$('.legend').style.opacity=m===4?.25:1;updLegend(true)}
+$$('#modes button').forEach(b=>b.addEventListener('click',()=>setMode(+b.dataset.mode)));
+$$('#tgls button').forEach(b=>b.addEventListener('click',()=>{const t=b.dataset.t;V[t]=!V[t];applyToggles();syncUI()}));
+function applyToggles(){controls.autoRotate=V.spin;U0.uIso.value=V.iso?1:0;parts.visible=V.parts;lblMax.visible=V.labels;lblIn.visible=lblOut.visible=V.labels&&!V.sec;marker.visible=V.labels}
+$('#sec').addEventListener('input',e=>{V.sec=+e.target.value;fill(e.target);$('#secv').textContent=V.sec?Math.round(V.sec*100)+'%':'OFF';const z=V.sec?W/2-V.sec*W:99;clip.constant=z;secFrame.visible=V.sec>0;applyToggles();secFrame.position.set(z,-.55,0)});
+fill($('#sec'));
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),1800)}
+
+/* ---------- mobile sheet ---------- */
+function toggleSheet(min){const d=$('#dock');min=min??!d.classList.contains('min');d.classList.toggle('min',min);document.body.classList.toggle('sheetmin',min);setTimeout(layout,320)}
+{let y0=null;const g=$('#grab');g.addEventListener('pointerdown',e=>{y0=e.clientY;g.setPointerCapture(e.pointerId)});g.addEventListener('pointerup',e=>{if(y0===null)return;const dy=e.clientY-y0;y0=null;if(Math.abs(dy)<6)toggleSheet();else toggleSheet(dy>0)})}
+
+/* ---------- camera framing (fits the free area between panels) ---------- */
+const VIEWS={iso:[.58,.44,.69],top:[.001,1,.012],sec:[1,.14,.03],axial:[1,.22,.04]};
+let curView='iso',tween=null;
+function freeArea(){const w=innerWidth,h=innerHeight;if(mobile()){const sh=$('#dock').getBoundingClientRect().height;return{l:0,r:0,t:150,b:sh+62}}const L=$('#left').getBoundingClientRect(),D=$('#dock').getBoundingClientRect();return{l:L.right+10,r:w-D.left+10,t:60,b:84}}
+function layout(){const w=innerWidth,h=innerHeight,f=freeArea();const fw=Math.max(200,w-f.l-f.r),fh=Math.max(200,h-f.t-f.b);
+ camera.aspect=w/h;camera.setViewOffset(w,h,-(f.l-f.r)/2,-(f.t-f.b)/2,w,h);camera.updateProjectionMatrix();
+ renderer.setPixelRatio(DPR());renderer.setSize(w,h);composer?.setSize(w,h);css.setSize(w,h);
+ const R=mobile()?4.7:5.6,vt=Math.tan(THREE.MathUtils.degToRad(camera.fov/2));fitD=Math.max(R/(vt*fh/h),R/(vt*(w/h)*fw/w))*1.02;sizeCharts()}
+let fitD=16;
+function goView(v,inst){curView=v;const d=new THREE.Vector3(...VIEWS[v]).normalize().multiplyScalar(fitD*({top:.92,sec:.6,axial:.68}[v]||1));const to={p:d,t:new THREE.Vector3(0,-.15,0)};
+ if(inst){camera.position.copy(to.p);controls.target.copy(to.t);return}tween={p0:camera.position.clone(),t0:controls.target.clone(),p1:to.p,t1:to.t,s:performance.now()}}
+$$('[data-cam]').forEach(b=>b.addEventListener('click',()=>{goView(b.dataset.cam);if(b.dataset.cam==='sec'&&!V.sec){const s=$('#sec');s.value=.5;s.dispatchEvent(new Event('input'))}}));
+
+/* ---------- bloom ---------- */
+let composer=null,bloom=null;
+function mkComposer(){composer=new EffectComposer(renderer);composer.addPass(new RenderPass(scene,camera));bloom=new UnrealBloomPass(new THREE.Vector2(innerWidth/2,innerHeight/2),.42,.45,.9);composer.addPass(bloom);composer.addPass(new OutputPass());composer.setSize(innerWidth,innerHeight)}
+mkComposer();
+
+/* ---------- picking: probe + hotspot placement ---------- */
+const ray=new THREE.Raycaster(),mp=new THREE.Vector2(),tip=$('#tip');
+function pick(cx,cy){mp.set(cx/innerWidth*2-1,-(cy/innerHeight)*2+1);ray.setFromCamera(mp,camera);
+ const objs=[];gSlab.traverse(o=>{if(o.name==='top')objs.push(o)});gChip.traverse(o=>{if(o.name==='chip')objs.push(o)});gCh.traverse(o=>{if(o.name==='fluid')objs.push(o)});
+ const hit=ray.intersectObjects(objs,false).find(h=>h.point.x<=clip.constant+1e-3);return hit||null}
+function cellAt(x,z){const i=Math.min(NX-1,Math.max(0,Math.floor((x/W+.5)*NX))),j=Math.min(NY-1,Math.max(0,Math.floor((z/DZ+.5)*NY)));return j*NX+i}
+function probe(cx,cy){const h=pick(cx,cy);if(!h){tip.style.display='none';return null}
+ const k=cellAt(h.point.x,h.point.z),xm=h.point.x/SX+Lx/2,ym=h.point.z/SX;let s;
+ if(h.object.name==='fluid'){const p=H.dp*(1-xm/Lx)/1000;s=`<b>COOLANT</b> · x ${xm.toFixed(1)} mm<br>T<sub>f</sub> ${field.Tf[k].toFixed(1)} °C · p ${p.toFixed(1)} kPa<br>ū ${S.u.toFixed(2)} m/s · Re ${H.Re.toFixed(0)}`}
+ else s=h.object.name==='chip'?`<b>JUNCTION</b> · x ${xm.toFixed(1)} · y ${ym.toFixed(1)} mm<br>T<sub>j</sub> ${field.Tj[k].toFixed(1)} °C · T<sub>sink</sub> ${field.T[k].toFixed(1)} °C<br>q″ ${(field.q[k]/1e4).toFixed(0)} W/cm² · T<sub>f</sub> ${field.Tf[k].toFixed(1)} °C`:`<b>SINK TOP</b> · x ${xm.toFixed(1)} · y ${ym.toFixed(1)} mm<br>T ${field.T[k].toFixed(1)} °C · T<sub>f</sub> ${field.Tf[k].toFixed(1)} °C`;
+ tip.innerHTML=s;tip.style.display='block';const tw=tip.offsetWidth;tip.style.left=Math.min(cx+14,innerWidth-tw-8)+'px';tip.style.top=(cy+14)+'px';return h}
+let down=null;
+canvas.addEventListener('pointerdown',e=>{down={x:e.clientX,y:e.clientY,t:performance.now()}});
+canvas.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'&&!e.buttons)probe(e.clientX,e.clientY);else if(e.buttons)tip.style.display='none'});
+canvas.addEventListener('pointerleave',()=>tip.style.display='none');
+canvas.addEventListener('pointerup',e=>{if(!down)return;const moved=Math.hypot(e.clientX-down.x,e.clientY-down.y);down=null;if(moved>6)return;
+ if(V.place){const h=pick(e.clientX,e.clientY);if(h&&h.object.name!=='fluid'){const x=h.point.x/SX,y=h.point.z/SX;if(S.preset!=='custom'){S.preset='custom'}if(S.spots.length>=6)S.spots.shift();S.spots.push({x:+x.toFixed(2),y:+y.toFixed(2)});onParam('spots');toast(`HOTSPOT AT ${x.toFixed(1)}, ${y.toFixed(1)} mm`)}return}
+ if(e.pointerType!=='mouse'){probe(e.clientX,e.clientY);clearTimeout(tip._t);tip._t=setTimeout(()=>tip.style.display='none',2600)}});
+
+/* ---------- KPIs, legend, charts ---------- */
+const disp={lo:S.Tin,hi:S.Tin+40};
+const fx=(v,d=1)=>v>=1e4?(v/1e3).toFixed(0)+'k':v>=1e3?(v/1e3).toFixed(1)+'k':v.toFixed(d);
+function updLegend(){const m=V.mode;let a,b;if(m===0){a=disp.lo;b=disp.hi}else if(m===1){a=0;b=2.1*S.u}else if(m===2){a=0;b=H.dp/1000}else{a=0;b=field.qmax}
+ const d=b-a>20?0:1;$('#lg0').textContent=a.toFixed(d);$('#lg1').textContent=((a+b)/2).toFixed(d);$('#lg2').textContent=b.toFixed(d)}
+const hist=[];
+function updKPI(){const dT=ST.Tmax-S.Tin,Q=field.Q,Rth=dT/Q,qbg=S.q;
+ $('#kT').innerHTML=$('#kT2').innerHTML=ST.Tmax.toFixed(1)+'<em>°C</em>';
+ $('#kQ').innerHTML=Q.toFixed(0)+'<em>W</em>';$('#kQ2').textContent=Q.toFixed(0)+' W · PEAK '+field.qmax.toFixed(0)+' W/cm²';
+ $('#kdT').innerHTML=(field.Tout-S.Tin).toFixed(1)+'<em>K</em>';$('#kR').innerHTML=Rth.toFixed(3)+'<em>K/W</em>';$('#kR2').innerHTML=ST.Ts.toFixed(1)+'<em>°C</em>';
+ { // thermal budget at the hottest junction cell
+  const k=ST.km,cal=field.Tf[k]-S.Tin,cv=field.T[k]-field.Tf[k],st=field.Tj[k]-field.T[k];
+  const hb=field.gV[k]&&field.Gd[k]>0&&Math.abs(field.Gd[k]-HBMK*HBMT*1e-6)<1e-9;const Rd=hb?HBMT*1e-6/HBMK:S.td*1e-6/DIES[S.die].k,Rt=10**S.lR*1e-4;
+  const dd=st*Rd/(Rd+Rt),dt=st-dd,tot=Math.max(cal+cv+st,1e-6);
+  const B=[['Coolant rise',cal,'#65e8ff'],['Convection + base',cv,'#459bff'],['TIM',dt,'#ffb45d'],['Die',dd,'#ff5d6c']];
+  $('#bb').innerHTML=B.map(b=>`<i style="width:${Math.max(0,b[1]/tot*100)}%;background:${b[2]}"></i>`).join('');
+  $('#bl').innerHTML=B.map(b=>`<span><span><i style="background:${b[2]}"></i>${b[0]}</span><b>${b[1].toFixed(1)}</b></span>`).join('');
+  const Rdd=S.td*1e-6/DIES[S.die].k*1e4,Rtt=10**S.lR;
+  $('#roPkg').innerHTML=[['R″ die',Rdd.toFixed(4)+' K·cm²/W'],['R″ TIM',Rtt.toFixed(3)+' K·cm²/W'],['R″ stack',(Rdd+Rtt).toFixed(3)+' K·cm²/W'],['1-D ΔT @ q″ peak',(field.qmax*(Rdd+Rtt)).toFixed(1)+' K'],['Solved Tj − Ts',st.toFixed(1)+' K'],['Tj,max − Ts,max',(ST.Tmax-ST.Ts).toFixed(1)+' K']].map(([a,b])=>`<div>${a}<b>${b}</b></div>`).join('');
+ }
+ $('#kh').innerHTML=fx(H.heff/1000,1)+'<em>kW/m²K</em>';$('#kdp').innerHTML=(H.dp/1000).toFixed(1)+'<em>kPa</em>';$('#kPp').innerHTML=(H.Pp<.1?(H.Pp*1000).toFixed(1)+'<em>mW</em>':H.Pp.toFixed(2)+'<em>W</em>');$('#kCOP').innerHTML=fx(Q/H.Pp,0);
+ const w=[];const Tw=Math.max(...ST.pw);
+ w.push(`<span class="tag ${H.reg==='LAMINAR'?'g':'w'}">${H.reg} · Re ${H.Re.toFixed(0)}</span>`);
+ if(Tw>H.F.Ts+3)w.push(`<span class="tag r">ONB RISK · T<sub>w</sub> &gt; T<sub>sat</sub> ${H.F.Ts} °C</span>`);
+ if(ST.Tmax>S.Tlim)w.push(`<span class="tag r">T<sub>j</sub> ABOVE ${S.Tlim} °C LIMIT</span>`);
+ if(H.dp/1000>S.dpLim)w.push(`<span class="tag w">Δp ABOVE ${S.dpLim} kPa</span>`);
+ if(H.eta<.8)w.push(`<span class="tag w">FIN η ${(H.eta*100).toFixed(0)}%</span>`);
+ $('#warns').innerHTML=w.join('');
+ $('#roCool').innerHTML=[['Re',H.Re.toFixed(0)],['Pr',H.Pr.toFixed(2)],['Nu',H.Nu.toFixed(2)],['h',fx(H.h/1000,1)+' kW/m²K'],['Flow',(H.Qv*6e7).toFixed(0)+' mL/min'],['f',H.f.toFixed(3)]].map(([a,b])=>`<div>${a}<b>${b}</b></div>`).join('');
+ $('#roGeo').innerHTML=[['Pitch',(H.pitch*1e6).toFixed(0)+' µm'],['Fin width',(H.wf*1e6).toFixed(0)+' µm'],['D<sub>h</sub>',(H.Dh*1e6).toFixed(0)+' µm'],['Aspect',(H.Hc/H.wc).toFixed(2)],['Fin η',(H.eta*100).toFixed(1)+'%'],['Area ×',H.ar.toFixed(2)],['U',fx(H.U/1000,1)+' kW/m²K'],['Spread λ',(Math.sqrt(H.G/H.U)*1000).toFixed(1)+' mm']].map(([a,b])=>`<div>${a}<b>${b}</b></div>`).join('');
+ // live 3-D labels
+ const Tout=field.Tout;lblIn.element.innerHTML=`INLET<b>${S.Tin.toFixed(1)} °C</b>${(H.Qv*6e7).toFixed(0)} mL/min`;lblOut.element.innerHTML=`OUTLET<b>${Tout.toFixed(1)} °C</b>Δp ${(H.dp/1000).toFixed(1)} kPa`;
+ lblMax.element.innerHTML=`T<sub>J,MAX</sub><b>${ST.Tmax.toFixed(1)} °C</b>`;
+ matPlenO.color.setRGB(...cmap((Tout-disp.lo)/(disp.hi-disp.lo),[0,0,0]));matPlen.color.setRGB(...cmap(0,[0,0,0]));
+ hist.push(ST.Tmax);if(hist.length>90)hist.shift();drawSpark();updLegend();
+}
+function cv(c){const r=c.getBoundingClientRect(),d=devicePixelRatio||1;if(c.width!==Math.round(r.width*d)||c.height!==Math.round(r.height*d)){c.width=Math.round(r.width*d);c.height=Math.round(r.height*d)}const x=c.getContext('2d');x.setTransform(d,0,0,d,0,0);x.clearRect(0,0,r.width,r.height);return[x,r.width,r.height]}
+function drawSpark(){const c=$('#spark');if(!c.offsetWidth)return;const[x,w,h]=cv(c);if(hist.length<2)return;const a=Math.min(...hist)-.5,b=Math.max(...hist)+.5;
+ x.beginPath();hist.forEach((v,i)=>{const px=i/(hist.length-1)*w,py=h-2-(v-a)/(b-a)*(h-4);i?x.lineTo(px,py):x.moveTo(px,py)});x.strokeStyle='#ff8b42';x.lineWidth=1.5;x.stroke();x.lineTo(w,h);x.lineTo(0,h);x.fillStyle='#ff8b4218';x.fill()}
+function drawProfile(){const c=$('#profile');if(!c.offsetWidth)return;const[x,w,h]=cv(c);const p={l:34,r:8,t:8,b:18};
+ const ser=[[ST.pj,'#ff9ad5',[]],[ST.pw,'#ff5d6c',[]],[ST.pm,'#ffb45d',[]],[ST.pf,'#65e8ff',[]]];let lo=S.Tin,hi=Math.max(...ST.pj);const Ts=H.F.Ts;if(Ts<hi*1.25)hi=Math.max(hi,Ts);
+ const sp=hi-lo||1;hi+=sp*.08;lo-=sp*.04;const X=i=>p.l+i/(NX-1)*(w-p.l-p.r),Y=v=>p.t+(1-(v-lo)/(hi-lo))*(h-p.t-p.b);
+ // heated region shading
+ x.fillStyle='#ff8b420f';for(let i=0;i<NX;i++){let q=0;for(let j=0;j<NY;j++)q=Math.max(q,field.q[j*NX+i]);if(q>S.q*1e4*.5)x.fillRect(X(i)-(w-p.l-p.r)/NX/2,p.t,(w-p.l-p.r)/NX+.5,h-p.t-p.b)}
+ x.font='9px "DM Mono",monospace';x.fillStyle='#6f91a9';x.strokeStyle='#75dfff1a';x.lineWidth=1;
+ for(let k=0;k<=3;k++){const v=lo+(hi-lo)*k/3,y=Y(v);x.beginPath();x.moveTo(p.l,y);x.lineTo(w-p.r,y);x.stroke();x.fillText(v.toFixed(0),2,y+3)}
+ x.fillText('0',p.l,h-4);x.fillText('x / mm',w/2-14,h-4);x.fillText('20',w-p.r-12,h-4);
+ if(Ts<hi){x.setLineDash([3,2]);x.strokeStyle='#c58bff';x.beginPath();x.moveTo(p.l,Y(Ts));x.lineTo(w-p.r,Y(Ts));x.stroke();x.setLineDash([])}
+ for(const[s,col]of ser){x.beginPath();for(let i=0;i<NX;i++){const px=X(i),py=Y(s[i]);i?x.lineTo(px,py):x.moveTo(px,py)}x.strokeStyle=col;x.lineWidth=1.6;x.stroke()}}
+
+/* ---------- parametric sweep (Pareto) ---------- */
+let sweep=null,sweepBusy=false,bestIdx=-1,hoverPt=-1;
+function sweepStale(){if(sweep&&!sweepBusy){$('#optNote').textContent='Inputs changed since the last sweep. Run it again to refresh the design map.';}}
+async function runSweep(){if(sweepBusy)return;sweepBusy=true;$('#runSweep').disabled=true;const res=[];const f=new Field(40,24);f.setQ(qFn(S));f.setDie(dieFn(S));f.init(S.Tin);
+ const Ns=[],Hs=[];for(let n=10;n<=60;n+=5)Ns.push(n);for(let hc=150;hc<=600;hc+=50)Hs.push(hc);const tot=Ns.length*Hs.length;let c=0;
+ for(const N of Ns){for(const Hc of Hs){const p={...S,N,Hc,wc:Math.round(clampWc(N,Wy*1000/N/2))};const h=hyd(p);f.setHyd(h,S.Tin);f.solve();const st=f.stats();
+  res.push({N,Hc,wc:p.wc,T:st.Tmax,R:(st.Tmax-S.Tin)/f.Q,dp:h.dp/1000,Pp:h.Pp});c++}
+  $('#prog').style.width=(c/tot*100)+'%';await new Promise(r=>setTimeout(r,0))}
+ sweep=res;bestIdx=-1;let bt=1e9;res.forEach((r,i)=>{r.ok=r.dp<=S.dpLim;if(r.ok&&r.T<bt){bt=r.T;bestIdx=i}});
+ sweepBusy=false;$('#runSweep').disabled=false;$('#applyBest').disabled=bestIdx<0;
+ const b=res[bestIdx];$('#optNote').innerHTML=b?`Best within Δp ≤ ${S.dpLim} kPa: <b style="color:#dff8ff">N ${b.N}, ${b.wc} µm × ${b.Hc} µm</b> → T<sub>j,max</sub> ${b.T.toFixed(1)} °C (now ${ST.Tmax.toFixed(1)} °C), Δp ${b.dp.toFixed(1)} kPa, P ${(b.Pp*1000).toFixed(0)} mW. ${b.T>S.Tlim?'Still above the T limit: raise velocity or relax Δp.':'Meets the T limit.'}`:'No design meets the Δp limit. Relax it or lower the velocity.';
+ drawPareto()}
+function paretoXY(w,h){const p={l:38,r:10,t:10,b:22};const xs=sweep.map(r=>Math.log10(Math.max(r.Pp,1e-5))),ys=sweep.map(r=>r.T);const x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.min(Math.max(...ys),y0+(Math.max(...ys)-y0));
+ return{p,X:v=>p.l+(Math.log10(Math.max(v,1e-5))-x0)/(x1-x0||1)*(w-p.l-p.r),Y:v=>p.t+(1-(v-y0)/(y1-y0||1))*(h-p.t-p.b),x0,x1,y0,y1}}
+function drawPareto(){const c=$('#pareto');if(!c.offsetWidth)return;const[x,w,h]=cv(c);x.font='9px "DM Mono",monospace';
+ if(!sweep){x.fillStyle='#56768d';x.fillText('Run the sweep to map junction T_max against pumping power.',12,h/2);return}
+ const{p,X,Y,x0,x1,y0,y1}=paretoXY(w,h);x.strokeStyle='#75dfff1a';x.fillStyle='#6f91a9';
+ for(let k=0;k<=3;k++){const v=y0+(y1-y0)*k/3,y=Y(v);x.beginPath();x.moveTo(p.l,y);x.lineTo(w-p.r,y);x.stroke();x.fillText(v.toFixed(0)+'°',4,y+3)}
+ for(let e=Math.ceil(x0);e<=Math.floor(x1);e++){const px=p.l+(e-x0)/(x1-x0||1)*(w-p.l-p.r);x.fillText(e>=0?10**e+' W':(10**(e+3)).toFixed(0)+' mW',px-10,h-6)}
+ x.fillText('T_j,max',p.l+4,p.t+10);
+ // Pareto front among feasible
+ const fr=sweep.filter(r=>r.ok).sort((a,b)=>a.Pp-b.Pp);let m=1e9;const front=fr.filter(r=>r.T<m?(m=r.T,true):false);
+ x.beginPath();front.forEach((r,i)=>{i?x.lineTo(X(r.Pp),Y(r.T)):x.moveTo(X(r.Pp),Y(r.T))});x.strokeStyle='#65e8ff88';x.lineWidth=1.2;x.stroke();
+ if(S.Tlim>y0&&S.Tlim<y1){x.setLineDash([3,3]);x.strokeStyle='#ff5d6c88';x.beginPath();x.moveTo(p.l,Y(S.Tlim));x.lineTo(w-p.r,Y(S.Tlim));x.stroke();x.setLineDash([])}
+ sweep.forEach((r,i)=>{x.beginPath();x.arc(X(r.Pp),Y(r.T),i===hoverPt?4.5:2.6,0,7);x.fillStyle=r.ok?css3((r.Hc-150)/450*.9):'#2a4357';x.fill()});
+ if(bestIdx>=0){const r=sweep[bestIdx];x.beginPath();x.arc(X(r.Pp),Y(r.T),7,0,7);x.strokeStyle='#fff';x.lineWidth=1.5;x.stroke()}
+ x.beginPath();x.arc(X(H.Pp),Y(ST.Tmax),5,0,7);x.strokeStyle='#ff5d6c';x.lineWidth=2;x.stroke();
+ if(hoverPt>=0){const r=sweep[hoverPt];const s=`N${r.N} · ${r.wc}×${r.Hc} µm · ${r.T.toFixed(1)}° · ${r.dp.toFixed(1)} kPa`;const tw=x.measureText(s).width+10;let px=Math.min(X(r.Pp)+8,w-tw-2),py=Math.max(Y(r.T)-20,2);x.fillStyle='#071827ee';x.fillRect(px,py,tw,16);x.fillStyle='#dffaff';x.fillText(s,px+5,py+11)}}
+function nearPt(e){if(!sweep)return-1;const c=$('#pareto'),r=c.getBoundingClientRect(),{X,Y}=paretoXY(r.width,r.height);const mx=e.clientX-r.left,my=e.clientY-r.top;let b=-1,bd=196;sweep.forEach((s,i)=>{const d=(X(s.Pp)-mx)**2+(Y(s.T)-my)**2;if(d<bd){bd=d;b=i}});return b}
+$('#pareto').addEventListener('pointermove',e=>{const n=nearPt(e);if(n!==hoverPt){hoverPt=n;drawPareto()}});
+$('#pareto').addEventListener('click',e=>{const n=nearPt(e);if(n>=0)applyDesign(sweep[n])});
+$('#runSweep').addEventListener('click',runSweep);
+$('#applyBest').addEventListener('click',()=>bestIdx>=0&&applyDesign(sweep[bestIdx]));
+function applyDesign(r){S.N=r.N;S.Hc=r.Hc;S.wc=r.wc;onParam('N');onParam('Hc');toast(`LOADED N ${r.N} · ${r.wc} × ${r.Hc} µm`)}
+
+/* ---------- output ---------- */
+$('#snap').addEventListener('click',()=>{render();const url=renderer.domElement.toDataURL('image/png');$('#snapImg').src=url;$('#modal').classList.add('on')});
+$('#modal').addEventListener('click',()=>$('#modal').classList.remove('on'));
+$('#copyRep').addEventListener('click',async()=>{const r=[`Diamond microchannel lab report`,`Fluid ${H.F.n}, u ${S.u} m/s, Tin ${S.Tin} °C; substrate ${MATS[S.mat].n} (k ${H.ks})`,`N ${S.N}, wc ${(H.wc*1e6).toFixed(0)} µm, Hc ${S.Hc} µm, tb ${S.tb} µm; map ${S.preset}, q ${S.q} W/cm², hotspot ×${S.hs}`,
+ `Die ${DIES[S.die].n} ${S.td} µm; TIM R'' ${(10**S.lR).toFixed(3)} K·cm²/W`,`Q ${field.Q.toFixed(1)} W; Tj,max ${ST.Tmax.toFixed(2)} °C; Tsink,max ${ST.Ts.toFixed(2)} °C; outlet ${field.Tout.toFixed(2)} °C; Rth j-inlet ${((ST.Tmax-S.Tin)/field.Q).toFixed(4)} K/W`,`Re ${H.Re.toFixed(0)} (${H.reg}); Nu ${H.Nu.toFixed(2)}; h ${H.h.toFixed(0)} W/m²K; fin eta ${(H.eta*100).toFixed(1)}%; dp ${(H.dp/1000).toFixed(2)} kPa; Ppump ${(H.Pp*1000).toFixed(1)} mW`,
+ ``,`x_mm,Tj_max,Twall_max,Twall_mean,Tfluid_mean`,...Array.from({length:NX},(_,i)=>`${((i+.5)*Lx/NX).toFixed(3)},${ST.pj[i].toFixed(3)},${ST.pw[i].toFixed(3)},${ST.pm[i].toFixed(3)},${ST.pf[i].toFixed(3)}`)].join('\n');
+ try{await navigator.clipboard.writeText(r);toast('REPORT + PROFILE CSV COPIED')}catch(e){toast('CLIPBOARD BLOCKED BY BROWSER')}});
+$('#resetAll').addEventListener('click',()=>{S=structuredClone(DEF);geomDirty=true;qf=qFn(S);field.setQ(qf);field.setDie(dieFn(S));buildChips();onParam('u');goView('iso');toast('DEFAULTS RESTORED')});
+
+/* keyboard */
+addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;const k=e.key.toLowerCase();if(k>='1'&&k<='5')setMode(+k-1);else if(k==='e'){V.explode=!V.explode;syncUI()}else if(k==='r')goView('iso');else if(k===' '){V.spin=!V.spin;applyToggles();syncUI();e.preventDefault()}else if(k==='s'){const s=$('#sec');s.value=+s.value?0:.5;s.dispatchEvent(new Event('input'))}});
+
+/* ================= loop ================= */
+const clock=new THREE.Clock();let fr=0,fpsT=0,fpsN=0,fps=60,idle=0;const tmp=[0,0,0];
+function updTex(){const lo=disp.lo,sp=1/Math.max(disp.hi-lo,1),qm=1/(field.qmax*1e4);for(let k=0;k<NX*NY;k++){const o=k*4;tex[o]=Math.max(0,Math.min(255,(field.T[k]-lo)*sp*255));tex[o+1]=Math.max(0,Math.min(255,(field.Tf[k]-lo)*sp*255));tex[o+2]=field.q[k]*qm*255;tex[o+3]=Math.max(0,Math.min(255,(field.Tj[k]-lo)*sp*255))}fTex.needsUpdate=true}
+function render(){if(V.bloom)composer.render();else renderer.render(scene,camera);css.render(scene,camera)}
+let paused=false;addEventListener('message',e=>{if(e.data&&typeof e.data.twinVisible==='boolean'){const was=paused;paused=!e.data.twinVisible;if(was&&!paused){clock.getDelta();requestAnimationFrame(animate)}}});
+function animate(){if(paused)return;requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime;fr++;
+ if(geomDirty){geomDirty=false;buildSink()}
+ // solver: work until converged, then idle
+ if(field.res>4e-4){field.step(MOB?18:30);ST=field.stats();idle=0}else idle++;
+ disp.lo=S.Tin;disp.hi+=(Math.max(ST.Tmax,S.Tin+8)-disp.hi)*.12;
+ if(idle<90||fr%10===0)updTex();
+ if(fr%6===0){updKPI();drawProfile();const busy=field.res>4e-4;const sl=$('#slv');sl.textContent=busy?'SOLVER ITERATING':'SOLVER CONVERGED';sl.classList.toggle('busy',busy);$('#sinfo').textContent=`${NX}×${NY} CELLS · RES ${field.res.toExponential(1)} K · ${fps} FPS`}
+ fpsN++;fpsT+=dt;if(fpsT>1){fps=Math.round(fpsN/fpsT);fpsN=0;fpsT=0}
+ U0.uTime.value=t;
+ // explode tween
+ const ex=V.explode?1:0;gChip.position.y+=(ex*1.25-gChip.position.y)*.1;gSlab.position.y+=(ex*.55-gSlab.position.y)*.1;gCover.position.y+=(-ex*.5-gCover.position.y)*.1;
+ // T_max marker on the hottest cell
+ const mx=((ST.im+.5)/NX-.5)*W,mz=((ST.jm+.5)/NY-.5)*DZ;let my=.01+gSlab.position.y;for(const r of PRESETS[S.preset].r)if(Math.abs(mx-r.x*SX)<r.w*SX/2&&Math.abs(mz-r.y*SX)<r.h*SX/2)my=(r.t==='HBM'?.46:.26)+.012+gChip.position.y;
+ marker.position.set(mx,my,mz);
+ // particles
+ if(parts.visible){const vis=U0.uFlow.value,lo=disp.lo,sp=1/Math.max(disp.hi-lo,1);const m=V.mode;
+  for(let i=0;i<PN;i++){const o=i*3;let x=pP[o]+pd.v[i]*vis*dt;if(x>W/2-.02){x=-W/2+.02}pP[o]=x;
+   if(m===0){const k=cellAt(x,pP[o+2]);cmap((field.Tf[k]-lo)*sp,tmp)}else if(m===1)cmap(pd.v[i]/2.25*.95,tmp);else if(m===2)cmap(.5-x/W,tmp);else{tmp[0]=.2;tmp[1]=.75;tmp[2]=1}
+   pC[o]=tmp[0];pC[o+1]=tmp[1];pC[o+2]=tmp[2]}
+  pg.attributes.position.needsUpdate=true;pg.attributes.color.needsUpdate=true;pMat.size=V.mode===1?.075:.055}
+ warm.intensity=V.mode===0?8+Math.min(30,(ST.Tmax-S.Tin)*.35):10;
+ if(tween){const k=Math.min(1,(performance.now()-tween.s)/850),e=k<.5?4*k*k*k:1-(-2*k+2)**3/2;camera.position.lerpVectors(tween.p0,tween.p1,e);controls.target.lerpVectors(tween.t0,tween.t1,e);if(k>=1)tween=null}
+ controls.update();render()}
+
+/* ---------- boot ---------- */
+buildSink();buildChips();layout();goView('iso',true);syncUI();applyToggles();setMode(0);updTex();updKPI();
+if(MOB){toggleSheet(true)}
+addEventListener('resize',()=>{layout();if(!tween)goView(curView,true)});
+function sizeCharts(){drawProfile();drawPareto();drawSpark()}
+window.__ready=true;animate();
+setTimeout(()=>{const l=$('#loading');l.style.opacity=0;setTimeout(()=>l.remove(),650)},400);
+}
+</script>
+</body>
+</html>
