@@ -1,0 +1,718 @@
+<!DOCTYPE html>
+<html lang="en" data-dark="false">
+  <head>
+<meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+  <!--
+  put your analytics (e.g. Google Analytics) tracking code here
+-->
+
+  <!--
+  put your search engine verification (e.g. Google Search Console) tag here
+-->
+
+  
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<title>Diamond microchannel heat sink with a live junction-temperature solver | Thermal Management &amp; Clean Energy Lab</title>
+
+<link rel="icon" href="/images/icon.png">
+
+<meta name="title" content="Diamond microchannel heat sink with a live junction-temperature solver">
+<meta name="description" content="University of Bristol. Interactive 3D model of a diamond microchannel heat sink under a GPU + HBM power map, with a two-layer conjugate solver that returns junction temperature, the thermal budget from coolant to junction, and a parametric channel sweep.">
+
+<meta property="og:title" content="Diamond microchannel heat sink with a live junction-temperature solver">
+<meta property="og:site_title" content="Thermal Management &amp; Clean Energy Lab">
+<meta property="og:description" content="University of Bristol. Interactive 3D model of a diamond microchannel heat sink under a GPU + HBM power map, with a two-layer conjugate solver that returns junction temperature, the thermal budget from coolant to junction, and a parametric channel sweep.">
+<meta property="og:url" content="https://thermallab.org">
+<meta property="og:image" content="/images/share.jpg">
+<meta property="og:locale" content="en_US">
+
+<meta property="twitter:title" content="Diamond microchannel heat sink with a live junction-temperature solver">
+<meta property="twitter:description" content="University of Bristol. Interactive 3D model of a diamond microchannel heat sink under a GPU + HBM power map, with a two-layer conjugate solver that returns junction temperature, the thermal budget from coolant to junction, and a parametric channel sweep.">
+<meta property="twitter:url" content="https://thermallab.org">
+<meta property="twitter:card" content="summary_large_image">
+<meta property="twitter:image" content="/images/share.jpg">
+
+
+  <meta property="og:type" content="website">
+
+
+<script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    
+      "@type": "WebSite",
+    
+    "name": "Diamond microchannel heat sink with a live junction-temperature solver",
+    "description": "University of Bristol. Interactive 3D model of a diamond microchannel heat sink under a GPU + HBM power map, with a two-layer conjugate solver that returns junction temperature, the thermal budget from coolant to junction, and a parametric channel sweep.",
+    "headline": "Diamond microchannel heat sink with a live junction-temperature solver",
+    "publisher": {
+      "@type": "Organization",
+      "logo": { "@type": "ImageObject", "url": "/images/icon.png" }
+    },
+    "url": "https://thermallab.org"
+  }
+</script>
+
+<link rel="alternate" type="application/rss+xml" href="https://thermallab.org/feed.xml">
+
+  <!-- Google Fonts -->
+<!-- automatically get url from fonts used in theme file -->
+
+<link rel="preconnect" href="https://fonts.gstatic.com">
+<link href="https://fonts.googleapis.com/css2?display=swap&&family=Avenir+Next" pro display blinkmacsystemfont inter ui:ital rel="stylesheet">
+
+<!-- Font Awesome icons (load asynchronously due to size) -->
+
+<link href="https://use.fontawesome.com/releases/v6.7.0/css/all.css" rel="stylesheet" media="none" onload="this.removeAttribute('media'); this.onload = null;">
+<noscript>
+  <link href="https://use.fontawesome.com/releases/v6.7.0/css/all.css" rel="stylesheet">
+</noscript>
+
+  <!-- third party styles -->
+<!-- https://stylishthemes.github.io/Syntax-Themes/pygments/ -->
+<link href="https://cdn.jsdelivr.net/gh/StylishThemes/Syntax-Themes/pygments/css-github/pygments-tomorrow-night-eighties.css" rel="stylesheet">
+
+<!-- include all sass in styles folder -->
+
+
+  
+    <link href="/_styles/-theme.css" rel="stylesheet">
+  
+
+  
+    <link href="/_styles/alert.css" rel="stylesheet">
+  
+
+  
+    <link href="/_styles/all.css" rel="stylesheet">
+  
+
+  
+    <link href="/_styles/anchor.css" rel="stylesheet">
+  
+
+  
+    <link href="/_styles/background.css" rel="stylesheet">
+  
+
+  
+    <link href="/_styles/body.css" rel="stylesheet">
+  
+
+  
+    <link href="/_styles/bold.css" rel="stylesheet">
+  
+
+  
+    <link href="/_styles/button.css" rel="stylesheet">
+  
+
+  
+    <link href="/_styles/card.css" rel="stylesheet">
+  
+
+  
+    <link href="/_styles/checkbox.css" rel="stylesheet">
+  
+
+  
+    <link href="/_styles/citation.css" rel="stylesheet">
+  
+
+  
+    <link href="/_styles/code.css" rel="stylesheet">
+  
+
+  
+    <link href="/_styles/cols.css" rel="stylesheet">
+  
+
+  
+    <link href="/_styles/dark-toggle.css" rel="stylesheet">
+  
+
+  
+    <link href="/_styles/details.css" rel="stylesheet">
+  
+
+  
+    <link href="/_styles/feature.css" rel="stylesheet">
+  
+
+  
+    <link href="/_styles/figure.css" rel="stylesheet">
+  
+
+  
+    <link href="/_styles/float.css" rel="stylesheet">
+  
+
+  
+    <link href="/_styles/font.css" rel="stylesheet">
+  
+
+  
+    <link href="/_styles/footer.css" rel="stylesheet">
+  
+
+  
+    <link href="/_styles/form.css" rel="stylesheet">
+  
+
+  
+    <link href="/_styles/grid.css" rel="stylesheet">
+  
+
+  
+    <link href="/_styles/header.css" rel="stylesheet">
+  
+
+  
+    <link href="/_styles/heading.css" rel="stylesheet">
+  
+
+  
+    <link href="/_styles/highlight.css" rel="stylesheet">
+  
+
+  
+    <link href="/_styles/icon.css" rel="stylesheet">
+  
+
+  
+    <link href="/_styles/image.css" rel="stylesheet">
+  
+
+  
+    <link href="/_styles/lab.css" rel="stylesheet">
+  
+
+  
+    <link href="/_styles/link.css" rel="stylesheet">
+  
+
+  
+    <link href="/_styles/list.css" rel="stylesheet">
+  
+
+  
+    <link href="/_styles/main.css" rel="stylesheet">
+  
+
+  
+    <link href="/_styles/paragraph.css" rel="stylesheet">
+  
+
+  
+    <link href="/_styles/portrait.css" rel="stylesheet">
+  
+
+  
+    <link href="/_styles/post-excerpt.css" rel="stylesheet">
+  
+
+  
+    <link href="/_styles/post-info.css" rel="stylesheet">
+  
+
+  
+    <link href="/_styles/post-nav.css" rel="stylesheet">
+  
+
+  
+    <link href="/_styles/quote.css" rel="stylesheet">
+  
+
+  
+    <link href="/_styles/rule.css" rel="stylesheet">
+  
+
+  
+    <link href="/_styles/search-box.css" rel="stylesheet">
+  
+
+  
+    <link href="/_styles/search-info.css" rel="stylesheet">
+  
+
+  
+    <link href="/_styles/section.css" rel="stylesheet">
+  
+
+  
+    <link href="/_styles/table.css" rel="stylesheet">
+  
+
+  
+    <link href="/_styles/tags.css" rel="stylesheet">
+  
+
+  
+    <link href="/_styles/textbox.css" rel="stylesheet">
+  
+
+  
+    <link href="/_styles/tooltip.css" rel="stylesheet">
+  
+
+  
+    <link href="/_styles/util.css" rel="stylesheet">
+  
+
+  
+
+  
+
+  
+
+  
+
+  
+
+  
+
+  
+
+  
+
+  
+
+  
+
+  
+
+  
+
+  
+
+  
+
+  
+
+  
+
+  
+
+  
+
+  
+
+  
+
+  
+
+  
+
+  
+
+  
+
+  
+
+  
+
+  
+
+
+<!-- include all css in styles folder -->
+
+
+
+  <!-- third party scripts -->
+<script src="https://unpkg.com/@popperjs/core@2" defer></script>
+<script src="https://unpkg.com/tippy.js@6" defer></script>
+<script src="https://unpkg.com/mark.js@8" defer></script>
+
+<!-- include all js in scripts folder -->
+
+
+  <script src="/_scripts/anchors.js"></script>
+
+  <script src="/_scripts/dark-mode.js"></script>
+
+  <script src="/_scripts/fetch-tags.js"></script>
+
+  <script src="/_scripts/lab-fx.js"></script>
+
+  <script src="/_scripts/liquid-config.js"></script>
+
+  <script src="/_scripts/liquid-fluid-background.js"></script>
+
+  <script src="/_scripts/search.js"></script>
+
+  <script src="/_scripts/site-search.js"></script>
+
+  <script src="/_scripts/table-wrap.js"></script>
+
+  <script src="/_scripts/thermal-config.js"></script>
+
+  <script src="/_scripts/thermal-field.js"></script>
+
+  <script src="/_scripts/tooltip.js"></script>
+
+  <script src="/_scripts/visit-beacon.js"></script>
+
+
+<script>MathJax={"tex":{"inlineMath":[["$","$"],["\\(","\\)"]],"displayMath":[["$$","$$"],["\\[","\\]"]]},"svg":{"fontCache":"global"}}</script><script src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-mml-chtml.js"></script>
+</head>
+
+  <body>
+    
+
+
+
+
+
+
+
+<header class="background" style="--image: url('/images/background.jpg')" data-dark="true">
+  <a href="/" class="home">
+    
+      <span class="logo">
+        
+          <svg xmlns="http://www.w3.org/2000/svg" viewbox="-40 -60 80 100">
+  <style>
+    .bubble {
+      animation: float 2s ease-out both infinite var(--delay);
+    }
+    @keyframes float {
+      0% {
+        opacity: 0;
+      }
+      50% {
+        transform: translateY(0);
+        opacity: 0;
+      }
+      75% {
+        opacity: 1;
+      }
+      100% {
+        opacity: 0;
+        transform: translateY(-40px);
+      }
+    }
+  </style>
+  <g fill="currentColor" opacity="0.5">
+    <circle class="bubble" cx="0" cy="-10" r="3" style="--delay: 0.1s"></circle>
+    <circle class="bubble" cx="0" cy="-10" r="3" style="--delay: 0.4s"></circle>
+    <circle class="bubble" cx="0" cy="-10" r="3" style="--delay: 1.1s"></circle>
+  </g>
+  <path fill="#38bdf8" d="
+      M 0 -22.5
+      L -19.5 -11.25
+      L -19.5 11.25
+      L 0 22.5
+      L 19.5 11.25
+      L 19.5 -11.25
+      z
+    "></path>
+  <path fill="#bae6fd" d="
+      M 0 -22.5
+      L -19.5 -11.25
+      L 0 0
+      L 19.5 -11.25
+      z
+    "></path>
+  <path fill="none" stroke="currentColor" stroke-width="5" d="
+      M -18 -53
+      L -10 -53
+      L -10 -29.2
+      L -30.3 -17.5
+      L -30.3 17.5
+      L 0 35
+      L 30.3 17.5
+      L 30.3 -17.5
+      L 10 -29.2
+      L 10 -53
+      L 18 -53
+    "></path>
+</svg>
+
+        
+      </span>
+    
+    
+      <span class="title-text" data-tooltip="Home">
+        
+          <span class="title">Thermal Management &amp; Clean Energy Lab</span>
+        
+        
+          <span class="subtitle">University of Bristol</span>
+        
+      </span>
+    
+  </a>
+
+  <input class="nav-toggle" type="checkbox" aria-label="show/hide nav">
+
+  <nav>
+    
+    
+      
+        <a href="/research/" data-tooltip="Our research themes">
+          Research
+        </a>
+      
+    
+      
+        <a href="/projects/" data-tooltip="Funded research projects">
+          Projects
+        </a>
+      
+    
+      
+        <a href="/publications/" data-tooltip="Published works">
+          Publications
+        </a>
+      
+    
+      
+        <a href="/team/" data-tooltip="About our team">
+          Team
+        </a>
+      
+    
+      
+        <a href="/join/" data-tooltip="Opportunities in the group">
+          Join Us
+        </a>
+      
+    
+      
+        <a href="/blog/" data-tooltip="Group news and updates">
+          News
+        </a>
+      
+    
+      
+        <a href="/contact/" data-tooltip="Email, phone and address">
+          Contact
+        </a>
+      
+    
+  </nav>
+</header>
+
+    <main>
+      <!--
+  modify main content of page:
+  - add section breaks
+  - attach section properties
+  - filter out blank sections
+-->
+
+
+
+
+
+
+  
+  
+  
+
+  <section class="background" data-size="page">
+    <h1 id="diamond-microchannel-heat-sink-from-coolant-to-junction">
+<i class="icon fa-solid fa-cube"></i>Diamond microchannel heat sink: from coolant to junction</h1>
+
+<p>Diamond conducts heat about five times better than copper, so a diamond heat sink spreads a hotspot sideways before the coolant has to remove it.
+Whether that matters for the chip depends on everything between the junction and the coolant: the die itself, the thermal interface material (TIM), the base of the sink, the fins and the coolant temperature rise.
+This model solves all of these together in your browser and reports the junction temperature, not just the temperature of the heat-sink surface.</p>
+
+<style>
+  .tw-frame { position: relative; margin: 26px 0 10px; border: 1px solid var(--light-gray); border-radius: 10px; overflow: hidden; background: #030812; }
+  .tw-frame iframe { display: block; width: 100%; height: min(84vh, 820px); min-height: 560px; border: 0; }
+  .tw-bar { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; justify-content: space-between; margin: 0 0 18px; font-family: var(--code); font-size: 12px; color: var(--gray); text-align: left; }
+  .tw-bar a { color: var(--primary); }
+  table th, table td { text-align: left; vertical-align: top; }
+  @media (max-width: 700px) { .tw-frame iframe { height: 82vh; min-height: 520px; } }
+</style>
+
+<div class="tw-frame"><iframe id="diamond-mc" src="/diamond-microchannel/app.html" title="Diamond microchannel heat sink with a junction-temperature solver" loading="lazy" allow="fullscreen" allowfullscreen=""></iframe></div>
+<div class="tw-bar">
+<span>Drag to orbit · scroll or pinch to zoom · hover or tap for local values · needs WebGL</span><a href="/diamond-microchannel/app.html" target="_blank" rel="noopener">Open full screen ↗</a>
+</div>
+
+<script>
+  // pause the model's render loop while it is scrolled out of view
+  (function () {
+    var f = document.getElementById("diamond-mc");
+    if \(!f \|| !\(\"IntersectionObserver\" in window)) return;
+    new IntersectionObserver(function (e) {
+      try { f.contentWindow.postMessage({ twinVisible: e[0].isIntersecting }, location.origin); } catch (err) {}
+    }).observe(f);
+  })();
+</script>
+
+<p>The default case is a 20 × 12 mm CVD-diamond sink with 30 channels (200 µm wide, 400 µm deep) carrying water at 1 m/s and 25 °C, under a GPU die and four HBM stacks with three hotspots (130 W in total).
+The tabs on the right change the coolant, the channel geometry, the power map, the die and the TIM.
+The field buttons at the bottom switch between temperature, velocity, pressure, heat flux and structure; the section slider in <strong>View</strong> cuts across the channels to show the fin comb.</p>
+
+<h2 id="what-you-can-change">What you can change</h2>
+
+<table>
+  <thead>
+    <tr>
+      <th>Tab</th>
+      <th>Inputs</th>
+      <th>What to look for</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Coolant</td>
+      <td>Water, 50 % ethylene glycol–water or HFE-7100; mean channel velocity; inlet temperature</td>
+      <td>Reynolds number and flow regime, coolant temperature rise, pumping power</td>
+    </tr>
+    <tr>
+      <td>Geometry</td>
+      <td>Sink material (diamond, SiC, Cu, AlN, Si); channel count, width and depth; base thickness</td>
+      <td>Fin efficiency, area enhancement, spreading length $\lambda = \sqrt{k_s t / U}$</td>
+    </tr>
+    <tr>
+      <td>Heat</td>
+      <td>GPU + HBM, two dies in series along the flow, single hotspot, uniform, or your own hotspots placed by clicking the model</td>
+      <td>How upstream dies pre-heat the coolant for downstream ones</td>
+    </tr>
+    <tr>
+      <td>Package</td>
+      <td>Die material (Si, SiC, GaN, β-Ga₂O₃) and thickness; TIM type or resistance</td>
+      <td>The thermal budget bar: which layer sets the junction temperature</td>
+    </tr>
+    <tr>
+      <td>Optimise</td>
+      <td>Pressure-drop limit and allowable junction temperature</td>
+      <td>A 110-design sweep of channel count × depth, each a full conjugate solve, plotted against pumping power</td>
+    </tr>
+  </tbody>
+</table>
+
+<h2 id="the-model">The model</h2>
+
+<p><strong>Channel hydraulics.</strong> For each design the model computes the hydraulic diameter and aspect ratio of the rectangular channel. In laminar flow it uses the Shah and London correlations for $f\,\mathrm{Re}$ and the fully developed Nusselt number (H1 boundary condition), with a Graetz-number correction for the thermally developing entrance. Above $\mathrm{Re} = 2300$ it switches to the Petukhov friction factor and the Gnielinski correlation. Fin efficiency $\eta = \tanh(mH_c)/(mH_c)$ with $m = \sqrt{2h/(k_s w_f)}$ gives an effective heat transfer coefficient per unit footprint, $h_\mathrm{eff} = h\,(w_c + 2\eta H_c)/p$, which is placed in series with conduction through the base, $U = (1/h_\mathrm{eff} + t_b/k_s)^{-1}$. The pressure drop is the friction loss plus an inlet and outlet loss of 1.5 dynamic heads.</p>
+
+<p><strong>Two conducting layers.</strong> The die (or HBM stack) and the sink are each solved as a 2D plane on a 96 × 56 grid. Heat is generated at the junction of a back-side-cooled flip-chip die:</p>
+
+<p>$$
+k_d t_d \nabla^2 T_j - g\,(T_j - T_s) + q’’ = 0, \qquad g = \left(\frac{t_d}{k_d} + R’‘_\mathrm{TIM}\right)^{-1}
+$$</p>
+
+<p>$$
+k_s t_\mathrm{eff} \nabla^2 T_s - U\,(T_s - T_f) + g\,(T_j - T_s) = 0
+$$</p>
+
+<p>The die conducts sideways only within its own footprint, so separate dies do not share heat through the die layer. HBM stacks use an effective through-stack conductivity of 60 W m⁻¹ K⁻¹ over 720 µm.</p>
+
+<p><strong>Coolant.</strong> Each row of cells owns its share of channels. The fluid temperature is marched from inlet to outlet by an energy balance, so channels under a hotspot run hotter than their neighbours. The planes and the coolant are relaxed together by successive over-relaxation until the largest change per sweep is below 4 × 10⁻⁴ K.</p>
+
+<p><strong>Thermal budget.</strong> At the hottest junction cell the rise above the inlet is split into the coolant temperature rise, convection plus base conduction, the TIM and the die. The TIM and die shares are divided in proportion to their 1D resistances.</p>
+
+<h2 id="limits">Limits</h2>
+
+<p>This is a reduced-order model for exploring trends. It assumes single-phase flow with constant fluid properties, equal flow in every channel, no conduction along the fluid, and no heat loss from the outside of the package. The warning for onset of nucleate boiling compares the wall temperature with the saturation temperature at 1 atm; it does not model boiling. The drawing exaggerates the vertical scale by about three times. Check final designs with a full 3D conjugate CFD model and with measurements.</p>
+  </section>
+
+
+    </main>
+    
+
+
+<footer class="background" style="--image: url('/images/background.jpg')" data-dark="true" data-size="wide">
+  <div>
+    <i class="icon fa-regular fa-envelope"></i>
+    <a href="mailto:info@thermallab.org">info@thermallab.org</a>
+  </div>
+
+  <div>
+    
+      
+      
+      
+
+
+
+  <div class="button-wrapper">
+    <a class="button" href="mailto:bo.li@bristol.ac.uk" data-tooltip="Email" data-style="bare" aria-label="Email">
+      <i class="icon fa-solid fa-envelope"></i>
+      
+    </a>
+  </div>
+
+
+    
+      
+      
+      
+
+
+
+  <div class="button-wrapper">
+    <a class="button" href="https://orcid.org/0000-0002-1973-1570" data-tooltip="ORCID" data-style="bare" aria-label="ORCID">
+      <i class="icon fa-brands fa-orcid"></i>
+      
+    </a>
+  </div>
+
+
+    
+      
+      
+      
+
+
+
+  <div class="button-wrapper">
+    <a class="button" href="https://github.com/bristol-thermal-lab" data-tooltip="GitHub" data-style="bare" aria-label="GitHub">
+      <i class="icon fa-brands fa-github"></i>
+      
+    </a>
+  </div>
+
+
+    
+  </div>
+
+  <div>
+    © 2026
+    Thermal Management &amp; Clean Energy Lab
+      |   Built with
+    <a href="https://github.com/greenelab/lab-website-template">
+      Lab Website Template
+    </a>
+  </div>
+
+  <input type="checkbox" class="dark-toggle" data-tooltip="Dark mode" aria-label="toggle dark mode" oninput="onDarkToggleChange(event)">
+</footer>
+
+  </body>
+</html>
