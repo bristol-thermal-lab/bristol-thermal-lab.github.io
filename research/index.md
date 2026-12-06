@@ -51,6 +51,14 @@ Thermal solutions for 2.5D/3D-stacked AI hardware (GPU + HBM) and pump-driven tw
   style="bare"
 %}
 
+{%
+  include button.html
+  link="diamond-microchannel"
+  text="Explore a diamond microchannel heat sink with a live junction-temperature solver"
+  icon="fa-solid fa-cube"
+  style="bare"
+%}
+
 ## Hydrogen fuel cells for clean aviation
 
 HT-PEMFC component and MEA research, including phosphoric acid migration and multi-scale modelling, aimed at fuel-cell propulsion for zero-emission flight.
