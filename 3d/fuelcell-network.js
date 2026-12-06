@@ -1,0 +1,541 @@
+// HT-PEM fuel cell: equivalent thermal network, along-channel results, thermal impedance and grid study.
+// Mounts into <div id="fuelcell-network"></div>. Bundled by Vite into assets/3d/fuelcell-network.js.
+import {
+  solve, polarisation, ocv, fosterNetwork, condenseFoster, zth, sourceVector, layerResistances, gci,
+  DEFAULTS, CALIBRATION, E_TH,
+} from "./fuelcell-model.js";
+
+const GRID = { ny: 40, nx: 8 }; // chosen by the grid study below
+const LAYER_NAMES = { plateA: "Plate", gdlA: "GDL", clA: "CL", mem: "Membrane", clC: "CL", gdlC: "GDL", plateC: "Plate" };
+const LAYERS = Object.keys(LAYER_NAMES);
+
+// ------------------------------------------------------------------ theme
+function theme() {
+  const cs = getComputedStyle(document.documentElement);
+  const v = (n, d) => (cs.getPropertyValue(n) || d).trim() || d;
+  return {
+    text: v("--text", "#3e4146"), gray: v("--gray", "#8a847c"), line: v("--light-gray", "#d2cbc1"),
+    primary: v("--primary", "#6d8593"), font: v("--code", "monospace"),
+    hot: "#c0755f", warm: "#d9a275", cool: "#7f9fb0", green: "#8fae8b", violet: "#8b7a9c",
+  };
+}
+// cool-to-hot colour for temperatures
+function tColor(t01) {
+  const stops = [[0, [127, 159, 176]], [0.5, [217, 199, 143]], [0.8, [217, 162, 117]], [1, [181, 104, 90]]];
+  t01 = Math.min(1, Math.max(0, t01));
+  for (let k = 1; k < stops.length; k++) {
+    if (t01 <= stops[k][0]) {
+      const [a, ca] = stops[k - 1], [b, cb] = stops[k];
+      const u = (t01 - a) / (b - a);
+      return `rgb(${ca.map((c, j) => Math.round(c + (cb[j] - c) * u)).join(",")})`;
+    }
+  }
+  return "rgb(181,104,90)";
+}
+
+// ------------------------------------------------------------------ small canvas chart helper
+function niceTicks(min, max, n = 5) {
+  const span = max - min, step0 = span / n, mag = Math.pow(10, Math.floor(Math.log10(step0)));
+  const step = [1, 2, 2.5, 5, 10].map((m) => m * mag).find((s) => span / s <= n) || step0;
+  const out = [];
+  for (let v = Math.ceil(min / step - 1e-9) * step; v <= max + 1e-9; v += step) out.push(+v.toFixed(10));
+  return out;
+}
+function fmtTick(v) {
+  if (v === 0) return "0";
+  const a = Math.abs(v);
+  if (a >= 1000 || a < 0.01) return v.toExponential(0).replace("e+", "e");
+  return String(+v.toPrecision(3));
+}
+function drawChart(cv, cfg) {
+  const T = theme();
+  const pr = Math.min(window.devicePixelRatio || 1, 2);
+  const W = cv.clientWidth, H = cv.clientHeight;
+  if (!W || !H) return;
+  cv.width = W * pr; cv.height = H * pr;
+  const ctx = cv.getContext("2d");
+  ctx.setTransform(pr, 0, 0, pr, 0, 0);
+  ctx.clearRect(0, 0, W, H);
+  ctx.font = `11px ${T.font}`;
+  // lay out the legend first so it can wrap on narrow screens
+  const legRows = [];
+  if (cfg.legend) {
+    let row = [], x = 0;
+    const avail = W - 60 - (cfg.y2 ? 52 : 14) - 8;
+    for (const it of cfg.legend) {
+      const w = 28 + ctx.measureText(it[0]).width;
+      if (row.length && x + w > avail) { legRows.push(row); row = []; x = 0; }
+      row.push(it); x += w;
+    }
+    if (row.length) legRows.push(row);
+  }
+  const m = { l: 52, r: cfg.y2 ? 52 : 14, t: 14 + Math.max(0, legRows.length - 1) * 15, b: 40 };
+  const pw = W - m.l - m.r, ph = H - m.t - m.b;
+  const ax = (a) => {
+    const lg = !!a.log;
+    const lo = lg ? Math.log10(a.min) : a.min, hi = lg ? Math.log10(a.max) : a.max;
+    return { ...a, f: (v) => ((lg ? Math.log10(v) : v) - lo) / (hi - lo) };
+  };
+  const X = ax(cfg.x), Y = ax(cfg.y), Y2 = cfg.y2 ? ax(cfg.y2) : null;
+  const px = (v) => m.l + X.f(v) * pw, py = (v, a = Y) => m.t + (1 - a.f(v)) * ph;
+  ctx.font = `11px ${T.font}`;
+  ctx.lineWidth = 1;
+  // bands (e.g. layers)
+  for (const b of cfg.bands || []) {
+    ctx.fillStyle = b.color;
+    ctx.fillRect(px(b.x0), m.t, px(b.x1) - px(b.x0), ph);
+    if (b.label) {
+      ctx.fillStyle = T.gray; ctx.textAlign = "center";
+      ctx.fillText(b.label, (px(b.x0) + px(b.x1)) / 2, m.t + ph + 14);
+    }
+  }
+  // grid + ticks
+  ctx.strokeStyle = T.line; ctx.fillStyle = T.gray;
+  const xt = cfg.x.ticks || (X.log ? logTicks(cfg.x.min, cfg.x.max) : niceTicks(cfg.x.min, cfg.x.max, 6));
+  if (!cfg.bands || cfg.x.ticks) {
+    ctx.textAlign = "center";
+    for (const v of xt) {
+      const x = px(v);
+      ctx.globalAlpha = 0.6; ctx.beginPath(); ctx.moveTo(x, m.t); ctx.lineTo(x, m.t + ph); ctx.stroke(); ctx.globalAlpha = 1;
+      ctx.fillText(cfg.x.fmt ? cfg.x.fmt(v) : fmtTick(v), x, m.t + ph + 14);
+    }
+  }
+  const yt = Y.log ? logTicks(cfg.y.min, cfg.y.max) : niceTicks(cfg.y.min, cfg.y.max, 5);
+  ctx.textAlign = "right";
+  for (const v of yt) {
+    const y = py(v);
+    ctx.globalAlpha = 0.6; ctx.beginPath(); ctx.moveTo(m.l, y); ctx.lineTo(m.l + pw, y); ctx.stroke(); ctx.globalAlpha = 1;
+    ctx.fillText(cfg.y.fmt ? cfg.y.fmt(v) : fmtTick(v), m.l - 6, y + 4);
+  }
+  if (Y2) {
+    ctx.textAlign = "left";
+    for (const v of niceTicks(cfg.y2.min, cfg.y2.max, 5)) ctx.fillText(fmtTick(v), m.l + pw + 6, py(v, Y2) + 4);
+  }
+  ctx.strokeStyle = T.gray; ctx.strokeRect(m.l, m.t, pw, ph);
+  // axis labels
+  ctx.fillStyle = T.text; ctx.textAlign = "center";
+  ctx.fillText((W < 480 && cfg.x.short) || cfg.x.label || "", m.l + pw / 2, H - 6);
+  ctx.save(); ctx.translate(12, m.t + ph / 2); ctx.rotate(-Math.PI / 2); ctx.fillText(cfg.y.label || "", 0, 0); ctx.restore();
+  if (Y2) { ctx.save(); ctx.translate(W - 8, m.t + ph / 2); ctx.rotate(Math.PI / 2); ctx.fillText(cfg.y2.label || "", 0, 0); ctx.restore(); }
+  // clip plot area
+  ctx.save(); ctx.beginPath(); ctx.rect(m.l, m.t, pw, ph); ctx.clip();
+  for (const v of cfg.vlines || []) {
+    ctx.strokeStyle = v.color; ctx.setLineDash(v.dash || [4, 3]); ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.moveTo(px(v.x), m.t); ctx.lineTo(px(v.x), m.t + ph); ctx.stroke(); ctx.setLineDash([]);
+  }
+  for (const s of cfg.series) {
+    const a = s.y2 ? Y2 : Y;
+    ctx.strokeStyle = s.color; ctx.lineWidth = s.width || 1.8; ctx.setLineDash(s.dash || []);
+    ctx.beginPath();
+    s.pts.forEach(([x, y], k) => (k ? ctx.lineTo(px(x), py(y, a)) : ctx.moveTo(px(x), py(y, a))));
+    ctx.stroke(); ctx.setLineDash([]);
+    if (s.dots) {
+      ctx.fillStyle = s.color;
+      for (const [x, y] of s.pts) { ctx.beginPath(); ctx.arc(px(x), py(y, a), 3, 0, 7); ctx.fill(); }
+    }
+  }
+  for (const mk of cfg.markers || []) {
+    const a = mk.y2 ? Y2 : Y;
+    ctx.fillStyle = mk.color; ctx.strokeStyle = mk.color;
+    ctx.beginPath();
+    if (mk.shape === "square") ctx.rect(px(mk.x) - 4, py(mk.y, a) - 4, 8, 8); else ctx.arc(px(mk.x), py(mk.y, a), 4.5, 0, 7);
+    mk.hollow ? ctx.stroke() : ctx.fill();
+    if (mk.label) { ctx.fillStyle = T.text; ctx.textAlign = mk.align || "left"; ctx.fillText(mk.label, px(mk.x) + (mk.align === "right" ? -8 : 8), py(mk.y, a) - 6); }
+  }
+  ctx.restore();
+  // legend
+  legRows.forEach((row, r) => {
+    ctx.textAlign = "left"; let x = m.l + 8; const y = (r === legRows.length - 1 ? m.t + 12 : 12 + r * 15);
+    for (const [label, color, dash] of row) {
+      ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.setLineDash(dash || []);
+      ctx.beginPath(); ctx.moveTo(x, y - 4); ctx.lineTo(x + 16, y - 4); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle = T.text; ctx.fillText(label, x + 20, y);
+      x += 28 + ctx.measureText(label).width;
+    }
+  });
+}
+function logTicks(min, max) {
+  const out = [];
+  for (let e = Math.floor(Math.log10(min)); e <= Math.ceil(Math.log10(max)); e++) { const v = Math.pow(10, e); if (v >= min * 0.999 && v <= max * 1.001) out.push(v); }
+  return out;
+}
+
+// ------------------------------------------------------------------ mount
+function mount(root) {
+  root.innerHTML = "";
+  const params = { ...DEFAULTS };
+  const state = { i: 0.4 };
+  const controls = [
+    { key: "i", label: "Current density", min: 0.05, max: 1.0, step: 0.01, unit: "A cm⁻²", fmt: (v) => v.toFixed(2), target: state },
+    { key: "Tin", label: "Coolant inlet", min: 140, max: 180, step: 1, unit: "°C", fmt: (v) => v.toFixed(0) },
+    { key: "lamAir", label: "Air stoichiometry", min: 1.5, max: 4, step: 0.1, unit: "", fmt: (v) => v.toFixed(1) },
+    { key: "hCool", label: "Coolant h", min: Math.log10(500), max: Math.log10(20000), step: 0.01, unit: "W m⁻² K⁻¹", log: true, fmt: (v) => Math.round(v).toLocaleString("en-GB") },
+    { key: "kGdl", label: "GDL k", min: 0.2, max: 1.7, step: 0.05, unit: "W m⁻¹ K⁻¹", fmt: (v) => v.toFixed(2) },
+    { key: "RcTh", label: "Plate/GDL contact", min: 0.2e-4, max: 6e-4, step: 0.1e-4, unit: "K cm² W⁻¹", fmt: (v) => (v * 1e4).toFixed(1) },
+  ];
+
+  const ui = el("div", "fn-ui");
+  const sliders = {};
+  for (const c of controls) {
+    const lab = el("label", "fn-ctl");
+    const tgt = c.target || params;
+    const val = c.log ? Math.log10(tgt[c.key]) : tgt[c.key];
+    lab.innerHTML = `<span>${c.label}</span><input type="range" min="${c.min}" max="${c.max}" step="${c.step}" value="${val}"><b></b>`;
+    const inp = lab.querySelector("input"), out = lab.querySelector("b");
+    inp.setAttribute("aria-label", c.label);
+    const show = () => { out.textContent = c.fmt(tgt[c.key]) + (c.unit ? " " + c.unit : ""); };
+    inp.addEventListener("input", () => {
+      const v = parseFloat(inp.value);
+      tgt[c.key] = c.log ? Math.pow(10, v) : v;
+      show();
+      schedule(c.key !== "i");
+    });
+    show();
+    sliders[c.key] = { inp, show, c };
+    ui.appendChild(lab);
+  }
+  const reset = el("button", "fn-btn", "Reset");
+  reset.type = "button";
+  reset.addEventListener("click", () => {
+    Object.assign(params, DEFAULTS); state.i = 0.4;
+    for (const k in sliders) { const { inp, show, c } = sliders[k]; const t = c.target || params; inp.value = c.log ? Math.log10(t[k]) : t[k]; show(); }
+    schedule(true);
+  });
+  ui.appendChild(reset);
+  root.appendChild(ui);
+
+  const readout = el("div", "fn-readout");
+  root.appendChild(readout);
+
+  // network diagram
+  const netCard = card("Equivalent thermal network at the hottest point of the cell", "fn-wide");
+  const svgWrap = el("div", "fn-svg");
+  netCard.body.appendChild(svgWrap);
+  const netTable = el("div", "fn-table");
+  netCard.body.appendChild(netTable);
+  root.appendChild(netCard.el);
+
+  const grid = el("div", "fn-grid");
+  root.appendChild(grid);
+  const cProfile = chartCard(grid, "Temperature through the cell");
+  const cChannel = chartCard(grid, "Along the channel (inlet → outlet)");
+  const cPol = chartCard(grid, "Polarisation curve");
+  const cZth = chartCard(grid, "Thermal impedance of the cathode catalyst layer");
+  const fosterBox = el("div", "fn-table");
+  cZth.card.body.appendChild(fosterBox);
+
+  const gridCard = card("Grid independence", "fn-wide");
+  const gGrid = el("div", "fn-grid");
+  gridCard.body.appendChild(gGrid);
+  const cGy = chartCard(gGrid, "Segments along the channel (8 volumes per layer)", true);
+  const cGx = chartCard(gGrid, "Finite volumes per layer through the cell (40 segments)", true);
+  const gTable = el("div", "fn-table");
+  gridCard.body.appendChild(gTable);
+  root.appendChild(gridCard.el);
+
+  let res = null, pol = null, polKey = "", foster = null, study = null;
+
+  function compute(polToo) {
+    res = solve(params, state.i, { ...GRID, iters: 10 });
+    const key = JSON.stringify(params);
+    if (polToo || key !== polKey || !pol) {
+      const list = []; for (let i = 0.02; i <= 1.2001; i += 0.04) list.push(+i.toFixed(2));
+      pol = polarisation(params, list).filter((p) => p.V > 0.05);
+      polKey = key;
+    }
+    const t = res.thermal[res.jHot];
+    foster = fosterNetwork(res.mesh, sourceVector(res.mesh, t.q));
+  }
+
+  function render() {
+    if (!res) return;
+    const T = theme();
+    const r = res;
+    const hot = r.thermal[r.jHot];
+    // readout
+    const items = [
+      ["Cell voltage", r.V.toFixed(3) + " V"],
+      ["Power", r.power.toFixed(3) + " W cm⁻²"],
+      ["Efficiency (LHV)", (100 * r.effLHV).toFixed(1) + " %"],
+      ["Heat", r.heat.toFixed(3) + " W cm⁻²"],
+      ["Hottest cathode CL", r.TccMax.toFixed(1) + " °C"],
+      ["Coolant out", r.TcoolOut.toFixed(1) + " °C"],
+      ["Current spread", (100 * r.iStd).toFixed(0) + " % (σ/ī)"],
+    ];
+    readout.innerHTML = items.map(([k, v]) => `<span><em>${k}</em><b>${v}</b></span>`).join("");
+
+    // ---------- network diagram (lumped per layer)
+    const mesh = r.mesh;
+    const Tl = {}; for (const name of LAYERS) Tl[name] = mesh.idx[name].reduce((s, j) => s + hot.T[j], 0) / mesh.idx[name].length - 273.15;
+    const Tc = hot.Tc - 273.15;
+    const lr = layerResistances(params);
+    const Rl = {}; for (const l of lr) if (l.layer) Rl[l.layer] = l;
+    const Rfilm = 1 / params.hCool, Rcont = params.RcTh / params.fRib;
+    const links = [Rfilm + Rl.plateA.R / 2, Rl.plateA.R / 2 + Rcont + Rl.gdlA.R / 2, Rl.gdlA.R / 2 + Rl.clA.R / 2, Rl.clA.R / 2 + Rl.mem.R / 2,
+      Rl.mem.R / 2 + Rl.clC.R / 2, Rl.clC.R / 2 + Rl.gdlC.R / 2, Rl.gdlC.R / 2 + Rcont + Rl.plateC.R / 2, Rl.plateC.R / 2 + Rfilm];
+    const q = hot.q;
+    const heatIn = { clA: q.clA, mem: q.mem, clC: q.clC, plateA: 0, gdlA: q.contactA, gdlC: q.contactC, plateC: 0 };
+    const tMin = Tc, tMax = Math.max(...Object.values(Tl));
+    svgWrap.innerHTML = networkSVG(T, Tc, Tl, links, Rl, heatIn, tMin, tMax);
+    // table of elements
+    const rows = [["Coolant film, each side", 1 / params.hCool, null, ""]];
+    rows.push(["Bipolar plate", Rl.plateA.R, Rl.plateA.C, (params.Lplate * 1e3).toFixed(2) + " mm, k = " + params.kPlate]);
+    rows.push(["Plate/GDL contact (ribs)", Rcont, null, `${(params.RcTh * 1e4).toFixed(1)} K cm² W⁻¹ ÷ rib fraction ${params.fRib}`]);
+    rows.push(["Gas diffusion layer", Rl.gdlA.R, Rl.gdlA.C, (params.Lgdl * 1e6).toFixed(0) + " µm, k = " + params.kGdl.toFixed(2)]);
+    rows.push(["Catalyst layer", Rl.clA.R, Rl.clA.C, (params.Lcl * 1e6).toFixed(0) + " µm, k = " + params.kCl]);
+    rows.push(["Membrane (PBI/H₃PO₄)", Rl.mem.R, Rl.mem.C, (params.Lmem * 1e6).toFixed(0) + " µm, k = " + params.kMem]);
+    const rTot = 1 / (1 / (Rfilm + Rl.plateA.R + Rcont + Rl.gdlA.R + Rl.clA.R / 2) + 1 / (Rfilm + Rl.plateC.R + Rcont + Rl.gdlC.R + Rl.clC.R / 2));
+    netTable.innerHTML =
+      `<table><thead><tr><th>Element</th><th>R (K cm² W⁻¹)</th><th>C (J cm⁻² K⁻¹)</th><th>Basis</th></tr></thead><tbody>` +
+      rows.map(([n, R, C, b]) => `<tr><td>${n}</td><td>${(R * 1e4).toFixed(3)}</td><td>${C ? (C * 1e-4).toFixed(4) : "–"}</td><td>${b}</td></tr>`).join("") +
+      `</tbody></table><p class="fn-note">Heat sources at this point: cathode CL ${(q.clC * 1e-4).toFixed(3)}, membrane ${(q.mem * 1e-4).toFixed(3)}, anode CL ${(q.clA * 1e-4).toFixed(4)}, contacts ${((q.contactA + q.contactC) * 1e-4).toFixed(4)} W cm⁻². ` +
+      `Resistance from the cathode-CL centre to the coolant, both paths in parallel: ${(rTot * 1e4).toFixed(2)} K cm² W⁻¹. The diagram lumps each layer into one node; the solver uses ${GRID.nx} finite volumes per layer.</p>`;
+
+    // ---------- through-plane profile (equal width per layer)
+    const xs = [], pts0 = [], ptsH = [];
+    const inlet = r.thermal[0];
+    let x0 = 0;
+    const bands = [];
+    LAYERS.forEach((name, li) => {
+      const ids = mesh.idx[name];
+      ids.forEach((j, k) => { const x = li + (k + 0.5) / ids.length; xs.push(x); pts0.push([x, inlet.T[j] - 273.15]); ptsH.push([x, hot.T[j] - 273.15]); });
+      bands.push({ x0: li, x1: li + 1, color: li % 2 ? "rgba(127,127,127,0.06)" : "rgba(127,127,127,0.0)", label: LAYER_NAMES[name] });
+      x0++;
+    });
+    ptsH.unshift([0, hot.Tc - 273.15]); ptsH.push([7, hot.Tc - 273.15]);
+    pts0.unshift([0, inlet.Tc - 273.15]); pts0.push([7, inlet.Tc - 273.15]);
+    const allT = ptsH.concat(pts0).map((p) => p[1]);
+    const lo = Math.floor(Math.min(...allT) - 0.5), hi = Math.ceil(Math.max(...allT) + 0.5);
+    drawChart(cProfile.cv, {
+      x: { min: 0, max: 7, label: "anode ← layer (equal widths, not to scale) → cathode", short: "anode ← layer → cathode" },
+      y: { min: lo, max: hi, label: "T (°C)" },
+      bands,
+      series: [{ pts: pts0, color: T.cool, width: 1.6, dash: [5, 3] }, { pts: ptsH, color: T.hot, width: 2 }],
+      legend: [["inlet segment", T.cool, [5, 3]], [`hottest segment (${((r.jHot + 0.5) / GRID.ny * 100).toFixed(0)} %)`, T.hot]],
+    });
+
+    // ---------- along the channel
+    const ny = r.seg.length;
+    const yy = (j) => (j + 0.5) / ny;
+    const iRel = r.seg.map((g, j) => [yy(j), g.i / r.iMean]);
+    const tcl = r.seg.map((g, j) => [yy(j), g.Tcc - 273.15]);
+    const tco = r.thermal.map((t, j) => [yy(j), t.Tc - 273.15]);
+    const tAll = tcl.concat(tco).map((p) => p[1]);
+    drawChart(cChannel.cv, {
+      x: { min: 0, max: 1, label: "position along the channel, y / L" },
+      y: { min: 0, max: Math.max(1.6, Math.ceil(Math.max(...iRel.map((p) => p[1])) * 5) / 5), label: "local i / mean i" },
+      y2: { min: Math.floor(Math.min(...tAll)), max: Math.ceil(Math.max(...tAll) + 0.5), label: "T (°C)" },
+      series: [{ pts: iRel, color: T.primary, width: 2 }, { pts: tcl, color: T.hot, y2: true }, { pts: tco, color: T.cool, y2: true, dash: [5, 3] }],
+      legend: [["current density", T.primary], ["cathode CL", T.hot], ["coolant", T.cool, [5, 3]]],
+    });
+
+    // ---------- polarisation
+    const pV = pol.map((p) => [p.i, p.V]);
+    const pIR = pol.map((p) => [p.i, p.V + p.ohm]);
+    const pE = pol.map((p) => [p.i, p.E]);
+    drawChart(cPol.cv, {
+      x: { min: 0, max: 1.2, label: "current density (A cm⁻²)" },
+      y: { min: 0.2, max: 1.25, label: "voltage (V)" },
+      series: [{ pts: pE, color: T.gray, dash: [2, 3], width: 1.4 }, { pts: pIR, color: T.violet, dash: [6, 3], width: 1.4 }, { pts: pV, color: T.primary, width: 2.2 }],
+      markers: [
+        { x: CALIBRATION.i, y: CALIBRATION.V, color: T.warm, shape: "square", label: "calibration point [2]" },
+        { x: 0, y: ocv(params), color: T.gray, hollow: true },
+        { x: state.i, y: r.V, color: T.hot, label: r.V.toFixed(3) + " V" },
+      ],
+      legend: [["Nernst", T.gray, [2, 3]], ["iR-free", T.violet, [6, 3]], ["cell", T.primary]],
+    });
+
+    // ---------- thermal impedance
+    const zp = []; for (let e = -5; e <= 3.0001; e += 0.05) { const t = Math.pow(10, e); zp.push([t, zth(foster, t) * 1e4]); }
+    const zMax = zp[zp.length - 1][1];
+    const groups = condenseFoster(foster, 4);
+    drawChart(cZth.cv, {
+      x: { min: 1e-5, max: 1e3, log: true, label: "time after a heat step (s)" },
+      y: { min: 0, max: Math.ceil(zMax * 1.1), label: "Z_th (K cm² W⁻¹)" },
+      series: [{ pts: zp, color: T.hot, width: 2.2 }],
+      vlines: groups.map((g) => ({ x: g.tau, color: T.gray })),
+    });
+    fosterBox.innerHTML =
+      `<table><thead><tr><th>Foster term</th><th>R<sub>i</sub> (K cm² W⁻¹)</th><th>τ<sub>i</sub></th><th>Dominated by</th></tr></thead><tbody>` +
+      groups.map((g, k) => `<tr><td>${k + 1}</td><td>${(g.R * 1e4).toFixed(3)}</td><td>${fmtTime(g.tau)}</td><td>${tauOwner(g.tau)}</td></tr>`).join("") +
+      `</tbody></table><p class="fn-note">Z<sub>th</sub>(t) = Σ R<sub>i</sub>(1 − e<sup>−t/τ<sub>i</sub></sup>), computed exactly from the ${foster.length} eigenmodes of the discretised network and grouped here by time constant. Steady value ${zMax.toFixed(2)} K cm² W⁻¹.</p>`;
+
+    if (study) renderStudy();
+  }
+
+  function renderStudy() {
+    const T = theme();
+    const { y, x } = study;
+    const rel = (arr, key, ref) => arr.map((r) => [r.n, Math.max(Math.abs((r[key] - ref) / ref), 1e-9)]);
+    const fy = { V: extrap(y, "V"), T: extrap(y, "T"), s: extrap(y, "s") };
+    const fx = { T: extrap(x, "T"), z: extrap(x, "z"), R: extrap(x, "R") };
+    const ymin = 1e-7;
+    drawChart(cGy.cv, {
+      x: { min: 4, max: 400, log: true, label: "segments along the channel", ticks: [5, 10, 20, 40, 80, 160, 320], fmt: (v) => String(v) },
+      y: { min: ymin, max: 0.1, log: true, label: "relative error vs extrapolated" },
+      series: [
+        { pts: rel(y, "V", fy.V), color: T.primary, dots: true },
+        { pts: rel(y, "T", fy.T), color: T.hot, dots: true },
+        { pts: rel(y, "s", fy.s), color: T.green, dots: true },
+        { pts: [[5, 0.02], [320, 0.02 / 4096]], color: T.gray, dash: [2, 3], width: 1 },
+      ],
+      vlines: [{ x: GRID.ny, color: T.warm, dash: [] }],
+      legend: [["V", T.primary], ["mean T_CL", T.hot], ["σ/ī", T.green], ["slope 2", T.gray, [2, 3]]],
+    });
+    drawChart(cGx.cv, {
+      x: { min: 0.8, max: 80, log: true, label: "finite volumes per layer", ticks: [1, 2, 4, 8, 16, 32, 64], fmt: (v) => String(v) },
+      y: { min: ymin, max: 0.1, log: true, label: "relative error vs extrapolated" },
+      series: [
+        { pts: rel(x, "T", fx.T), color: T.hot, dots: true },
+        { pts: rel(x, "z", fx.z), color: T.violet, dots: true },
+        { pts: rel(x, "R", fx.R), color: T.cool, dots: true },
+        { pts: [[1, 0.05], [64, 0.05 / 4096]], color: T.gray, dash: [2, 3], width: 1 },
+      ],
+      vlines: [{ x: GRID.nx, color: T.warm, dash: [] }],
+      legend: [["CL temperature rise", T.hot], ["Z_th(0.1 s)", T.violet], ["R_th", T.cool], ["slope 2", T.gray, [2, 3]]],
+    });
+    const row = (arr, k, keys) => {
+      if (k < 2) return keys.map(() => "–");
+      return keys.map((key) => {
+        const g = gci(arr[k][key], arr[k - 1][key], arr[k - 2][key]);
+        return `${(100 * g.gci).toFixed(g.gci < 1e-5 ? 5 : 3)} % <small>(p = ${g.p.toFixed(2)})</small>`;
+      });
+    };
+    gTable.innerHTML =
+      `<table><thead><tr><th>Segments</th><th>V (V)</th><th>GCI V</th><th>GCI mean T<sub>CL</sub></th><th>GCI σ/ī</th></tr></thead><tbody>` +
+      y.map((r, k) => { const g = row(y, k, ["V", "T", "s"]); return `<tr class="${r.n === GRID.ny ? "fn-pick" : ""}"><td>${r.n}</td><td>${r.V.toFixed(5)}</td><td>${g[0]}</td><td>${g[1]}</td><td>${g[2]}</td></tr>`; }).join("") +
+      `</tbody></table><table><thead><tr><th>Volumes per layer</th><th>ΔT<sub>CL</sub> (K)</th><th>GCI ΔT<sub>CL</sub></th><th>GCI Z<sub>th</sub>(0.1 s)</th><th>GCI R<sub>th</sub></th></tr></thead><tbody>` +
+      x.map((r, k) => { const g = row(x, k, ["T", "z", "R"]); return `<tr class="${r.n === GRID.nx ? "fn-pick" : ""}"><td>${r.n}</td><td>${r.T.toFixed(4)}</td><td>${g[0]}</td><td>${g[1]}</td><td>${g[2]}</td></tr>`; }).join("") +
+      `</tbody></table><p class="fn-note">Computed live in your browser at 0.6 A cm⁻² with the default parameters. GCI is the grid convergence index of the finer grid in each triplet (refinement ratio 2, safety factor 1.25) [3]; p is the observed order of accuracy. Highlighted rows are the grids used above: the coarsest for which every monitored quantity has GCI below 0.2 %.</p>`;
+  }
+
+  // grid study, run in slices so the page stays responsive
+  function runStudy() {
+    gTable.innerHTML = `<p class="fn-note">Running the grid study…</p>`;
+    const jobs = [];
+    const y = [], x = [];
+    for (const n of [5, 10, 20, 40, 80, 160, 320]) jobs.push(() => { const r = solve(DEFAULTS, 0.6, { ny: n, nx: 8, iters: 10 }); y.push({ n, V: r.V, T: r.TccMean - DEFAULTS.Tin, s: r.iStd }); });
+    for (const n of [1, 2, 4, 8, 16, 32, 64]) jobs.push(() => {
+      const r = solve(DEFAULTS, 0.6, { ny: 40, nx: n, iters: 10 });
+      const fo = fosterNetwork(r.mesh, sourceVector(r.mesh, r.thermal[r.jHot].q));
+      x.push({ n, T: r.TccMean - DEFAULTS.Tin, z: zth(fo, 0.1), R: zth(fo, 1e7) });
+    });
+    const step = () => {
+      const job = jobs.shift();
+      if (job) { job(); setTimeout(step, 0); } else { study = { y, x }; renderStudy(); }
+    };
+    setTimeout(step, 0);
+  }
+
+  let pending = 0, polDirty = false;
+  function schedule(pol) {
+    polDirty = polDirty || pol;
+    if (pending) return;
+    pending = requestAnimationFrame(() => {
+      pending = 0;
+      compute(polDirty);
+      polDirty = false;
+      render();
+    });
+  }
+
+  compute(true);
+  render();
+  new ResizeObserver(() => render()).observe(root);
+  new MutationObserver(() => render()).observe(document.documentElement, { attributes: true, attributeFilter: ["data-dark", "class", "style"] });
+  // start the grid study once the section is near the viewport
+  const io = new IntersectionObserver((en) => {
+    if (en.some((e) => e.isIntersecting)) { io.disconnect(); runStudy(); }
+  }, { rootMargin: "400px" });
+  io.observe(gridCard.el);
+}
+
+// ------------------------------------------------------------------ helpers
+function extrap(arr, key) {
+  const n = arr.length;
+  const g = gci(arr[n - 1][key], arr[n - 2][key], arr[n - 3][key]);
+  return Number.isFinite(g.fext) ? g.fext : arr[n - 1][key];
+}
+function fmtTime(t) {
+  if (t < 1e-3) return (t * 1e6).toFixed(0) + " µs";
+  if (t < 1) return (t * 1e3).toFixed(1) + " ms";
+  return t.toFixed(2) + " s";
+}
+function tauOwner(t) {
+  if (t < 2e-4) return "catalyst layers and membrane";
+  if (t < 5e-3) return "GDL";
+  if (t < 0.05) return "GDL and contacts";
+  return "bipolar plates and coolant film";
+}
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text) e.textContent = text;
+  return e;
+}
+function card(title, cls) {
+  const c = el("section", "fn-card" + (cls ? " " + cls : ""));
+  c.appendChild(el("h3", "fn-h", title));
+  const body = el("div", "fn-body");
+  c.appendChild(body);
+  return { el: c, body };
+}
+function chartCard(parent, title, small) {
+  const c = card(title);
+  const cv = el("canvas", "fn-cv" + (small ? " fn-cv-s" : ""));
+  cv.setAttribute("role", "img");
+  cv.setAttribute("aria-label", title);
+  c.body.appendChild(cv);
+  parent.appendChild(c.el);
+  return { card: c, cv };
+}
+
+function networkSVG(T, Tc, Tl, links, Rl, heatIn, tMin, tMax) {
+  const W = 1000, H = 250, yW = 105, yG = 200;
+  const n = 7, x0 = 70, x1 = W - 70;
+  const step = (x1 - x0) / 8;
+  const nx = (k) => x0 + step * (k + 1);
+  const t01 = (t) => (t - tMin) / Math.max(1e-6, tMax - tMin);
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Equivalent thermal resistance-capacitance network through the cell" xmlns="http://www.w3.org/2000/svg" style="font-family:${T.font};font-size:12px">`;
+  // coolant terminals
+  const term = (x, label) =>
+    `<rect x="${x - 26}" y="${yW - 16}" width="52" height="32" rx="5" fill="${tColor(0)}" opacity="0.85"/>` +
+    `<text x="${x}" y="${yW + 4}" text-anchor="middle" fill="#1f2326">${Tc.toFixed(1)}</text>` +
+    `<text x="${x}" y="${yW + 34}" text-anchor="middle" fill="${T.gray}">${label}</text>` +
+    `<line x1="${x}" y1="${yW + 40}" x2="${x}" y2="${yG}" stroke="${T.gray}" stroke-dasharray="3 3"/>`;
+  s += term(x0, "coolant");
+  s += term(x1, "coolant");
+  s += `<line x1="${x0}" y1="${yG}" x2="${x1}" y2="${yG}" stroke="${T.gray}"/><text x="${W / 2}" y="${yG + 22}" text-anchor="middle" fill="${T.gray}">coolant temperature reference (thermal ground)</text>`;
+  // resistors between nodes
+  const xsN = [x0, ...Array.from({ length: n }, (_, k) => nx(k)), x1];
+  for (let k = 0; k < 8; k++) {
+    const a = xsN[k] + (k === 0 ? 26 : 13), b = xsN[k + 1] - (k === 7 ? 26 : 13);
+    const mid = (a + b) / 2, rw = Math.min(46, (b - a) - 8);
+    s += `<line x1="${a}" y1="${yW}" x2="${b}" y2="${yW}" stroke="${T.text}" stroke-width="1.3"/>`;
+    s += `<rect x="${mid - rw / 2}" y="${yW - 7}" width="${rw}" height="14" fill="none" stroke="${T.text}" stroke-width="1.3" style="fill:var(--background,#fff)"/>`;
+    s += `<text x="${mid}" y="${yW + 24}" text-anchor="middle" fill="${T.gray}" style="font-size:11px">${(links[k] * 1e4).toFixed(2)}</text>`;
+  }
+  // nodes with capacitors and heat sources
+  LAYERS.forEach((name, k) => {
+    const x = nx(k), t = Tl[name];
+    s += `<line x1="${x}" y1="${yW + 13}" x2="${x}" y2="${yG - 26}" stroke="${T.text}" stroke-width="1.2"/>`;
+    s += `<line x1="${x - 11}" y1="${yG - 26}" x2="${x + 11}" y2="${yG - 26}" stroke="${T.text}" stroke-width="2"/><line x1="${x - 11}" y1="${yG - 20}" x2="${x + 11}" y2="${yG - 20}" stroke="${T.text}" stroke-width="2"/>`;
+    s += `<line x1="${x}" y1="${yG - 20}" x2="${x}" y2="${yG}" stroke="${T.text}" stroke-width="1.2"/>`;
+    s += `<text x="${x + 14}" y="${yG - 28}" fill="${T.gray}" style="font-size:10px">${(Rl[name].C * 1e-4).toFixed(3)}</text>`;
+    s += `<circle cx="${x}" cy="${yW}" r="13" fill="${tColor(t01(t))}" stroke="${T.text}" stroke-width="1"/>`;
+    s += `<text x="${x}" y="${yW - 40}" text-anchor="middle" fill="${T.text}">${LAYER_NAMES[name]}</text>`;
+    s += `<text x="${x}" y="${yW - 24}" text-anchor="middle" fill="${T.text}" style="font-weight:600">${t.toFixed(1)}</text>`;
+    const q = heatIn[name];
+    if (q > 50) {
+      const len = Math.min(26, 8 + 10 * Math.log10(1 + q / 500));
+      s += `<line x1="${x}" y1="${yW - 70 - len}" x2="${x}" y2="${yW - 54}" stroke="${T.hot}" stroke-width="2.2"/><path d="M${x - 5},${yW - 59} L${x},${yW - 50} L${x + 5},${yW - 59} Z" fill="${T.hot}"/>`;
+      s += `<text x="${x + 7}" y="${yW - 72}" fill="${T.hot}" style="font-size:11px">${(q * 1e-4).toFixed(q * 1e-4 < 0.01 ? 4 : 3)}</text>`;
+    }
+  });
+  s += `<text x="8" y="16" fill="${T.gray}" style="font-size:11px">node T (°C) · R between nodes (K cm² W⁻¹) · C to ground (J cm⁻² K⁻¹) · heat in (W cm⁻²)</text>`;
+  s += `<text x="${x0}" y="${H - 6}" text-anchor="middle" fill="${T.gray}" style="font-size:11px">anode side</text><text x="${x1}" y="${H - 6}" text-anchor="middle" fill="${T.gray}" style="font-size:11px">cathode side</text>`;
+  return s + "</svg>";
+}
+
+const host = document.getElementById("fuelcell-network");
+if (host) mount(host);

@@ -1,11 +1,12 @@
 // Interactive HT-PEM fuel cell (three.js), bundled by Vite into assets/3d/fuelcell.js.
 // Mounts into <div id="fuelcell-3d"></div>. Units: 1 scene unit ≈ 0.1 mm across the MEA (layers not to scale).
-// The polarisation curve and acid profile are illustrative, not simulation or measurement results.
+// The cell voltage comes from the calibrated cell model in 3d/fuelcell-model.js; the acid profile is illustrative.
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { CSS2DRenderer, CSS2DObject } from "three/addons/renderers/CSS2DRenderer.js";
+import { solve as solveCell } from "./fuelcell-model.js";
 
 // ------------------------------------------------------------------ layout (x = through-plane, y = along the channels, z = across)
 const X = {
@@ -40,12 +41,15 @@ const ACID_STOPS = [
   [1.0, "#7d5a6b"],
 ];
 
-// ------------------------------------------------------------------ illustrative models
-// cell voltage: activation (Tafel) + ohmic + a little concentration loss
+// ------------------------------------------------------------------ models
+// cell voltage from the calibrated along-channel model (coupled to the thermal network), cached per 0.01 A cm-2
+const vCache = new Map();
 function cellVoltage(i) {
-  return 1.0 - 0.06 * Math.log(i / 0.002) - 0.22 * i - 0.05 * Math.pow(i / I_MAX, 4);
+  const key = Math.round(i * 100);
+  if (!vCache.has(key)) vCache.set(key, solveCell({}, key / 100, { ny: 20, nx: 4, iters: 4 }).V);
+  return vCache.get(key);
 }
-// how strongly acid migrates towards the anode: weak at low load, much stronger above ~0.4 A cm-2
+// illustrative: how strongly acid migrates towards the anode, weak at low load, much stronger above ~0.4 A cm-2
 function migration(i) {
   return smoothstep(0.15, 0.65, i);
 }
@@ -212,7 +216,7 @@ function mount(root) {
     legend.map(([k, n]) => '<i style="--c:' + SPECIES[k] + '"></i>' + n).join("") +
     "</span>" +
     '<span class="fc-bar"><em>H₃PO₄ low</em><i></i><em>high</em></span>' +
-    '<span class="fc-note">Illustrative model, not a simulation result</span>';
+    '<span class="fc-note">Voltage from the cell model below · acid view illustrative</span>';
   ui.appendChild(readout);
   readout.querySelector(".fc-bar i").style.background =
     "linear-gradient(90deg," + ACID_STOPS.map(([t, c]) => c + " " + (t * 100).toFixed(0) + "%").join(",") + ")";

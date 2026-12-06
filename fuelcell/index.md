@@ -63,7 +63,102 @@ Drag to orbit the model, move the current-density slider to change the load, and
 - **Load.** Raising the current density consumes more of the reactants and speeds up the transport, while the cell voltage falls along the polarisation curve.
 - **Phosphoric acid migration.** The acid is not bound to the polymer, so under load it can move from the cathode towards the anode. Operando X-ray imaging has shown this migration becomes much stronger at high current densities, roughly above 0.4 A cm⁻², and can flood the anode gas diffusion layer. The acid view shows this trend.
 
-The voltage, power and acid profiles come from a simple illustrative model chosen to show these trends. They are not simulation or measurement results.
+The voltage and power in the 3D view come from the calibrated cell model described below. The acid profile is still an illustrative trend, not a simulation result.
+
+{% include section.html %}
+
+## Cell model and equivalent thermal network
+
+The numbers behind the 3D view come from a steady-state model of one HT-PEM cell, 50 cm² active area, running on hydrogen and air at ambient pressure.
+It is small enough to solve in your browser in a few tens of milliseconds, so everything below is live: change the load, the coolant or the thermal properties and the network, the profiles and the polarisation curve update together.
+
+- **Along the channel.** Co-flow hydrogen and air channels are split into segments. All segments share one cell voltage, so the local current density adjusts to the local oxygen partial pressure and temperature, and the gas compositions are marched from inlet to outlet.
+- **Electrochemistry.** Nernst potential from the local temperature and partial pressures; Tafel oxygen reduction with Arrhenius kinetics (E<sub>a</sub> = 72.4 kJ mol⁻¹) and a small hydrogen crossover current; Butler–Volmer hydrogen oxidation; PBI/H₃PO₄ membrane conductivity with Arrhenius temperature dependence; oxygen transport through the gas diffusion layer (Bruggeman-corrected diffusion) and the acid film over the catalyst.
+- **Calibration.** The cathode exchange current density, transfer coefficient and electronic resistance are fitted to a Celtec-P1000 MEA at 160 °C with H₂/air stoichiometry 1.2/2.0: 0.95 V at open circuit, 0.648 V at 0.2 A cm⁻² and 0.09 Ω cm² high-frequency resistance [1, 2]. The resulting Tafel slope is about 114 mV per decade.
+- **Heat sources.** Reversible (entropic) heat and the oxygen reduction overpotential in the cathode catalyst layer, the hydrogen oxidation overpotential in the anode catalyst layer, Joule heating in the membrane and at the plate/GDL contacts. Together they equal (E<sub>TH</sub> − V) i, the difference between the thermoneutral voltage (1.25 V) and the cell voltage, times the current density.
+- **Equivalent thermal network.** At every segment the cell is a one-dimensional resistance–capacitance (Cauer) ladder through its thickness: bipolar plate, gas diffusion layer, catalyst layer, membrane, catalyst layer, gas diffusion layer, bipolar plate, each split into finite volumes, with a contact resistance where the plates touch the GDL ribs and a convective film to the coolant on both faces. The coolant warms along the channel by an energy balance. Temperatures and electrochemistry are iterated until they agree.
+- **Thermal impedance.** Solving the eigenproblem of the discretised network gives the exact Foster form of the transient thermal impedance of the cathode catalyst layer, Z<sub>th</sub>(t) = Σ R<sub>i</sub>(1 − e<sup>−t/τ<sub>i</sub></sup>): how fast the hottest layer heats up after a step in load, and which layers set each time scale.
+
+<style>
+  #fuelcell-network { margin: 24px 0 8px; font-size: 15px; }
+  #fuelcell-network:empty::before { content: "Loading the cell model…"; color: var(--gray); font-family: var(--code); font-size: 12px; }
+  #fuelcell-network .fn-ui { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px 22px; align-items: center; padding: 14px 16px; border: 1px solid var(--light-gray); border-radius: 10px; background: var(--panel); }
+  #fuelcell-network .fn-ctl { display: grid; grid-template-columns: 1fr; gap: 2px; font-family: var(--code); font-size: 12px; color: var(--gray); }
+  #fuelcell-network .fn-ctl span { display: flex; justify-content: space-between; }
+  #fuelcell-network .fn-ctl input { width: 100%; accent-color: var(--primary); }
+  #fuelcell-network .fn-ctl b { color: var(--text); font-weight: 500; }
+  #fuelcell-network .fn-btn { justify-self: start; font-family: var(--code); font-size: 12px; color: var(--text); background: transparent; border: 1px solid var(--light-gray); border-radius: 6px; padding: 6px 12px; cursor: pointer; }
+  #fuelcell-network .fn-readout { display: flex; flex-wrap: wrap; gap: 8px 24px; margin: 14px 2px; font-family: var(--code); }
+  #fuelcell-network .fn-readout span { display: grid; }
+  #fuelcell-network .fn-readout em { font-style: normal; font-size: 11px; color: var(--gray); }
+  #fuelcell-network .fn-readout b { font-size: 16px; font-weight: 500; color: var(--text); }
+  #fuelcell-network .fn-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 16px; margin: 16px 0; }
+  #fuelcell-network .fn-card { border: 1px solid var(--light-gray); border-radius: 10px; padding: 12px 14px; background: color-mix(in srgb, var(--background-alt) 45%, transparent); min-width: 0; }
+  #fuelcell-network .fn-grid .fn-grid .fn-card { background: transparent; }
+  #fuelcell-network .fn-wide { margin: 16px 0; }
+  #fuelcell-network .fn-h { margin: 0 0 8px; font-size: 13px; font-family: var(--code); font-weight: 500; letter-spacing: 0.3px; color: var(--text); }
+  #fuelcell-network .fn-cv { display: block; width: 100%; height: 280px; }
+  #fuelcell-network .fn-cv-s { height: 260px; }
+  #fuelcell-network .fn-svg { overflow-x: auto; }
+  #fuelcell-network .fn-svg svg { display: block; width: 100%; min-width: 640px; height: auto; }
+  #fuelcell-network .fn-table { overflow-x: auto; }
+  #fuelcell-network table { width: 100%; border-collapse: collapse; margin: 10px 0 4px; font-family: var(--code); font-size: 12px; }
+  #fuelcell-network th, #fuelcell-network td { text-align: left; padding: 4px 8px; border-bottom: 1px solid var(--light-gray); }
+  #fuelcell-network th { color: var(--gray); font-weight: 500; }
+  #fuelcell-network td small { color: var(--gray); }
+  #fuelcell-network tr.fn-pick td { background: color-mix(in srgb, var(--primary) 18%, transparent); font-weight: 600; }
+  #fuelcell-network .fn-note { font-size: 13px; color: var(--gray); margin: 6px 0 0; }
+  @media (max-width: 700px) { #fuelcell-network .fn-grid { grid-template-columns: 1fr; } #fuelcell-network .fn-cv { height: 240px; } }
+</style>
+
+<div id="fuelcell-network"></div>
+
+<script type="module" src="{{ '/assets/3d/fuelcell-network.js' | relative_url }}"></script>
+
+{% include section.html %}
+
+## Grid independence
+
+The model has two numerical grids: the number of segments along the channel and the number of finite volumes in each layer through the thickness.
+Each was refined by a factor of two at a time with the other held fine, at 0.6 A cm⁻² where gradients are steep, and the grid convergence index (GCI) of Celik et al. [3] was computed for every triplet of grids.
+Both grids converge at the expected second order (observed p ≈ 2).
+
+| Segments along the channel | Cell voltage (V) | Mean cathode-CL T (°C) | Current non-uniformity σ/ī | GCI voltage | GCI mean T | GCI σ/ī |
+|---|---|---|---|---|---|---|
+| 5 | 0.51335 | 166.461 | 0.1915 | – | – | – |
+| 10 | 0.51328 | 166.472 | 0.1973 | – | – | – |
+| 20 | 0.51330 | 166.475 | 0.1993 | 0.001 % | 0.024 % | 0.689 % |
+| **40** | **0.51331** | **166.476** | **0.1999** | **0.004 %** | **0.006 %** | **0.181 %** |
+| 80 | 0.51331 | 166.476 | 0.2001 | 0.00043 % | 0.002 % | 0.043 % |
+| 160 | 0.51331 | 166.476 | 0.2002 | 0.00009 % | 0.00038 % | 0.010 % |
+| 320 | 0.51331 | 166.476 | 0.2002 | 0.00002 % | 0.00009 % | 0.002 % |
+
+| Volumes per layer | Nodes through the cell | Mean cathode-CL rise (K) | Z<sub>th</sub>(0.1 s) (K cm² W⁻¹) | R<sub>th</sub> (K cm² W⁻¹) | GCI rise | GCI Z<sub>th</sub>(0.1 s) | GCI R<sub>th</sub> |
+|---|---|---|---|---|---|---|---|
+| 1 | 7 | 6.5233 | 3.1340 | 7.6443 | – | – | – |
+| 2 | 14 | 6.4871 | 2.9887 | 7.5599 | – | – | – |
+| 4 | 28 | 6.4781 | 2.9529 | 7.5388 | 0.058 % | 0.497 % | 0.117 % |
+| **8** | **56** | **6.4758** | **2.9440** | **7.5336** | **0.015 %** | **0.126 %** | **0.029 %** |
+| 16 | 112 | 6.4753 | 2.9417 | 7.5322 | 0.004 % | 0.032 % | 0.007 % |
+| 32 | 224 | 6.4751 | 2.9412 | 7.5319 | 0.00091 % | 0.008 % | 0.002 % |
+| 64 | 448 | 6.4751 | 2.9410 | 7.5318 | 0.00023 % | 0.002 % | 0.00046 % |
+
+The current non-uniformity is the most demanding quantity along the channel and the short-time thermal impedance the most demanding through the thickness.
+**The model uses 40 segments and 8 volumes per layer (56 nodes through the cell, 2,240 in total)**: the coarsest grid for which every monitored quantity has GCI below 0.2 %, at about 20 ms per solve.
+Doubling either grid changes the cell voltage by less than 0.001 % and the catalyst-layer temperature rise by less than 0.02 %.
+
+### Limits of the model
+
+The model is steady and one-dimensional through the thickness: it does not resolve the rib/channel pattern in the plane, liquid water (there is none at 160 °C) or phosphoric acid migration, and the thermal properties are typical literature values rather than measurements on our cells.
+It is a calibrated engineering model for trends and design studies, not a validated prediction for a specific stack.
+
+### References
+
+1. Celtec-P1000 MEA performance data at 160 °C, H₂/air 1.2/2.0, ambient pressure, as reported in DOE/OSTI technical report 936594.
+2. Membrane conductivity of acid-doped PBI, up to about 0.13 S cm⁻¹ at 160 °C for high doping levels.
+3. I. B. Celik, U. Ghia, P. J. Roache, C. J. Freitas, H. Coleman and P. E. Raad, "Procedure for estimation and reporting of uncertainty due to discretization in CFD applications", *Journal of Fluids Engineering* 130 (2008) 078001.
+
+{% include section.html %}
 
 {%
   include button.html

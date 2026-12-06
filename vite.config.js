@@ -16,6 +16,7 @@ export default defineConfig({
       input: {
         coldplate: resolve(import.meta.dirname, "3d/coldplate.js"),
         fuelcell: resolve(import.meta.dirname, "3d/fuelcell.js"),
+        "fuelcell-network": resolve(import.meta.dirname, "3d/fuelcell-network.js"),
         vaporchamber: resolve(import.meta.dirname, "3d/vaporchamber.js"),
         heatpipe: resolve(import.meta.dirname, "3d/heatpipe.js"),
         aivc: resolve(import.meta.dirname, "3d/aivc.js"),
