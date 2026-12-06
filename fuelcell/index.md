@@ -80,35 +80,42 @@ It is small enough to solve in your browser in a few tens of milliseconds, so ev
 - **Thermal impedance.** Solving the eigenproblem of the discretised network gives the exact Foster form of the transient thermal impedance of the cathode catalyst layer, Z<sub>th</sub>(t) = Σ R<sub>i</sub>(1 − e<sup>−t/τ<sub>i</sub></sup>): how fast the hottest layer heats up after a step in load, and which layers set each time scale.
 
 <style>
-  :is(#fuelcell-network, #fuelcell-eis) { margin: 24px 0 8px; font-size: 15px; }
-  :is(#fuelcell-network, #fuelcell-eis):empty::before { content: "Loading the cell model…"; color: var(--gray); font-family: var(--code); font-size: 12px; }
-  :is(#fuelcell-network, #fuelcell-eis) .fn-ui { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px 22px; align-items: center; padding: 14px 16px; border: 1px solid var(--light-gray); border-radius: 10px; background: var(--panel); }
-  :is(#fuelcell-network, #fuelcell-eis) .fn-ctl { display: grid; grid-template-columns: 1fr; gap: 2px; font-family: var(--code); font-size: 12px; color: var(--gray); }
-  :is(#fuelcell-network, #fuelcell-eis) .fn-ctl span { display: flex; justify-content: space-between; }
-  :is(#fuelcell-network, #fuelcell-eis) .fn-ctl input { width: 100%; accent-color: var(--primary); }
-  :is(#fuelcell-network, #fuelcell-eis) .fn-ctl b { color: var(--text); font-weight: 500; }
-  :is(#fuelcell-network, #fuelcell-eis) .fn-btn { justify-self: start; font-family: var(--code); font-size: 12px; color: var(--text); background: transparent; border: 1px solid var(--light-gray); border-radius: 6px; padding: 6px 12px; cursor: pointer; }
-  :is(#fuelcell-network, #fuelcell-eis) .fn-readout { display: flex; flex-wrap: wrap; gap: 8px 24px; margin: 14px 2px; font-family: var(--code); }
-  :is(#fuelcell-network, #fuelcell-eis) .fn-readout span { display: grid; }
-  :is(#fuelcell-network, #fuelcell-eis) .fn-readout em { font-style: normal; font-size: 11px; color: var(--gray); }
-  :is(#fuelcell-network, #fuelcell-eis) .fn-readout b { font-size: 16px; font-weight: 500; color: var(--text); }
-  :is(#fuelcell-network, #fuelcell-eis) .fn-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 16px; margin: 16px 0; }
-  :is(#fuelcell-network, #fuelcell-eis) .fn-card { border: 1px solid var(--light-gray); border-radius: 10px; padding: 12px 14px; background: color-mix(in srgb, var(--background-alt) 45%, transparent); min-width: 0; }
-  :is(#fuelcell-network, #fuelcell-eis) .fn-grid .fn-grid .fn-card { background: transparent; }
-  :is(#fuelcell-network, #fuelcell-eis) .fn-wide { margin: 16px 0; }
-  :is(#fuelcell-network, #fuelcell-eis) .fn-h { margin: 0 0 8px; font-size: 13px; font-family: var(--code); font-weight: 500; letter-spacing: 0.3px; color: var(--text); }
-  :is(#fuelcell-network, #fuelcell-eis) .fn-cv { display: block; width: 100%; height: 280px; }
-  :is(#fuelcell-network, #fuelcell-eis) .fn-cv-s { height: 260px; }
-  :is(#fuelcell-network, #fuelcell-eis) .fn-svg { overflow-x: auto; }
-  :is(#fuelcell-network, #fuelcell-eis) .fn-svg svg { display: block; width: 100%; min-width: 640px; height: auto; }
-  :is(#fuelcell-network, #fuelcell-eis) .fn-table { overflow-x: auto; }
-  :is(#fuelcell-network, #fuelcell-eis) table { width: 100%; border-collapse: collapse; margin: 10px 0 4px; font-family: var(--code); font-size: 12px; }
-  :is(#fuelcell-network, #fuelcell-eis) th, :is(#fuelcell-network, #fuelcell-eis) td { text-align: left; padding: 4px 8px; border-bottom: 1px solid var(--light-gray); }
-  :is(#fuelcell-network, #fuelcell-eis) th { color: var(--gray); font-weight: 500; }
-  :is(#fuelcell-network, #fuelcell-eis) td small { color: var(--gray); }
-  :is(#fuelcell-network, #fuelcell-eis) tr.fn-pick td { background: color-mix(in srgb, var(--primary) 18%, transparent); font-weight: 600; }
-  :is(#fuelcell-network, #fuelcell-eis) .fn-note { font-size: 13px; color: var(--gray); margin: 6px 0 0; }
-  @media (max-width: 700px) { :is(#fuelcell-network, #fuelcell-eis) .fn-grid { grid-template-columns: 1fr; } :is(#fuelcell-network, #fuelcell-eis) .fn-cv { height: 240px; } }
+  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults) { margin: 24px 0 8px; font-size: 15px; }
+  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults):empty::before { content: "Loading the cell model…"; color: var(--gray); font-family: var(--code); font-size: 12px; }
+  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults) .fn-ui { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px 22px; align-items: center; padding: 14px 16px; border: 1px solid var(--light-gray); border-radius: 10px; background: var(--panel); }
+  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults) .fn-ctl { display: grid; grid-template-columns: 1fr; gap: 2px; font-family: var(--code); font-size: 12px; color: var(--gray); }
+  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults) .fn-ctl span { display: flex; justify-content: space-between; }
+  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults) .fn-ctl input { width: 100%; accent-color: var(--primary); }
+  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults) .fn-ctl b { color: var(--text); font-weight: 500; }
+  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults) .fn-btn { justify-self: start; font-family: var(--code); font-size: 12px; color: var(--text); background: transparent; border: 1px solid var(--light-gray); border-radius: 6px; padding: 6px 12px; cursor: pointer; }
+  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults) .fn-readout { display: flex; flex-wrap: wrap; gap: 8px 24px; margin: 14px 2px; font-family: var(--code); }
+  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults) .fn-readout span { display: grid; }
+  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults) .fn-readout em { font-style: normal; font-size: 11px; color: var(--gray); }
+  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults) .fn-readout b { font-size: 16px; font-weight: 500; color: var(--text); }
+  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults) .fn-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 16px; margin: 16px 0; }
+  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults) .fn-card { border: 1px solid var(--light-gray); border-radius: 10px; padding: 12px 14px; background: color-mix(in srgb, var(--background-alt) 45%, transparent); min-width: 0; }
+  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults) .fn-grid .fn-grid .fn-card { background: transparent; }
+  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults) .fn-wide { margin: 16px 0; }
+  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults) .fn-h { margin: 0 0 8px; font-size: 13px; font-family: var(--code); font-weight: 500; letter-spacing: 0.3px; color: var(--text); }
+  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults) .fn-cv { display: block; width: 100%; height: 280px; }
+  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults) .fn-cv-s { height: 260px; }
+  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults) .fn-svg { overflow-x: auto; }
+  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults) .fn-svg svg { display: block; width: 100%; min-width: 640px; height: auto; }
+  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults) .fn-table { overflow-x: auto; }
+  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults) table { width: 100%; border-collapse: collapse; margin: 10px 0 4px; font-family: var(--code); font-size: 12px; }
+  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults) th, :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults) td { text-align: left; padding: 4px 8px; border-bottom: 1px solid var(--light-gray); }
+  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults) th { color: var(--gray); font-weight: 500; }
+  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults) td small { color: var(--gray); }
+  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults) tr.fn-pick td { background: color-mix(in srgb, var(--primary) 18%, transparent); font-weight: 600; }
+  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults) .fn-note { font-size: 13px; color: var(--gray); margin: 6px 0 0; }
+  #fuelcell-faults .fn-seg { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; }
+  #fuelcell-faults .fn-chip { font-family: var(--code); font-size: 12px; color: var(--gray); background: transparent; border: 1px solid var(--light-gray); border-radius: 14px; padding: 5px 11px; cursor: pointer; }
+  #fuelcell-faults .fn-chip:hover { color: var(--text); }
+  #fuelcell-faults .fn-chip[aria-pressed="true"] { color: var(--text); background: color-mix(in srgb, var(--primary) 22%, transparent); border-color: var(--primary); }
+  #fuelcell-faults td.fn-mid { background: color-mix(in srgb, #d9a275 18%, transparent); }
+  #fuelcell-faults td.fn-hi { background: color-mix(in srgb, #c0755f 30%, transparent); font-weight: 600; }
+  #fuelcell-faults:empty::before { content: "Loading the fault study…"; color: var(--gray); font-family: var(--code); font-size: 12px; }
+  @media (max-width: 700px) { :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults) .fn-grid { grid-template-columns: 1fr; } :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults) .fn-cv { height: 240px; } }
 </style>
 
 <div id="fuelcell-network"></div>
@@ -168,6 +175,34 @@ The model's own checks:
 - **Grid.** Along the channel the perturbation equations are solved with a second-order box scheme. At 0.6 A cm⁻² the impedance at 0.01 Hz and 1 Hz and the thermal contribution all have GCI below 0.01 % for 40 segments and 8 volumes per layer, with observed orders between 1.9 and 2.0.
 
 The double-layer capacitance, the CPE exponent and the time constant of the acid film are literature or assumed values, not fitted to our cells. The predicted ORR arc peaks at a higher frequency than in measured spectra (10–50 Hz [4]). This points to proton transport in the catalyst layer, which the model does not resolve. Fitting these parameters to measured spectra of our own MEAs is the next step.
+
+{% include section.html %}
+
+## Fault fingerprints
+
+The review by Wang et al. [6] collects how common fuel-cell faults change the Nyquist plot (their Table 3). The same model can produce these fingerprints for an HT-PEM cell, so each signature can be traced to a physical cause.
+Every fault is a change of model parameters scaled by a severity from 0 to 1:
+
+- **Phosphoric acid loss:** the membrane conductivity falls.
+- **Catalyst (ECSA) loss:** the ORR exchange current density falls.
+- **Carbon corrosion of the cathode:** a smaller part of the active area is lost, the O₂ transport resistance of the acid film rises, the contact resistance rises and the double-layer capacitance falls.
+- **Air starvation:** the air stoichiometry falls.
+- **CO poisoning of the anode:** CO blocks a fraction θ of the Pt sites. Hydrogen oxidation needs two free sites, so the anode exchange current density scales with (1 − θ)².
+- **Coolant flow loss and degraded plate/GDL thermal contact:** these two thermal faults are not in the review, but the thermal network makes them visible.
+
+The parameter changes are illustrative and not fitted to aged cells. What the model gives is the direction and relative size of each fingerprint.
+
+<div id="fuelcell-faults"></div>
+
+How the fingerprints compare with the review's table:
+
+- **Matches.**
+  - Acid loss moves the HFR, so the whole spectrum shifts right.
+  - Air starvation enlarges the low-frequency channel arc.
+  - CO poisoning grows the electrode arc on its high-frequency side, so the arc's peak frequency rises.
+  - Carbon corrosion raises the resistance at every frequency.
+- **ECSA loss.** In the model, ECSA loss on its own barely changes the spectrum. With Tafel kinetics the charge-transfer resistance is the Tafel slope divided by the current, whatever the exchange current density. So losing active area costs voltage at the same current but leaves R_ct almost unchanged; only the small temperature change moves it. The growth of R_ct reported for degraded catalysts therefore points to other mechanisms, such as worse proton and O₂ transport inside the catalyst layer, which the model does not resolve. At a fixed current, EIS alone may miss pure ECSA loss.
+- **Thermal faults.** They leave the HFR and the electrode and channel arcs almost unchanged. Their signature is a larger low-frequency inductive loop, the thermal contribution, together with a hotter cell. This gives a way to detect cooling problems from the electrical spectrum.
 
 {% include section.html %}
 

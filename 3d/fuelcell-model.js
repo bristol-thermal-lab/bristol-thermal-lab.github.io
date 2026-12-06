@@ -54,6 +54,7 @@ export const DEFAULTS = {
   CdlA: 0.0109, nA: 0.9, // anode double layer, taken equal to the cathode (assumed)
   hCh: 1.0e-3, // cathode channel depth, m (Vang et al. 2015: 1 mm deep, 1.2 mm wide, 1.2 mm lands)
   tauFilm: 1e-4, // diffusion time constant of the H3PO4 film over the cathode catalyst, s (assumed)
+  thetaCO: 0, // fraction of anode Pt sites blocked by CO (fault studies); HOR needs two free sites, i0a ∝ (1 − θ)²
   Lplate: 1.5e-3, kPlate: 20, cPlate: 1.71e6, // m, W/(m K), J/(m³ K)
   kGdl: 0.5, cGdl: 3.6e5,
   Lcl: 20e-6, kCl: 0.27, cCl: 0.9e6,
@@ -175,7 +176,8 @@ function localV(P, i, s) {
   const pO2cl = s.pO2 * (1 - i / iL);
   const i0 = P.i0ref * Math.exp((-P.EaORR / RG) * (1 / s.Tcc - 1 / 433.15)) * (pO2cl / 0.21);
   const etaC = ((RG * s.Tcc) / (P.alphaC * F)) * Math.log((i + P.iX) / i0);
-  const etaA = ((RG * s.Tca) / F) * Math.asinh(i / (2 * P.i0a));
+  const i0a = P.i0a * (1 - P.thetaCO) ** 2;
+  const etaA = ((RG * s.Tca) / F) * Math.asinh(i / (2 * i0a));
   const Rm = (P.Lmem * 100) / sigma(P, s.Tm); // ohm cm²
   const E = eRev(s.Tcc, s.pH2, s.pO2, s.pH2O);
   return { V: E - etaC - etaA - i * (Rm + P.Rel), E, etaC, etaA, Rm, iL, pO2cl };
@@ -523,7 +525,8 @@ function linearise(res) {
     const dT = 0.01, Kt = (g.pO2 / iLim(P, Tgc + dT, g.pO2) - g.pO2 / iLim(P, Tgc - dT, g.pO2)) / (2 * dT);
     const Rct = bC / (i + P.iX), betaP = -bC / g.pO2cl, Rmt = -betaP * K;
     const betaT = g.etaC / g.Tcc - P.EaORR / (P.alphaC * F * g.Tcc);
-    const x = i / (2 * P.i0a), RctA = (RG * g.Tca) / F / (2 * P.i0a * Math.sqrt(1 + x * x));
+    const i0a = P.i0a * (1 - P.thetaCO) ** 2;
+    const x = i / (2 * i0a), RctA = (RG * g.Tca) / F / (2 * i0a * Math.sqrt(1 + x * x));
     const ET = DS / (2 * F) + (RG / (2 * F)) * Math.log((P.p * Math.sqrt(g.pO2)) / Math.max(g.pH2O, 1e-6));
     const Ep = (RG * g.Tcc) / (4 * F * g.pO2), Ew = -(RG * g.Tcc) / (2 * F * Math.max(g.pH2O, 1e-6));
     const dRm = (-g.Rm * P.EaSig) / (RG * g.Tm * g.Tm);

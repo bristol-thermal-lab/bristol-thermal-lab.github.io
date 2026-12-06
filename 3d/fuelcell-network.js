@@ -267,6 +267,151 @@ function mount(root) {
   }
   const FREQ = Array.from({ length: 81 }, (_, k) => Math.pow(10, -3 + k / 10)); // 1 mHz to 100 kHz, 10 per decade
 
+  // fault fingerprints block
+  const faultHost = document.getElementById("fuelcell-faults");
+  const FAULTS = [
+    { key: "acid", name: "Phosphoric acid loss", group: "material", p: (P, s) => ({ sigRef: P.sigRef * (1 - 0.6 * s) }), what: (s) => `membrane conductivity −${(60 * s).toFixed(0)} %`, review: "HF resistance up, spectrum shifts right" },
+    { key: "ecsa", name: "Catalyst (ECSA) loss", group: "material", p: (P, s) => ({ i0ref: P.i0ref * (1 - 0.8 * s) }), what: (s) => `active Pt area −${(80 * s).toFixed(0)} %`, review: "HF unchanged, mid-frequency R_ct up" },
+    { key: "corr", name: "Carbon corrosion", group: "material", p: (P, s) => ({ i0ref: P.i0ref * (1 - 0.5 * s), Rfilm: P.Rfilm * (1 + 1.5 * s), Rel: P.Rel * (1 + 0.5 * s), CdlC: P.CdlC * (1 - 0.5 * s) }), what: (s) => `Pt area −${(50 * s).toFixed(0)} %, O₂ film resistance +${(150 * s).toFixed(0)} %, contact +${(50 * s).toFixed(0)} %, C_dl −${(50 * s).toFixed(0)} %`, review: "HF, mid- and low-frequency resistance all up" },
+    { key: "starv", name: "Air starvation", group: "operating", p: (P, s) => ({ lamAir: P.lamAir * (1 - 0.45 * s) }), what: (s, P) => `air stoichiometry ${(P.lamAir * (1 - 0.45 * s)).toFixed(2)}`, review: "low-frequency arc grows or deforms" },
+    { key: "co", name: "CO poisoning (anode)", group: "operating", p: (P, s) => ({ thetaCO: 0.95 * s }), what: (s) => `${(95 * s).toFixed(0)} % of anode Pt sites blocked`, review: "charge-transfer resistance up, above ~100 Hz only" },
+    { key: "cool", name: "Coolant flow loss", group: "thermal", p: (P, s) => ({ Ccool: P.Ccool * (1 - 0.8 * s) }), what: (s) => `coolant flow −${(80 * s).toFixed(0)} %`, review: "not covered" },
+    { key: "contact", name: "Plate/GDL thermal contact loss", group: "thermal", p: (P, s) => ({ RcTh: P.RcTh * (1 + 4 * s) }), what: (s) => `contact resistance ×${(1 + 4 * s).toFixed(1)}`, review: "not covered" },
+  ];
+  const fstate = { k: 0, s: 0.5 };
+  const Fz = {};
+  if (faultHost) {
+    faultHost.innerHTML = "";
+    const fui = el("div", "fn-ui");
+    const grp = el("div", "fn-seg");
+    FAULTS.forEach((f, k) => {
+      const b = el("button", "fn-chip", f.name); b.type = "button";
+      b.setAttribute("aria-pressed", k === fstate.k);
+      b.addEventListener("click", () => { fstate.k = k; grp.querySelectorAll("button").forEach((x, j) => x.setAttribute("aria-pressed", j === k)); scheduleFault(); });
+      grp.appendChild(b);
+    });
+    fui.appendChild(grp);
+    const lab = el("label", "fn-ctl");
+    lab.innerHTML = `<span>Severity</span><input type="range" min="0" max="1" step="0.05" value="${fstate.s}" aria-label="Fault severity"><b></b>`;
+    Fz.sev = lab.querySelector("input"); Fz.sevOut = lab.querySelector("b");
+    Fz.sev.addEventListener("input", () => { fstate.s = parseFloat(Fz.sev.value); scheduleFault(); });
+    fui.appendChild(lab);
+    addSlider(controls[0], fui);
+    faultHost.appendChild(fui);
+    Fz.readout = el("div", "fn-readout"); faultHost.appendChild(Fz.readout);
+    const g = el("div", "fn-grid"); faultHost.appendChild(g);
+    Fz.nyq = chartCard(g, "Nyquist plot: healthy vs faulted");
+    Fz.bars = chartCard(g, "Where the resistance changes (DC contributions)");
+    Fz.drt = chartCard(g, "DRT: healthy vs faulted");
+    Fz.polc = chartCard(g, "Polarisation curve: healthy vs faulted");
+    const mc = card("Fingerprint matrix (all faults at half severity, current operating point)", "fn-wide");
+    Fz.matrix = el("div", "fn-table"); mc.body.appendChild(Fz.matrix);
+    faultHost.appendChild(mc.el);
+  }
+  let fault = null, matrix = null, fTimer = 0, mTimer = 0;
+  function spectra(p) {
+    const r = solve(p, state.i, { ...GRID, iters: 10 });
+    r.P.CdlA = r.P.CdlC;
+    const full = impedance(r, FREQ), iso = impedance(r, FREQ, { thermal: false }), el0 = impedance(r, FREQ, { thermal: false, channel: false });
+    const hfr = full[full.length - 1].re;
+    const pk = el0.reduce((a, b) => (b.im < a.im ? b : a)).f;
+    return { r, full, iso, el0, hfr, Rel: el0[0].re - hfr, Rch: iso[0].re - el0[0].re, Rth: full[0].re - iso[0].re, fpk: pk };
+  }
+  function scheduleFault() {
+    if (!faultHost) return;
+    Fz.sevOut.textContent = (100 * fstate.s).toFixed(0) + " %";
+    clearTimeout(fTimer);
+    fTimer = setTimeout(() => {
+      const f = FAULTS[fstate.k];
+      const base = spectra(params);
+      const fp = { ...params, ...f.p(params, fstate.s) };
+      const flt = spectra(fp);
+      const list = []; for (let i = 0.02; i <= 1.2001; i += 0.06) list.push(+i.toFixed(2));
+      fault = { f, base, flt, dBase: drt(base.iso, { lambda: 0.01, tauMax: 1e3, sign: 1 }), dFlt: drt(flt.iso, { lambda: 0.01, tauMax: 1e3, sign: 1 }),
+        pb: polarisation(params, list).filter((q) => q.V > 0.05), pf: polarisation(fp, list).filter((q) => q.V > 0.05) };
+      renderFault();
+    }, 60);
+    clearTimeout(mTimer);
+    mTimer = setTimeout(runMatrix, 400);
+  }
+  let mKey = "";
+  function runMatrix() {
+    const key = JSON.stringify(params) + state.i;
+    if (key === mKey && matrix) return;
+    mKey = key;
+    Fz.matrix.innerHTML = `<p class="fn-note">Computing the fingerprint matrix…</p>`;
+    const rows = [], jobs = [() => rows.push({ base: spectra(params) })];
+    for (const f of FAULTS) jobs.push(() => rows.push({ f, s: spectra({ ...params, ...f.p(params, 0.5) }) }));
+    const step = () => { const j = jobs.shift(); if (j) { j(); setTimeout(step, 0); } else { matrix = rows; renderMatrix(); } };
+    setTimeout(step, 0);
+  }
+  function renderMatrix() {
+    const base = matrix[0].base, m = (v) => (v >= 0 ? "+" : "−") + Math.abs(v * 1e3).toFixed(v * 1e3 > -10 && v * 1e3 < 10 ? 1 : 0);
+    const cell = (v, ref) => { const d = v - ref, rel = Math.abs(d) / Math.max(Math.abs(ref), 1e-3); return `<td class="${rel > 0.1 ? "fn-hi" : rel > 0.03 ? "fn-mid" : ""}">${m(d)}</td>`; };
+    Fz.matrix.innerHTML = `<table><thead><tr><th>Fault (half severity)</th><th>ΔV (mV)</th><th>ΔHFR</th><th>ΔR electrodes</th><th>ΔR channel</th><th>ΔR thermal</th><th>electrode-arc peak</th><th>ΔT<sub>max</sub> (K)</th><th>Review, Table 3 [6]</th></tr></thead><tbody>` +
+      matrix.slice(1).map(({ f, s }) => `<tr><td>${f.name}<br><small>${f.what(0.5, params)}</small></td><td>${((s.r.V - base.r.V) * 1e3).toFixed(1)}</td>${cell(s.hfr, base.hfr)}${cell(s.Rel, base.Rel)}${cell(s.Rch, base.Rch)}${cell(s.Rth, base.Rth)}<td>${fmtF(s.fpk)}${Math.abs(Math.log10(s.fpk / base.fpk)) > 0.05 ? (s.fpk > base.fpk ? " ↑" : " ↓") : ""}</td><td>${(s.r.Tmax - base.r.Tmax).toFixed(2)}</td><td><small>${f.review}</small></td></tr>`).join("") +
+      `</tbody></table><p class="fn-note">Changes in mΩ cm² unless stated, at ${state.i.toFixed(2)} A cm⁻² against the healthy cell (HFR ${(base.hfr * 1e3).toFixed(0)}, electrodes ${(base.Rel * 1e3).toFixed(0)}, channel ${(base.Rch * 1e3).toFixed(0)}, thermal ${(base.Rth * 1e3).toFixed(1)} mΩ cm²; electrode-arc peak ${fmtF(base.fpk)}). Shading marks changes above 3 % and 10 % of the healthy value. "Electrodes" is the DC resistance of both electrodes with O₂ diffusion through the GDL and acid film; "channel" is the extra resistance from O₂ depletion along the channel; "thermal" is the electro-thermal coupling, negative because heating lowers the resistance.</p>`;
+  }
+  function drawBars(cv, cats, sets) {
+    const T = theme(), pr = Math.min(window.devicePixelRatio || 1, 2), W = cv.clientWidth, H = cv.clientHeight;
+    if (!W || !H) return;
+    cv.width = W * pr; cv.height = H * pr;
+    const ctx = cv.getContext("2d"); ctx.setTransform(pr, 0, 0, pr, 0, 0); ctx.clearRect(0, 0, W, H);
+    ctx.font = `11px ${T.font}`;
+    const m = { l: 52, r: 14, t: 26, b: 40 }, pw = W - m.l - m.r, ph = H - m.t - m.b;
+    const all = sets.flatMap((s) => s.v), hi = Math.max(0, ...all) * 1.15, lo = Math.min(0, ...all) * 1.15 - 1e-6;
+    const py = (v) => m.t + ((hi - v) / (hi - lo)) * ph;
+    ctx.strokeStyle = T.line; ctx.fillStyle = T.gray; ctx.textAlign = "right";
+    for (const v of niceTicks(lo, hi, 5)) { ctx.globalAlpha = 0.6; ctx.beginPath(); ctx.moveTo(m.l, py(v)); ctx.lineTo(m.l + pw, py(v)); ctx.stroke(); ctx.globalAlpha = 1; ctx.fillText(fmtTick(v), m.l - 6, py(v) + 4); }
+    const gw = pw / cats.length, bw = (gw * 0.7) / sets.length;
+    cats.forEach((c, k) => {
+      sets.forEach((s, j) => { const x = m.l + k * gw + gw * 0.15 + j * bw, y0 = py(0), y1 = py(s.v[k]); ctx.fillStyle = s.color; ctx.fillRect(x, Math.min(y0, y1), bw - 2, Math.abs(y1 - y0)); });
+      ctx.fillStyle = T.text; ctx.textAlign = "center"; ctx.fillText(c, m.l + k * gw + gw / 2, m.t + ph + 16);
+    });
+    ctx.strokeStyle = T.gray; ctx.beginPath(); ctx.moveTo(m.l, py(0)); ctx.lineTo(m.l + pw, py(0)); ctx.stroke();
+    ctx.save(); ctx.translate(12, m.t + ph / 2); ctx.rotate(-Math.PI / 2); ctx.textAlign = "center"; ctx.fillStyle = T.text; ctx.fillText("resistance (mΩ cm²)", 0, 0); ctx.restore();
+    let x = m.l + 8; ctx.textAlign = "left";
+    for (const s of sets) { ctx.fillStyle = s.color; ctx.fillRect(x, 8, 12, 10); ctx.fillStyle = T.text; ctx.fillText(s.label, x + 16, 17); x += 30 + ctx.measureText(s.label).width; }
+  }
+  function renderFault() {
+    if (!fault) return;
+    const T = theme(), { f, base, flt } = fault;
+    Fz.readout.innerHTML = [
+      ["Fault", f.name], ["Severity", f.what(fstate.s, params)],
+      ["ΔV", ((flt.r.V - base.r.V) * 1e3).toFixed(1) + " mV"], ["ΔHFR", ((flt.hfr - base.hfr) * 1e3).toFixed(1) + " mΩ cm²"],
+      ["ΔT_max", (flt.r.Tmax - base.r.Tmax).toFixed(2) + " K"],
+    ].map(([k, v]) => `<span><em>${k}</em><b>${v}</b></span>`).join("");
+    const decade = (arr) => arr.filter((p) => Math.abs(Math.log10(p.f) - Math.round(Math.log10(p.f))) < 1e-6 && p.f >= 0.1 && p.f <= 1e4);
+    const xmax = Math.ceil((Math.max(...base.full.map((p) => p.re), ...flt.full.map((p) => p.re)) * 1.12) / 0.05) * 0.05;
+    drawChart(Fz.nyq.cv, {
+      equal: true, x: { min: 0, max: xmax, label: "Re Z (Ω cm²)" }, y: { min: -0.04, label: "−Im Z (Ω cm²)" },
+      hlines: [{ y: 0, color: T.gray }],
+      series: [
+        { pts: base.full.map((p) => [p.re, -p.im]), color: T.cool, width: 1.8, dash: [6, 3] },
+        { pts: flt.full.map((p) => [p.re, -p.im]), color: T.hot, width: 2.2, tags: decade(flt.full).map((p) => [p.re, -p.im, fmtF(p.f)]) },
+      ],
+      legend: [["healthy", T.cool, [6, 3]], ["faulted", T.hot]],
+    });
+    drawBars(Fz.bars.cv, ["HFR", "electrodes", "channel", "thermal"], [
+      { label: "healthy", color: T.cool, v: [base.hfr, base.Rel, base.Rch, base.Rth].map((v) => v * 1e3) },
+      { label: "faulted", color: T.hot, v: [flt.hfr, flt.Rel, flt.Rch, flt.Rth].map((v) => v * 1e3) },
+    ]);
+    const g0 = fault.dBase.tau.map((t, k) => [t, fault.dBase.gamma[k]]).filter(([t]) => t <= 1e2);
+    const g1 = fault.dFlt.tau.map((t, k) => [t, fault.dFlt.gamma[k]]).filter(([t]) => t <= 1e2);
+    drawChart(Fz.drt.cv, {
+      x: { min: 1e-6, max: 1e2, log: true, label: "relaxation time τ (s), isothermal" },
+      y: { min: 0, max: Math.max(...g0.map((p) => p[1]), ...g1.map((p) => p[1])) * 1.15, label: "γ (Ω cm²)" },
+      series: [{ pts: g1, color: T.hot, width: 2.2 }, { pts: g0, color: T.cool, dash: [6, 3], width: 1.8 }],
+      legend: [["healthy", T.cool, [6, 3]], ["faulted", T.hot]],
+    });
+    drawChart(Fz.polc.cv, {
+      x: { min: 0, max: 1.2, label: "current density (A cm⁻²)" }, y: { min: 0.2, max: 1.0, label: "voltage (V)" },
+      series: [{ pts: fault.pb.map((q) => [q.i, q.V]), color: T.cool, dash: [6, 3], width: 1.8 }, { pts: fault.pf.map((q) => [q.i, q.V]), color: T.hot, width: 2.2 }],
+      markers: [{ x: state.i, y: flt.r.V, color: T.hot }, { x: state.i, y: base.r.V, color: T.cool, hollow: true }],
+      legend: [["healthy", T.cool, [6, 3]], ["faulted", T.hot]],
+    });
+  }
+
   let res = null, pol = null, polKey = "", foster = null, study = null;
 
   function compute(polToo) {
@@ -289,6 +434,9 @@ function mount(root) {
       const d = 0.004, fd = (o) => solve(params, state.i + o, { ...GRID, iters: 10, feedI: state.i }).V;
       const dcFD = -(fd(d) - fd(-d)) / (2 * d);
       eis = { full, iso, el0, dz, dIso: drt(iso, { lambda: 0.01, tauMax: 1e3, sign: 1 }), dTh: drt(dz, { lambda: 0.01, tauMax: 1e3, sign: -1 }), times: eisTimes(res), dcFD };
+    }
+    if (faultHost) {
+      scheduleFault();
     }
   }
 
@@ -407,6 +555,8 @@ function mount(root) {
 
     if (study) renderStudy();
     if (eis) renderEIS();
+    if (fault) renderFault();
+    if (matrix) renderMatrix();
   }
 
   function renderStudy() {
