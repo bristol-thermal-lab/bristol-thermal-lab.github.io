@@ -66,6 +66,51 @@ The die conducts sideways only within its own footprint, so separate dies do not
 
 **Thermal budget.** At the hottest junction cell the rise above the inlet is split into the coolant temperature rise, convection plus base conduction, the TIM and the die. The TIM and die shares are divided in proportion to their 1D resistances.
 
+## The same heat sink as an RC circuit
+
+Heat conduction obeys the same equations as current in a resistor network: temperature plays the part of voltage, heat flow the part of current, thermal resistance R the part of electrical resistance, and heat capacity C = ρcV the part of capacitance.
+The model below rebuilds the heat sink in exactly that form. Every 0.5 × 0.5 mm cell becomes a ladder of resistors and capacitors running from the junction through the die, the TIM, the diamond base and the fins to the coolant. The junction power is a current source, the inlet temperature is a voltage source, and the coolant carrying heat downstream is a one-way advection element.
+It reads its inputs from the model above, so any change you make there is picked up here: same coolant, channels, power map, die and TIM.
+
+<div class="tw-frame"><iframe id="diamond-rc" src="{{ '/diamond-microchannel/rc.html' | relative_url }}" title="Thermal RC network of the diamond microchannel heat sink" loading="lazy" allow="fullscreen" allowfullscreen></iframe></div>
+<div class="tw-bar"><span>Drag to orbit · click the map to move the drawn window · hover or tap a part for its value</span><a href="{{ '/diamond-microchannel/rc.html' | relative_url }}" target="_blank" rel="noopener">Open full screen ↗</a></div>
+
+<script>
+  (function () {
+    var f = document.getElementById("diamond-rc");
+    if (!f || !("IntersectionObserver" in window)) return;
+    new IntersectionObserver(function (e) {
+      try { f.contentWindow.postMessage({ twinVisible: e[0].isIntersecting }, location.origin); } catch (err) {}
+    }).observe(f);
+  })();
+</script>
+
+The full network has 40 × 24 cells and 4,800 nodes. Drawing every part would hide the structure, so the 3D view shows a 6 × 4-cell window of the network, centred on the hottest junction. You can move it on the map. Dashed stubs at the edge of the window are connections to the rest of the network, which is solved but not drawn.
+
+The solver works in three ways:
+
+- **Live transient.** Backward-Euler time steps on the full network, with a banded LU factorisation computed once (about 50 ms). Each step then costs about 1.5 ms. The oscilloscope follows the hottest cell under DC, step or pulsed power.
+- **Step response Z<sub>th</sub>(t).** Time steps that double from 0.4 µs to 3 s, with the network refactorised at each new step size.
+- **Thermal impedance |Z<sub>th</sub>(jω)|.** A Foster RC network fitted to the step response with non-negative least squares, then evaluated in the frequency domain. This is the same route that the JEDEC JESD51-14 transient method uses.
+
+### Choosing the grid
+
+The cell size was chosen by a grid-convergence study. The junction temperature rise was solved for eight design cases on grids from 20 × 12 to 120 × 72 cells, and each result was compared with the 120 × 72 solution.
+
+| Case | 20 × 12 (1 mm) | 30 × 18 | **40 × 24 (0.5 mm)** | 50 × 30 |
+|---|---|---|---|---|
+| Default (GPU + HBM, Si, indium) | −1.8 % | 0.0 % | **−0.1 %** | +0.2 % |
+| Grease TIM (0.15 K·cm²/W) | −0.9 % | −0.1 % | **−0.2 %** | 0.0 % |
+| β-Ga₂O₃ die | −5.1 % | −1.7 % | **−0.7 %** | −0.6 % |
+| Single hotspot, ×6 peak | −2.8 % | −1.4 % | **−1.2 %** | −0.5 % |
+| Tandem dies | −1.6 % | −0.4 % | **−0.2 %** | −0.1 % |
+| HFE-7100 coolant | −0.2 % | +0.1 % | **0.0 %** | +0.1 % |
+| 60 channels, 4 m/s | −3.8 % | −0.4 % | **−0.5 %** | 0.0 % |
+| Silicon sink | +2.1 % | +0.5 % | **+0.5 %** | 0.0 % |
+| Banded LU time (laptop, one core) | 7 ms | 19 ms | **49 ms** | 134 ms |
+
+The 40 × 24 grid keeps the error within 1.2 % in every case, and within 0.7 % in all but the sharpest hotspot. Its 0.5 mm cells also line up with the edges of the 9 × 7 mm GPU die. The next grid up does not reduce the error consistently but almost triples the cost, so 40 × 24 is the best balance between accuracy and speed. At the default settings the RC network gives T<sub>j,max</sub> = 71.2 °C, against 71.0 °C from the model above, which treats the coolant temperature in each cell slightly differently.
+
 ## Limits
 
 This is a reduced-order model for exploring trends. It assumes single-phase flow with constant fluid properties, equal flow in every channel, no conduction along the fluid, and no heat loss from the outside of the package. The warning for onset of nucleate boiling compares the wall temperature with the saturation temperature at 1 atm; it does not model boiling. The drawing exaggerates the vertical scale by about three times. Check final designs with a full 3D conjugate CFD model and with measurements.
