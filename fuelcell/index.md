@@ -80,35 +80,35 @@ It is small enough to solve in your browser in a few tens of milliseconds, so ev
 - **Thermal impedance.** Solving the eigenproblem of the discretised network gives the exact Foster form of the transient thermal impedance of the cathode catalyst layer, Z<sub>th</sub>(t) = Σ R<sub>i</sub>(1 − e<sup>−t/τ<sub>i</sub></sup>): how fast the hottest layer heats up after a step in load, and which layers set each time scale.
 
 <style>
-  #fuelcell-network { margin: 24px 0 8px; font-size: 15px; }
-  #fuelcell-network:empty::before { content: "Loading the cell model…"; color: var(--gray); font-family: var(--code); font-size: 12px; }
-  #fuelcell-network .fn-ui { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px 22px; align-items: center; padding: 14px 16px; border: 1px solid var(--light-gray); border-radius: 10px; background: var(--panel); }
-  #fuelcell-network .fn-ctl { display: grid; grid-template-columns: 1fr; gap: 2px; font-family: var(--code); font-size: 12px; color: var(--gray); }
-  #fuelcell-network .fn-ctl span { display: flex; justify-content: space-between; }
-  #fuelcell-network .fn-ctl input { width: 100%; accent-color: var(--primary); }
-  #fuelcell-network .fn-ctl b { color: var(--text); font-weight: 500; }
-  #fuelcell-network .fn-btn { justify-self: start; font-family: var(--code); font-size: 12px; color: var(--text); background: transparent; border: 1px solid var(--light-gray); border-radius: 6px; padding: 6px 12px; cursor: pointer; }
-  #fuelcell-network .fn-readout { display: flex; flex-wrap: wrap; gap: 8px 24px; margin: 14px 2px; font-family: var(--code); }
-  #fuelcell-network .fn-readout span { display: grid; }
-  #fuelcell-network .fn-readout em { font-style: normal; font-size: 11px; color: var(--gray); }
-  #fuelcell-network .fn-readout b { font-size: 16px; font-weight: 500; color: var(--text); }
-  #fuelcell-network .fn-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 16px; margin: 16px 0; }
-  #fuelcell-network .fn-card { border: 1px solid var(--light-gray); border-radius: 10px; padding: 12px 14px; background: color-mix(in srgb, var(--background-alt) 45%, transparent); min-width: 0; }
-  #fuelcell-network .fn-grid .fn-grid .fn-card { background: transparent; }
-  #fuelcell-network .fn-wide { margin: 16px 0; }
-  #fuelcell-network .fn-h { margin: 0 0 8px; font-size: 13px; font-family: var(--code); font-weight: 500; letter-spacing: 0.3px; color: var(--text); }
-  #fuelcell-network .fn-cv { display: block; width: 100%; height: 280px; }
-  #fuelcell-network .fn-cv-s { height: 260px; }
-  #fuelcell-network .fn-svg { overflow-x: auto; }
-  #fuelcell-network .fn-svg svg { display: block; width: 100%; min-width: 640px; height: auto; }
-  #fuelcell-network .fn-table { overflow-x: auto; }
-  #fuelcell-network table { width: 100%; border-collapse: collapse; margin: 10px 0 4px; font-family: var(--code); font-size: 12px; }
-  #fuelcell-network th, #fuelcell-network td { text-align: left; padding: 4px 8px; border-bottom: 1px solid var(--light-gray); }
-  #fuelcell-network th { color: var(--gray); font-weight: 500; }
-  #fuelcell-network td small { color: var(--gray); }
-  #fuelcell-network tr.fn-pick td { background: color-mix(in srgb, var(--primary) 18%, transparent); font-weight: 600; }
-  #fuelcell-network .fn-note { font-size: 13px; color: var(--gray); margin: 6px 0 0; }
-  @media (max-width: 700px) { #fuelcell-network .fn-grid { grid-template-columns: 1fr; } #fuelcell-network .fn-cv { height: 240px; } }
+  :is(#fuelcell-network, #fuelcell-eis) { margin: 24px 0 8px; font-size: 15px; }
+  :is(#fuelcell-network, #fuelcell-eis):empty::before { content: "Loading the cell model…"; color: var(--gray); font-family: var(--code); font-size: 12px; }
+  :is(#fuelcell-network, #fuelcell-eis) .fn-ui { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px 22px; align-items: center; padding: 14px 16px; border: 1px solid var(--light-gray); border-radius: 10px; background: var(--panel); }
+  :is(#fuelcell-network, #fuelcell-eis) .fn-ctl { display: grid; grid-template-columns: 1fr; gap: 2px; font-family: var(--code); font-size: 12px; color: var(--gray); }
+  :is(#fuelcell-network, #fuelcell-eis) .fn-ctl span { display: flex; justify-content: space-between; }
+  :is(#fuelcell-network, #fuelcell-eis) .fn-ctl input { width: 100%; accent-color: var(--primary); }
+  :is(#fuelcell-network, #fuelcell-eis) .fn-ctl b { color: var(--text); font-weight: 500; }
+  :is(#fuelcell-network, #fuelcell-eis) .fn-btn { justify-self: start; font-family: var(--code); font-size: 12px; color: var(--text); background: transparent; border: 1px solid var(--light-gray); border-radius: 6px; padding: 6px 12px; cursor: pointer; }
+  :is(#fuelcell-network, #fuelcell-eis) .fn-readout { display: flex; flex-wrap: wrap; gap: 8px 24px; margin: 14px 2px; font-family: var(--code); }
+  :is(#fuelcell-network, #fuelcell-eis) .fn-readout span { display: grid; }
+  :is(#fuelcell-network, #fuelcell-eis) .fn-readout em { font-style: normal; font-size: 11px; color: var(--gray); }
+  :is(#fuelcell-network, #fuelcell-eis) .fn-readout b { font-size: 16px; font-weight: 500; color: var(--text); }
+  :is(#fuelcell-network, #fuelcell-eis) .fn-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 16px; margin: 16px 0; }
+  :is(#fuelcell-network, #fuelcell-eis) .fn-card { border: 1px solid var(--light-gray); border-radius: 10px; padding: 12px 14px; background: color-mix(in srgb, var(--background-alt) 45%, transparent); min-width: 0; }
+  :is(#fuelcell-network, #fuelcell-eis) .fn-grid .fn-grid .fn-card { background: transparent; }
+  :is(#fuelcell-network, #fuelcell-eis) .fn-wide { margin: 16px 0; }
+  :is(#fuelcell-network, #fuelcell-eis) .fn-h { margin: 0 0 8px; font-size: 13px; font-family: var(--code); font-weight: 500; letter-spacing: 0.3px; color: var(--text); }
+  :is(#fuelcell-network, #fuelcell-eis) .fn-cv { display: block; width: 100%; height: 280px; }
+  :is(#fuelcell-network, #fuelcell-eis) .fn-cv-s { height: 260px; }
+  :is(#fuelcell-network, #fuelcell-eis) .fn-svg { overflow-x: auto; }
+  :is(#fuelcell-network, #fuelcell-eis) .fn-svg svg { display: block; width: 100%; min-width: 640px; height: auto; }
+  :is(#fuelcell-network, #fuelcell-eis) .fn-table { overflow-x: auto; }
+  :is(#fuelcell-network, #fuelcell-eis) table { width: 100%; border-collapse: collapse; margin: 10px 0 4px; font-family: var(--code); font-size: 12px; }
+  :is(#fuelcell-network, #fuelcell-eis) th, :is(#fuelcell-network, #fuelcell-eis) td { text-align: left; padding: 4px 8px; border-bottom: 1px solid var(--light-gray); }
+  :is(#fuelcell-network, #fuelcell-eis) th { color: var(--gray); font-weight: 500; }
+  :is(#fuelcell-network, #fuelcell-eis) td small { color: var(--gray); }
+  :is(#fuelcell-network, #fuelcell-eis) tr.fn-pick td { background: color-mix(in srgb, var(--primary) 18%, transparent); font-weight: 600; }
+  :is(#fuelcell-network, #fuelcell-eis) .fn-note { font-size: 13px; color: var(--gray); margin: 6px 0 0; }
+  @media (max-width: 700px) { :is(#fuelcell-network, #fuelcell-eis) .fn-grid { grid-template-columns: 1fr; } :is(#fuelcell-network, #fuelcell-eis) .fn-cv { height: 240px; } }
 </style>
 
 <div id="fuelcell-network"></div>
@@ -147,16 +147,44 @@ The current non-uniformity is the most demanding quantity along the channel and 
 **The model uses 40 segments and 8 volumes per layer (56 nodes through the cell, 2,240 in total)**: the coarsest grid for which every monitored quantity has GCI below 0.2 %, at about 20 ms per solve.
 Doubling either grid changes the cell voltage by less than 0.001 % and the catalyst-layer temperature rise by less than 0.02 %.
 
-### Limits of the model
+{% include section.html %}
+
+## Electrochemical impedance
+
+The same model also predicts the impedance spectrum a frequency-response analyser would measure on this cell.
+The converged steady state is linearised and solved in the frequency domain at fixed reactant flows and coolant inlet temperature, from 1 mHz to 100 kHz:
+
+- **Electrodes.** The charge-transfer resistances follow from the calibrated kinetics. Each electrode has a double layer modelled as a constant-phase element: 10.9 mF cm⁻², taken from a model fit to HT-PEMFC spectra [5], with n = 0.9.
+- **Oxygen transport.** Oxygen diffuses through the GDL and the phosphoric acid film (finite-length Warburg elements). Oxygen depletion and water build-up along the channel use the gas hold-up of 1 mm deep channels [5]. That channel term gives the low-frequency mass-transport arc, which measured HT-PEMFC spectra show near 1 Hz [4].
+- **Thermal coupling.** A current perturbation changes the heat released in each layer. The resulting temperature wave through the equivalent thermal network above, and the slower warming of the coolant along the cell, feed back on the Nernst potential, the ORR kinetics and the membrane conductivity. The spectrum is computed with and without this coupling, so its contribution can be read on its own.
+
+<div id="fuelcell-eis"></div>
+
+At the default operating point the thermal coupling lowers the low-frequency resistance by about 3 % of the polarisation resistance. It appears as a small inductive loop below about 0.1 Hz: a warmer cell has faster kinetics and a more conductive membrane, so the voltage partly recovers after a current step. Such low-frequency inductive loops are usually attributed to adsorbed intermediates or to water transport [6]. The model shows that heating of the cell alone gives the same signature in HT-PEMFCs, at frequencies set by the thermal network and by the coolant flow.
+
+The model's own checks:
+- **DC limit.** At 1 mHz the computed impedance (0.477 Ω cm² at 0.4 A cm⁻²) agrees within 0.2 % with the slope of the steady model at fixed flows, found by finite differences (0.476 Ω cm²).
+- **HFR.** The high-frequency limit equals the HFR of the steady model.
+- **Grid.** Along the channel the perturbation equations are solved with a second-order box scheme. At 0.6 A cm⁻² the impedance at 0.01 Hz and 1 Hz and the thermal contribution all have GCI below 0.01 % for 40 segments and 8 volumes per layer, with observed orders between 1.9 and 2.0.
+
+The double-layer capacitance, the CPE exponent and the time constant of the acid film are literature or assumed values, not fitted to our cells. The predicted ORR arc peaks at a higher frequency than in measured spectra (10–50 Hz [4]). This points to proton transport in the catalyst layer, which the model does not resolve. Fitting these parameters to measured spectra of our own MEAs is the next step.
+
+{% include section.html %}
+
+## Limits of the model
 
 The model is steady and one-dimensional through the thickness: it does not resolve the rib/channel pattern in the plane, liquid water (there is none at 160 °C) or phosphoric acid migration, and the thermal properties are typical literature values rather than measurements on our cells.
+The impedance is a small-signal linearisation: it treats the heat sources and the coolant as quasi-static and does not include the inductance of the cables or the test rig.
 It is a calibrated engineering model for trends and design studies, not a validated prediction for a specific stack.
 
-### References
+## References
 
 1. Celtec-P1000 MEA performance data at 160 °C, H₂/air 1.2/2.0, ambient pressure, as reported in DOE/OSTI technical report 936594.
 2. Membrane conductivity of acid-doped PBI, up to about 0.13 S cm⁻¹ at 160 °C for high doping levels.
 3. I. B. Celik, U. Ghia, P. J. Roache, C. J. Freitas, H. Coleman and P. E. Raad, "Procedure for estimation and reporting of uncertainty due to discretization in CFD applications", *Journal of Fluids Engineering* 130 (2008) 078001.
+4. A. Weiß, S. Schindler, S. Galbiati, M. A. Danzer and R. Zeis, "Distribution of relaxation times analysis of high-temperature PEM fuel cell impedance spectra", *Electrochimica Acta* 230 (2017) 391–398.
+5. J. R. Vang, F. Zhou, S. J. Andreasen and S. K. Kær, "Estimating important electrode parameters of high temperature PEM fuel cells by fitting a model to polarisation curves and impedance spectra", *ECS Transactions* (2015).
+6. N. Wang, X. Yang, H. Meng et al., "Review of on-line fuel cell fault diagnosis based on EIS", *Energy Storage Science and Technology* 15 (2026) 3803–3823.
 
 {% include section.html %}
 

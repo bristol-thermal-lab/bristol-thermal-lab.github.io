@@ -3,6 +3,7 @@
 import {
   solve, polarisation, ocv, fosterNetwork, condenseFoster, zth, sourceVector, layerResistances, gci,
   DEFAULTS, CALIBRATION, E_TH,
+  impedance, drt, eisTimes,
 } from "./fuelcell-model.js";
 
 const GRID = { ny: 40, nx: 8 }; // chosen by the grid study below
@@ -71,6 +72,7 @@ function drawChart(cv, cfg) {
   }
   const m = { l: 52, r: cfg.y2 ? 52 : 14, t: 14 + Math.max(0, legRows.length - 1) * 15, b: 40 };
   const pw = W - m.l - m.r, ph = H - m.t - m.b;
+  if (cfg.equal) cfg = { ...cfg, y: { ...cfg.y, max: cfg.y.min + ((cfg.x.max - cfg.x.min) * ph) / pw } }; // equal scales (Nyquist)
   const ax = (a) => {
     const lg = !!a.log;
     const lo = lg ? Math.log10(a.min) : a.min, hi = lg ? Math.log10(a.max) : a.max;
@@ -122,6 +124,11 @@ function drawChart(cv, cfg) {
   for (const v of cfg.vlines || []) {
     ctx.strokeStyle = v.color; ctx.setLineDash(v.dash || [4, 3]); ctx.lineWidth = 1.2;
     ctx.beginPath(); ctx.moveTo(px(v.x), m.t); ctx.lineTo(px(v.x), m.t + ph); ctx.stroke(); ctx.setLineDash([]);
+    if (v.label) { ctx.save(); ctx.fillStyle = v.color; ctx.translate(px(v.x) - 3, m.t + ph - 4); ctx.rotate(-Math.PI / 2); ctx.textAlign = "left"; ctx.fillText(v.label, 0, 0); ctx.restore(); }
+  }
+  for (const h of cfg.hlines || []) {
+    ctx.strokeStyle = h.color; ctx.lineWidth = 1; ctx.setLineDash(h.dash || []);
+    ctx.beginPath(); ctx.moveTo(m.l, py(h.y)); ctx.lineTo(m.l + pw, py(h.y)); ctx.stroke(); ctx.setLineDash([]);
   }
   for (const s of cfg.series) {
     const a = s.y2 ? Y2 : Y;
@@ -132,6 +139,10 @@ function drawChart(cv, cfg) {
     if (s.dots) {
       ctx.fillStyle = s.color;
       for (const [x, y] of s.pts) { ctx.beginPath(); ctx.arc(px(x), py(y, a), 3, 0, 7); ctx.fill(); }
+    }
+    for (const [x, y, lab] of s.tags || []) {
+      ctx.fillStyle = s.color; ctx.beginPath(); ctx.arc(px(x), py(y, a), 3, 0, 7); ctx.fill();
+      ctx.fillStyle = T.text; ctx.textAlign = "left"; ctx.fillText(lab, px(x) + 5, py(y, a) - 5);
     }
   }
   for (const mk of cfg.markers || []) {
@@ -174,9 +185,8 @@ function mount(root) {
     { key: "RcTh", label: "Plate/GDL contact", min: 0.2e-4, max: 6e-4, step: 0.1e-4, unit: "K cm² W⁻¹", fmt: (v) => (v * 1e4).toFixed(1) },
   ];
 
-  const ui = el("div", "fn-ui");
-  const sliders = {};
-  for (const c of controls) {
+  const sliders = {}; // key -> [{inp, show, c}]
+  function addSlider(c, parent) {
     const lab = el("label", "fn-ctl");
     const tgt = c.target || params;
     const val = c.log ? Math.log10(tgt[c.key]) : tgt[c.key];
@@ -187,18 +197,20 @@ function mount(root) {
     inp.addEventListener("input", () => {
       const v = parseFloat(inp.value);
       tgt[c.key] = c.log ? Math.pow(10, v) : v;
-      show();
+      for (const o of sliders[c.key]) { if (o.inp !== inp) o.inp.value = inp.value; o.show(); }
       schedule(c.key !== "i");
     });
     show();
-    sliders[c.key] = { inp, show, c };
-    ui.appendChild(lab);
+    (sliders[c.key] ||= []).push({ inp, show, c });
+    parent.appendChild(lab);
   }
+  const ui = el("div", "fn-ui");
+  for (const c of controls) addSlider(c, ui);
   const reset = el("button", "fn-btn", "Reset");
   reset.type = "button";
   reset.addEventListener("click", () => {
     Object.assign(params, DEFAULTS); state.i = 0.4;
-    for (const k in sliders) { const { inp, show, c } = sliders[k]; const t = c.target || params; inp.value = c.log ? Math.log10(t[k]) : t[k]; show(); }
+    for (const k in sliders) for (const { inp, show, c } of sliders[k]) { const t = c.target || params; inp.value = c.log ? Math.log10(t[k]) : t[k]; show(); }
     schedule(true);
   });
   ui.appendChild(reset);
@@ -233,6 +245,28 @@ function mount(root) {
   gridCard.body.appendChild(gTable);
   root.appendChild(gridCard.el);
 
+  // electrochemical impedance block (separate host further down the page)
+  const eisHost = document.getElementById("fuelcell-eis");
+  let eis = null;
+  const E = {};
+  if (eisHost) {
+    eisHost.innerHTML = "";
+    const eui = el("div", "fn-ui");
+    for (const c of [controls[0], controls[2],
+      { key: "Ccool", label: "Coolant flow (heat-capacity rate)", min: 0, max: Math.log10(40), step: 0.01, unit: "W K⁻¹", log: true, fmt: (v) => v.toFixed(1) },
+      { key: "CdlC", label: "Double-layer capacitance", min: 0.002, max: 0.05, step: 0.0005, unit: "mF cm⁻²", fmt: (v) => (v * 1e3).toFixed(1) },
+    ]) addSlider(c, eui);
+    eisHost.appendChild(eui);
+    E.readout = el("div", "fn-readout"); eisHost.appendChild(E.readout);
+    const g = el("div", "fn-grid"); eisHost.appendChild(g);
+    E.nyq = chartCard(g, "Nyquist plot (model prediction)");
+    E.dz = chartCard(g, "Thermal-coupling contribution ΔZ = Z − Z(isothermal)");
+    E.drt = chartCard(g, "Distribution of relaxation times");
+    E.tableCard = card("Processes and time constants"); g.appendChild(E.tableCard.el);
+    E.table = el("div", "fn-table"); E.tableCard.body.appendChild(E.table);
+  }
+  const FREQ = Array.from({ length: 81 }, (_, k) => Math.pow(10, -3 + k / 10)); // 1 mHz to 100 kHz, 10 per decade
+
   let res = null, pol = null, polKey = "", foster = null, study = null;
 
   function compute(polToo) {
@@ -245,6 +279,17 @@ function mount(root) {
     }
     const t = res.thermal[res.jHot];
     foster = fosterNetwork(res.mesh, sourceVector(res.mesh, t.q));
+    if (eisHost) {
+      params.CdlA = params.CdlC; // anode taken equal to the cathode
+      res.P.CdlA = res.P.CdlC = params.CdlC;
+      const full = impedance(res, FREQ), iso = impedance(res, FREQ, { thermal: false });
+      const el0 = impedance(res, FREQ, { thermal: false, channel: false });
+      const dz = full.map((p, k) => ({ f: p.f, re: p.re - iso[k].re, im: p.im - iso[k].im }));
+      // finite-difference DC check at fixed feed flows
+      const d = 0.004, fd = (o) => solve(params, state.i + o, { ...GRID, iters: 10, feedI: state.i }).V;
+      const dcFD = -(fd(d) - fd(-d)) / (2 * d);
+      eis = { full, iso, el0, dz, dIso: drt(iso, { lambda: 0.01, tauMax: 1e3, sign: 1 }), dTh: drt(dz, { lambda: 0.01, tauMax: 1e3, sign: -1 }), times: eisTimes(res), dcFD };
+    }
   }
 
   function render() {
@@ -361,6 +406,7 @@ function mount(root) {
       `</tbody></table><p class="fn-note">Z<sub>th</sub>(t) = Σ R<sub>i</sub>(1 − e<sup>−t/τ<sub>i</sub></sup>), computed exactly from the ${foster.length} eigenmodes of the discretised network and grouped here by time constant. Steady value ${zMax.toFixed(2)} K cm² W⁻¹.</p>`;
 
     if (study) renderStudy();
+    if (eis) renderEIS();
   }
 
   function renderStudy() {
@@ -409,6 +455,78 @@ function mount(root) {
       `</tbody></table><p class="fn-note">Computed live in your browser at 0.6 A cm⁻² with the default parameters. GCI is the grid convergence index of the finer grid in each triplet (refinement ratio 2, safety factor 1.25) [3]; p is the observed order of accuracy. Highlighted rows are the grids used above: the coarsest for which every monitored quantity has GCI below 0.2 %.</p>`;
   }
 
+  function renderEIS() {
+    const T = theme();
+    const { full, iso, el0, dz, dIso, dTh, times, dcFD } = eis;
+    const n = full.length, hfr = full[n - 1].re, z0 = full[0].re, zi0 = iso[0].re, dR = dz[0].re;
+    // inductive (thermal) loop: lowest frequencies where Im Z > 0
+    const ind = full.filter((p) => p.im > 0);
+    const fInd = ind.length ? ind.reduce((a, b) => (b.im > a.im ? b : a)).f : null;
+    const peaksPos = []; for (let k = 1; k < n - 1; k++) if (dz[k].im > dz[k - 1].im && dz[k].im >= dz[k + 1].im && dz[k].im > 1e-5) peaksPos.push(dz[k].f);
+    const items = [
+      ["HFR", (hfr).toFixed(3) + " Ω cm²"],
+      ["DC resistance (1 mHz)", z0.toFixed(3) + " Ω cm²"],
+      ["of which thermal coupling", (dR >= 0 ? "+" : "") + dR.toFixed(4) + " Ω cm² (" + ((100 * dR) / (zi0 - hfr)).toFixed(1) + " % of R_pol)"],
+      ["Inductive loop", fInd ? "peak at " + fmtF(fInd) : "none"],
+      ["DC check (finite difference)", dcFD.toFixed(3) + " Ω cm²"],
+    ];
+    E.readout.innerHTML = items.map(([k, v]) => `<span><em>${k}</em><b>${v}</b></span>`).join("");
+    // Nyquist
+    const decade = (arr) => arr.filter((p) => Math.abs(Math.log10(p.f) - Math.round(Math.log10(p.f))) < 1e-6 && p.f >= 0.1 && p.f <= 1e4);
+    const xmax = Math.ceil((Math.max(...full.map((p) => p.re), ...iso.map((p) => p.re)) * 1.05) / 0.05) * 0.05;
+    drawChart(E.nyq.cv, {
+      equal: true,
+      x: { min: 0, max: xmax, label: "Re Z (Ω cm²)" },
+      y: { min: -0.04, label: "−Im Z (Ω cm²)" },
+      hlines: [{ y: 0, color: T.gray }],
+      series: [
+        { pts: el0.map((p) => [p.re, -p.im]), color: T.gray, dash: [2, 3], width: 1.4 },
+        { pts: iso.map((p) => [p.re, -p.im]), color: T.cool, dash: [6, 3], width: 1.6 },
+        { pts: full.map((p) => [p.re, -p.im]), color: T.hot, width: 2.2, tags: decade(full).map((p) => [p.re, -p.im, fmtF(p.f)]) },
+      ],
+      legend: [["electrodes only", T.gray, [2, 3]], ["+ channel O₂/H₂O (isothermal)", T.cool, [6, 3]], ["+ thermal coupling (full)", T.hot]],
+    });
+    // thermal contribution vs frequency
+    const yr = Math.max(...dz.map((p) => Math.max(Math.abs(p.re), Math.abs(p.im)))) * 1.15;
+    drawChart(E.dz.cv, {
+      x: { min: 1e-3, max: 1e3, log: true, label: "frequency (Hz)" },
+      y: { min: -yr * 1e3, max: yr * 1e3, label: "ΔZ (mΩ cm²)" },
+      hlines: [{ y: 0, color: T.gray }],
+      vlines: peaksPos.map((f) => ({ x: f, color: T.gray, label: fmtF(f) })),
+      series: [
+        { pts: dz.filter((p) => p.f <= 1e3).map((p) => [p.f, p.re * 1e3]), color: T.hot, width: 2 },
+        { pts: dz.filter((p) => p.f <= 1e3).map((p) => [p.f, p.im * 1e3]), color: T.violet, width: 2, dash: [6, 3] },
+      ],
+      legend: [["Re ΔZ", T.hot], ["Im ΔZ (> 0: inductive)", T.violet, [6, 3]]],
+    });
+    // DRT: isothermal cell (γ ≥ 0, left axis) and thermal coupling (γ ≤ 0, right axis)
+    const g0 = dIso.tau.map((t, k) => [t, dIso.gamma[k]]).filter(([t]) => t <= 1e2);
+    const gT = dTh.tau.map((t, k) => [t, dTh.gamma[k] * 1e3]).filter(([t]) => t <= 1e2);
+    const ymax = Math.max(...g0.map((p) => p[1])) * 1.15, tmin = Math.min(...gT.map((p) => p[1])) * 1.15 || -1;
+    const marks = [["anode", times.anode], ["ORR", times.orr], ["GDL", times.gdl], ["channel residence", times.channel]];
+    drawChart(E.drt.cv, {
+      x: { min: 1e-6, max: 1e2, log: true, label: "relaxation time τ (s)" },
+      y: { min: -ymax, max: ymax, label: "γ, cell (Ω cm²)" }, // symmetric so both zeros line up
+      y2: { min: tmin, max: -tmin, label: "γ, thermal coupling (mΩ cm²)" },
+      hlines: [{ y: 0, color: T.gray }],
+      vlines: marks.map(([lab, t]) => ({ x: t, color: T.gray, label: lab })),
+      series: [{ pts: g0, color: T.cool, width: 2 }, { pts: gT, color: T.hot, width: 2, y2: true }],
+      legend: [["isothermal cell (left)", T.cool], ["thermal coupling (right)", T.hot]],
+    });
+    const P = res.P;
+    const rows = [
+      ["Anode charge transfer (HOR)", fmtTime(times.anode), fmtF(1 / (2 * Math.PI * times.anode)), "R_ct,a × C_dl", "above 200 Hz, with proton conduction [4]"],
+      ["Cathode charge transfer (ORR)", fmtTime(times.orr), fmtF(1 / (2 * Math.PI * times.orr)), "R_ct,c × C_dl (C_dl = " + (P.CdlC * 1e3).toFixed(1) + " mF cm⁻² [5])", "10–50 Hz [4]"],
+      ["O₂ diffusion in the GDL", fmtTime(times.gdl), fmtF(1 / (2 * Math.PI * times.gdl)), "ε L² / D_eff", "merged with the ORR arc"],
+      ["O₂ depletion along the channel", fmtTime(times.channel), fmtF(1 / (2 * Math.PI * times.channel)), "gas residence time (" + (P.hCh * 1e3).toFixed(1) + " mm channels [5])", "~1 Hz [4]"],
+      ["Through-plane heating of the MEA", peaksPos.length > 1 ? fmtTime(1 / (2 * Math.PI * peaksPos[peaksPos.length - 1])) : "–", peaksPos.length > 1 ? fmtF(peaksPos[peaksPos.length - 1]) : "–", "thermal network (G + jωC)", "not separated in measured spectra"],
+      ["Cell heating with the coolant", peaksPos.length ? fmtTime(1 / (2 * Math.PI * peaksPos[0])) : "–", peaksPos.length ? fmtF(peaksPos[0]) : "–", "cell heat capacity × A / Ċ_coolant", "below the usual 0.1 Hz cut-off"],
+    ];
+    E.table.innerHTML = `<table><thead><tr><th>Process</th><th>τ</th><th>f = 1/2πτ</th><th>Model basis</th><th>Measured HT-PEMFC</th></tr></thead><tbody>` +
+      rows.map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join("")}</tr>`).join("") +
+      `</tbody></table><p class="fn-note">Thermal rows give the frequencies where the inductive part of ΔZ peaks. The DRT is fitted to the model spectrum as it would be to measured data (Tikhonov, second-difference penalty, 10 points per decade): γ ≥ 0 for the isothermal cell and γ ≤ 0 for the thermal coupling, whose relaxations act like negative resistances. The near plug-flow channel response is steeper than any single RC arc, so the isothermal fit leaves a residual of about 2 % of the polarisation resistance.</p>`;
+  }
+
   // grid study, run in slices so the page stays responsive
   function runStudy() {
     gTable.innerHTML = `<p class="fn-note">Running the grid study…</p>`;
@@ -455,6 +573,11 @@ function extrap(arr, key) {
   const n = arr.length;
   const g = gci(arr[n - 1][key], arr[n - 2][key], arr[n - 3][key]);
   return Number.isFinite(g.fext) ? g.fext : arr[n - 1][key];
+}
+function fmtF(f) {
+  if (f >= 1000) return +(f / 1000).toPrecision(2) + " kHz";
+  if (f >= 1) return +f.toPrecision(2) + " Hz";
+  return +(f * 1000).toPrecision(2) + " mHz";
 }
 function fmtTime(t) {
   if (t < 1e-3) return (t * 1e6).toFixed(0) + " µs";

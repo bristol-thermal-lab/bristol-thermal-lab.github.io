@@ -49,6 +49,11 @@ export const DEFAULTS = {
   // thermal
   hCool: 3000, // W/(m² K), referred to the active area, each side
   Ccool: 4.0, // coolant heat-capacity rate per cell, W/K (e.g. ~1.8 g/s of heat-transfer oil)
+  // dynamics (impedance only)
+  CdlC: 0.0109, nC: 0.9, // cathode double layer, F/cm² (Vang et al. 2015 fit: 109 F/m²) and CPE exponent (assumed)
+  CdlA: 0.0109, nA: 0.9, // anode double layer, taken equal to the cathode (assumed)
+  hCh: 1.0e-3, // cathode channel depth, m (Vang et al. 2015: 1 mm deep, 1.2 mm wide, 1.2 mm lands)
+  tauFilm: 1e-4, // diffusion time constant of the H3PO4 film over the cathode catalyst, s (assumed)
   Lplate: 1.5e-3, kPlate: 20, cPlate: 1.71e6, // m, W/(m K), J/(m³ K)
   kGdl: 0.5, cGdl: 3.6e5,
   Lcl: 20e-6, kCl: 0.27, cCl: 0.9e6,
@@ -210,7 +215,7 @@ export function solve(params, iMean, opts = {}) {
   // per-segment temperatures used by the electrochemistry
   const st = Array.from({ length: ny }, () => ({ Tcc: Tin, Tca: Tin, Tm: Tin, Tgc: Tin }));
   // reactant feed (mol/s per cell) fixed by the mean current and stoichiometry
-  const Itot = iMean * P.area; // A
+  const Itot = (opts.feedI ?? iMean) * P.area; // A; opts.feedI fixes the feed at another current (impedance DC check)
   const nO2in = (P.lamAir * Itot) / (4 * F);
   const nN2 = (nO2in * 0.79) / 0.21;
   const nH2Oin = ((nO2in + nN2) * P.xH2Oin) / (1 - P.xH2Oin);
@@ -284,7 +289,7 @@ export function solve(params, iMean, opts = {}) {
   const avg = (f) => seg.reduce((s, g) => s + f(g), 0) / seg.length;
   const iM = iMean;
   return {
-    P, V, iMean: iM, power: V * iM,
+    P, V, iMean: iM, feedI: opts.feedI ?? iM, power: V * iM,
     effLHV: V / E_TH,
     heat: res.Qtot / (P.area * 1e-4) / 1e4, // W/cm²
     loss: {
@@ -426,4 +431,239 @@ export function ocv(params) {
   const T = P.Tin + 273.15;
   const s = { Tcc: T, Tca: T, Tm: T, Tgc: T, pO2: P.p * 0.21 * (1 - P.xH2Oin), pH2O: P.p * P.xH2Oin, pH2: P.p };
   return localV(P, 0, s).V;
+}
+
+// ------------------------------------------------------------------ small-signal impedance
+// Linearises the converged steady state of solve() and returns Z(f) = -dV/dī (ohm cm²) at fixed feed flows
+// and coolant inlet. Couplings: double layers (CPE) at both electrodes, O2 diffusion through GDL and acid film
+// (finite-length Warburg), O2 depletion along the channel with gas hold-up (well-mixed segments), and the
+// through-plane thermal network (G + jωC) with quasi-static coolant warming. The heat sources respond to the
+// current quasi-statically and water-vapour perturbations are neglected.
+// opts: { thermal: true, channel: true }
+const cx = (re, im = 0) => ({ re, im });
+const cadd = (a, b) => cx(a.re + b.re, a.im + b.im);
+const csub = (a, b) => cx(a.re - b.re, a.im - b.im);
+const cmul = (a, b) => cx(a.re * b.re - a.im * b.im, a.re * b.im + a.im * b.re);
+const cdiv = (a, b) => { const d = b.re * b.re + b.im * b.im; return cx((a.re * b.re + a.im * b.im) / d, (a.im * b.re - a.re * b.im) / d); };
+const csc = (a, k) => cx(a.re * k, a.im * k);
+const cpow = (w, n) => { const m = Math.pow(w, n), ph = (n * Math.PI) / 2; return cx(m * Math.cos(ph), m * Math.sin(ph)); }; // (jω)^n
+function csqrt(a) { const r = Math.hypot(a.re, a.im), re = Math.sqrt((r + a.re) / 2), im = Math.sign(a.im || 1) * Math.sqrt(Math.max(0, (r - a.re) / 2)); return cx(re, im); }
+function ctanh(a) { // tanh for complex argument, stable for large real part
+  if (a.re > 20) return cx(1, 0);
+  const e2 = Math.exp(2 * a.re), c = Math.cos(2 * a.im), s = Math.sin(2 * a.im);
+  const d = e2 + 1 / e2 + 2 * c;
+  return cx((e2 - 1 / e2) / d, (2 * s) / d);
+}
+// finite-length (transmissive) Warburg shape, 1 at ω = 0
+function warburg(w, tau) {
+  if (w * tau < 1e-8) return cx(1, 0);
+  const z = csqrt(cx(0, w * tau));
+  return cdiv(ctanh(z), z);
+}
+// complex Thomas solve of (G + jωC) x = rhs for two right-hand sides; returns [x1, x2]
+function thermalAC(mesh, w, rhs1, rhs2) {
+  const { n, G, gL, gR, C } = mesh;
+  const br = new Float64Array(n), bi = new Float64Array(n);
+  const d = [[new Float64Array(n), new Float64Array(n)], [new Float64Array(n), new Float64Array(n)]];
+  for (let j = 0; j < n; j++) {
+    br[j] = (j === 0 ? gL : G[j - 1]) + (j === n - 1 ? gR : G[j]);
+    bi[j] = w * C[j];
+    d[0][0][j] = rhs1[j]; d[1][0][j] = rhs2[j];
+  }
+  for (let j = 1; j < n; j++) {
+    const a = -G[j - 1], c = -G[j - 1]; // sub- and super-diagonal of the previous row
+    const den = br[j - 1] * br[j - 1] + bi[j - 1] * bi[j - 1];
+    const mr = (a * br[j - 1]) / den, mi = (-a * bi[j - 1]) / den; // m = a / b[j-1]
+    br[j] -= mr * c; bi[j] -= mi * c;
+    for (const D of d) { D[0][j] -= mr * D[0][j - 1] - mi * D[1][j - 1]; D[1][j] -= mr * D[1][j - 1] + mi * D[0][j - 1]; }
+  }
+  return d.map(([xr, xi]) => {
+    const X = Array(n);
+    for (let j = n - 1; j >= 0; j--) {
+      let rr = xr[j], ri = xi[j];
+      if (j < n - 1) { rr += G[j] * X[j + 1].re; ri += G[j] * X[j + 1].im; }
+      X[j] = cdiv(cx(rr, ri), cx(br[j], bi[j]));
+    }
+    return X;
+  });
+}
+function solveN(A, b) { // small complex system, Gaussian elimination with partial pivoting
+  const N = b.length, M = A.map((r, k) => [...r, b[k]]);
+  for (let c = 0; c < N; c++) {
+    let p = c;
+    for (let r = c + 1; r < N; r++) if (Math.hypot(M[r][c].re, M[r][c].im) > Math.hypot(M[p][c].re, M[p][c].im)) p = r;
+    [M[c], M[p]] = [M[p], M[c]];
+    for (let r = c + 1; r < N; r++) {
+      const f = cdiv(M[r][c], M[c][c]);
+      for (let k = c; k <= N; k++) M[r][k] = csub(M[r][k], cmul(f, M[c][k]));
+    }
+  }
+  const x = Array.from({ length: N }, () => cx(0));
+  for (let r = N - 1; r >= 0; r--) {
+    let s = M[r][N];
+    for (let k = r + 1; k < N; k++) s = csub(s, cmul(M[r][k], x[k]));
+    x[r] = cdiv(s, M[r][r]);
+  }
+  return x;
+}
+
+// per-segment linear coefficients from the steady state
+function linearise(res) {
+  const { P, seg, thermal, mesh } = res;
+  const ny = seg.length, Aseg = (P.area / ny) * 1e-4;
+  const Itot = (res.feedI ?? res.iMean) * P.area;
+  const nO2in = (P.lamAir * Itot) / (4 * F), nN2 = (nO2in * 0.79) / 0.21;
+  const nH2Oin = ((nO2in + nN2) * P.xH2Oin) / (1 - P.xH2Oin);
+  let nIn = nO2in + nN2 + nH2Oin, xPrev = nO2in / nIn, wPrev = nH2Oin / nIn;
+  const kr = (1e4 * Aseg) / (4 * F);
+  return seg.map((g, j) => {
+    const Tgc = mean(thermal[j].T, mesh.idx.gdlC);
+    const i = g.i, bC = (RG * g.Tcc) / (P.alphaC * F);
+    const K = g.pO2 / g.iL;
+    const dT = 0.01, Kt = (g.pO2 / iLim(P, Tgc + dT, g.pO2) - g.pO2 / iLim(P, Tgc - dT, g.pO2)) / (2 * dT);
+    const Rct = bC / (i + P.iX), betaP = -bC / g.pO2cl, Rmt = -betaP * K;
+    const betaT = g.etaC / g.Tcc - P.EaORR / (P.alphaC * F * g.Tcc);
+    const x = i / (2 * P.i0a), RctA = (RG * g.Tca) / F / (2 * P.i0a * Math.sqrt(1 + x * x));
+    const ET = DS / (2 * F) + (RG / (2 * F)) * Math.log((P.p * Math.sqrt(g.pO2)) / Math.max(g.pH2O, 1e-6));
+    const Ep = (RG * g.Tcc) / (4 * F * g.pO2), Ew = -(RG * g.Tcc) / (2 * F * Math.max(g.pH2O, 1e-6));
+    const dRm = (-g.Rm * P.EaSig) / (RG * g.Tm * g.Tm);
+    // heat-source sensitivities, W/m² per A/cm²
+    const dq = {
+      clC: 1e4 * (E_TH - g.E + g.etaC + i * (Rct + Rmt)), clA: 1e4 * (g.etaA + i * RctA), mem: 2e4 * i * g.Rm,
+      contactA: 1e4 * i * P.Rel, contactC: 1e4 * i * P.Rel,
+    };
+    const r = kr * i, xj = g.pO2 / P.p, wj = g.pH2O / P.p, xOut = 2 * xj - xPrev, wOut = 2 * wj - wPrev;
+    const out = { i, Rct, Rmt, betaP, betaT, Kt, RctA, etaA: g.etaA, Tca: g.Tca, ET, Ep, Ew, dRm, Rohm: g.Rm + P.Rel, Sq: sourceVector(mesh, dq),
+      nIn, xIn: xPrev, xOut, wIn: wPrev, wOut, r, kr, Ng: (P.p * 101325 * Aseg * P.hCh * (1 - P.fRib)) / (RG * Tgc), tauD: (P.epsGdl * P.Lgdl ** 2) / (Math.pow(P.epsGdl, 1.5) * dO2(Tgc, P.p)),
+      wGdl: (P.Lgdl / (Math.pow(P.epsGdl, 1.5) * dO2(Tgc, P.p))) / (P.Lgdl / (Math.pow(P.epsGdl, 1.5) * dO2(Tgc, P.p)) + P.Rfilm) };
+    nIn += r; xPrev = xOut; wPrev = wOut;
+    return out;
+  });
+}
+
+export function impedance(res, freqs, opts = {}) {
+  const thermalOn = opts.thermal ?? true, channelOn = opts.channel ?? true;
+  const { P, mesh } = res;
+  const lin = res._lin || (res._lin = linearise(res));
+  const ny = lin.length, Aseg = (P.area / ny) * 1e-4, n = mesh.n, zero = new Float64Array(n);
+  const bnd = new Float64Array(n); bnd[0] = mesh.gL; bnd[n - 1] = mesh.gR;
+  const avg = (X, ids) => csc(ids.reduce((s, k) => cadd(s, X[k]), cx(0)), 1 / ids.length);
+  return freqs.map((f) => {
+    const w = 2 * Math.PI * f;
+    const YC = csc(cpow(w, P.nC), P.CdlC), YA = csc(cpow(w, P.nA), P.CdlA);
+    let dxPrev = cx(0), dwPrev = cx(0), dnIn = cx(0), dQup = cx(0), sum = cx(0);
+    for (const L of lin) {
+      // electrochemistry: dV = -Zel di + cT·dT + cp dp
+      const W = cadd(csc(warburg(w, L.tauD), L.wGdl), csc(warburg(w, P.tauFilm), 1 - L.wGdl));
+      const Zf = cadd(cx(L.Rct), csc(W, L.Rmt));
+      const D = cadd(cx(1), cmul(YC, Zf));
+      const Da = cadd(cx(1), csc(YA, L.RctA));
+      const Zel = cadd(cadd(cdiv(Zf, D), cdiv(cx(L.RctA), Da)), cx(L.Rohm));
+      const cTcc = csub(cx(L.ET), cdiv(cx(L.betaT), D));
+      const cTgc = cdiv(cx(L.betaP * L.i * L.Kt), D);
+      const cTca = csc(cdiv(cx(1), Da), -L.etaA / L.Tca);
+      const cTm = cx(-L.i * L.dRm);
+      const cp = csc(csub(cx(L.Ep), cdiv(cx(L.betaP), D)), P.p), cw = cx(L.Ew * P.p);
+      // thermal responses to di (source) and to the coolant temperature
+      let hq = { cc: cx(0), gc: cx(0), ca: cx(0), m: cx(0) }, hc = { ...hq }, aq = cx(0), ac = cx(0);
+      if (thermalOn) {
+        const [Hq, Hc] = thermalAC(mesh, w, L.Sq, bnd);
+        const pick = (X) => ({ cc: avg(X, mesh.idx.clC), gc: avg(X, mesh.idx.gdlC), ca: avg(X, mesh.idx.clA), m: avg(X, mesh.idx.mem) });
+        hq = pick(Hq); hc = pick(Hc);
+        aq = cadd(csc(Hq[0], mesh.gL), csc(Hq[n - 1], mesh.gR));
+        ac = cadd(csc(csub(Hc[0], cx(1)), mesh.gL), csc(csub(Hc[n - 1], cx(1)), mesh.gR));
+      }
+      const dot = (h) => cadd(cadd(cmul(cTcc, h.cc), cmul(cTgc, h.gc)), cadd(cmul(cTca, h.ca), cmul(cTm, h.m)));
+      // box scheme along the channel (second order): unknowns are the segment-midpoint mole fractions
+      const ch = (v) => (channelOn ? v : cx(0)), store = cx(2 * (L.nIn + L.r), w * L.Ng), pass = 2 * L.nIn + L.r;
+      // unknowns: di, dx (O2 mole fraction), dw (H2O mole fraction), dTc
+      const A = [
+        [csub(dot(hq), Zel), ch(cp), ch(cw), dot(hc)],
+        [cx(channelOn ? L.kr * (1 + L.xOut) : 0), channelOn ? store : cx(1), cx(0), cx(0)],
+        [cx(channelOn ? -L.kr * (2 - L.wOut) : 0), cx(0), channelOn ? store : cx(1), cx(0)],
+        [csc(aq, -0.5 * Aseg), cx(0), cx(0), thermalOn ? csub(cx(P.Ccool), csc(ac, 0.5 * Aseg)) : cx(1)],
+      ];
+      const b = [
+        cx(-1),
+        channelOn ? cadd(csc(dxPrev, pass), csc(dnIn, L.xIn - L.xOut)) : cx(0),
+        channelOn ? cadd(csc(dwPrev, pass), csc(dnIn, L.wIn - L.wOut)) : cx(0),
+        thermalOn ? dQup : cx(0),
+      ];
+      const [di, dx, dw, dTc] = solveN(A, b);
+      dwPrev = csub(csc(dw, 2), dwPrev);
+      if (thermalOn) dQup = cadd(dQup, csc(cadd(cmul(aq, di), cmul(ac, dTc)), Aseg));
+      dxPrev = csub(csc(dx, 2), dxPrev); dnIn = cadd(dnIn, csc(di, L.kr));
+      sum = cadd(sum, di);
+    }
+    const Z = cdiv(cx(1), csc(sum, 1 / ny));
+    return { f, re: Z.re, im: Z.im };
+  });
+}
+
+// distribution of relaxation times by Tikhonov regularisation (signed, so inductive features show as negative peaks)
+// Z(ω) ≈ R∞ + Σ γk Δlnτ / (1 + jωτk); returns {tau, gamma (ohm cm²), Rinf}
+export function drt(spec, opts = {}) {
+  const tau = [], perDec = opts.perDecade ?? 10, lo = opts.tauMin ?? 1e-6, hi = opts.tauMax ?? 1e2;
+  for (let e = Math.log10(lo); e <= Math.log10(hi) + 1e-9; e += 1 / perDec) tau.push(Math.pow(10, e));
+  const dl = Math.log(10) / perDec, K = tau.length, N = K + 1;
+  const rows = [], rhs = [];
+  for (const s of spec) {
+    const w = 2 * Math.PI * s.f;
+    const re = [1], im = [0];
+    for (const t of tau) { const d = 1 + (w * t) ** 2; re.push(dl / d); im.push((-w * t * dl) / d); }
+    rows.push(re, im); rhs.push(s.re, s.im);
+  }
+  const AtA = Array.from({ length: N }, () => new Float64Array(N)), Atb = new Float64Array(N);
+  rows.forEach((r, m) => { for (let a = 0; a < N; a++) { Atb[a] += r[a] * rhs[m]; for (let b = a; b < N; b++) AtA[a][b] += r[a] * r[b]; } });
+  let tr = 0; for (let a = 1; a < N; a++) tr += AtA[a][a];
+  const lam = (opts.lambda ?? 1e-4) * (tr / K);
+  for (let a = 0; a < N; a++) for (let b = 0; b < a; b++) AtA[a][b] = AtA[b][a];
+  if (opts.order === 0) for (let a = 1; a < N; a++) AtA[a][a] += lam;
+  else { // penalise the second difference of γ (smooth DRT, less ringing)
+    for (let k = 1; k + 2 < N; k++) {
+      const c = [1, -2, 1], ix = [k, k + 1, k + 2];
+      for (let u = 0; u < 3; u++) for (let v = 0; v < 3; v++) AtA[ix[u]][ix[v]] += lam * c[u] * c[v];
+    }
+    for (let a = 1; a < N; a++) AtA[a][a] += lam * 1e-3;
+  }
+  if (opts.sign) { // sign-constrained fit (γ ≥ 0, or ≤ 0 with sign = -1) by projected coordinate descent
+    const x = new Float64Array(N), sg = opts.sign;
+    const Ax = new Float64Array(N); // Q x
+    for (let sweep = 0; sweep < (opts.sweeps ?? 3000); sweep++) {
+      let change = 0;
+      for (let a = 0; a < N; a++) {
+        const r = Atb[a] - (Ax[a] - AtA[a][a] * x[a]);
+        let v = r / AtA[a][a];
+        if (a > 0 && v * sg < 0) v = 0;
+        const dv = v - x[a];
+        if (dv !== 0) { for (let b = 0; b < N; b++) Ax[b] += AtA[b][a] * dv; x[a] = v; change = Math.max(change, Math.abs(dv)); }
+      }
+      if (change < 1e-10) break;
+    }
+    return { tau, gamma: Array.from(x.slice(1)), Rinf: x[0] };
+  }
+  // Cholesky
+  const Lm = Array.from({ length: N }, () => new Float64Array(N));
+  for (let a = 0; a < N; a++) for (let b = 0; b <= a; b++) {
+    let s = AtA[a][b];
+    for (let k = 0; k < b; k++) s -= Lm[a][k] * Lm[b][k];
+    Lm[a][b] = a === b ? Math.sqrt(Math.max(s, 1e-300)) : s / Lm[b][b];
+  }
+  const y = new Float64Array(N), xv = new Float64Array(N);
+  for (let a = 0; a < N; a++) { let s = Atb[a]; for (let k = 0; k < a; k++) s -= Lm[a][k] * y[k]; y[a] = s / Lm[a][a]; }
+  for (let a = N - 1; a >= 0; a--) { let s = y[a]; for (let k = a + 1; k < N; k++) s -= Lm[k][a] * xv[k]; xv[a] = s / Lm[a][a]; }
+  return { tau, gamma: Array.from(xv.slice(1)), Rinf: xv[0] };
+}
+
+// characteristic time constants of the linearised cell (for labelling impedance and DRT plots), s
+export function eisTimes(res) {
+  const lin = res._lin || (res._lin = linearise(res));
+  const P = res.P, m = (f) => lin.reduce((s, L) => s + f(L), 0) / lin.length;
+  return {
+    anode: m((L) => L.RctA) * P.CdlA,
+    orr: m((L) => L.Rct) * P.CdlC,
+    gdl: m((L) => L.tauD),
+    film: P.tauFilm,
+    channel: lin.reduce((s, L) => s + L.Ng, 0) / lin[0].nIn,
+  };
 }
