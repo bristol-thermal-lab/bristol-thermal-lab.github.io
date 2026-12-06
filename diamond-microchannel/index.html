@@ -637,6 +637,132 @@ $$</p>
 
 <p><strong>Thermal budget.</strong> At the hottest junction cell the rise above the inlet is split into the coolant temperature rise, convection plus base conduction, the TIM and the die. The TIM and die shares are divided in proportion to their 1D resistances.</p>
 
+<h2 id="the-same-heat-sink-as-an-rc-circuit">The same heat sink as an RC circuit</h2>
+
+<p>Heat conduction obeys the same equations as current in a resistor network: temperature plays the part of voltage, heat flow the part of current, thermal resistance R the part of electrical resistance, and heat capacity C = ρcV the part of capacitance.
+The model below rebuilds the heat sink in exactly that form. Every 0.5 × 0.5 mm cell becomes a ladder of resistors and capacitors running from the junction through the die, the TIM, the diamond base and the fins to the coolant. The junction power is a current source, the inlet temperature is a voltage source, and the coolant carrying heat downstream is a one-way advection element.
+It reads its inputs from the model above, so any change you make there is picked up here: same coolant, channels, power map, die and TIM.</p>
+
+<div class="tw-frame"><iframe id="diamond-rc" src="/diamond-microchannel/rc.html" title="Thermal RC network of the diamond microchannel heat sink" loading="lazy" allow="fullscreen" allowfullscreen=""></iframe></div>
+<div class="tw-bar">
+<span>Drag to orbit · click the map to move the drawn window · hover or tap a part for its value</span><a href="/diamond-microchannel/rc.html" target="_blank" rel="noopener">Open full screen ↗</a>
+</div>
+
+<script>
+  (function () {
+    var f = document.getElementById("diamond-rc");
+    if \(!f \|| !\(\"IntersectionObserver\" in window)) return;
+    new IntersectionObserver(function (e) {
+      try { f.contentWindow.postMessage({ twinVisible: e[0].isIntersecting }, location.origin); } catch (err) {}
+    }).observe(f);
+  })();
+</script>
+
+<p>The full network has 40 × 24 cells and 4,800 nodes. Drawing every part would hide the structure, so the 3D view shows a 6 × 4-cell window of the network, centred on the hottest junction. You can move it on the map. Dashed stubs at the edge of the window are connections to the rest of the network, which is solved but not drawn.</p>
+
+<p>The solver works in three ways:</p>
+
+<ul>
+  <li>
+<strong>Live transient.</strong> Backward-Euler time steps on the full network, with a banded LU factorisation computed once (about 50 ms). Each step then costs about 1.5 ms. The oscilloscope follows the hottest cell under DC, step or pulsed power.</li>
+  <li>
+<strong>Step response Z<sub>th</sub>(t).</strong> Time steps that double from 0.4 µs to 3 s, with the network refactorised at each new step size.</li>
+  <li>
+    <table>
+      <tbody>
+        <tr>
+          <td>**Thermal impedance</td>
+          <td>Z<sub>th</sub>(jω)</td>
+          <td>.** A Foster RC network fitted to the step response with non-negative least squares, then evaluated in the frequency domain. This is the same route that the JEDEC JESD51-14 transient method uses.</td>
+        </tr>
+      </tbody>
+    </table>
+  </li>
+</ul>
+
+<h3 id="choosing-the-grid">Choosing the grid</h3>
+
+<p>The cell size was chosen by a grid-convergence study. The junction temperature rise was solved for eight design cases on grids from 20 × 12 to 120 × 72 cells, and each result was compared with the 120 × 72 solution.</p>
+
+<table>
+  <thead>
+    <tr>
+      <th>Case</th>
+      <th>20 × 12 (1 mm)</th>
+      <th>30 × 18</th>
+      <th><strong>40 × 24 (0.5 mm)</strong></th>
+      <th>50 × 30</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Default (GPU + HBM, Si, indium)</td>
+      <td>−1.8 %</td>
+      <td>0.0 %</td>
+      <td><strong>−0.1 %</strong></td>
+      <td>+0.2 %</td>
+    </tr>
+    <tr>
+      <td>Grease TIM (0.15 K·cm²/W)</td>
+      <td>−0.9 %</td>
+      <td>−0.1 %</td>
+      <td><strong>−0.2 %</strong></td>
+      <td>0.0 %</td>
+    </tr>
+    <tr>
+      <td>β-Ga₂O₃ die</td>
+      <td>−5.1 %</td>
+      <td>−1.7 %</td>
+      <td><strong>−0.7 %</strong></td>
+      <td>−0.6 %</td>
+    </tr>
+    <tr>
+      <td>Single hotspot, ×6 peak</td>
+      <td>−2.8 %</td>
+      <td>−1.4 %</td>
+      <td><strong>−1.2 %</strong></td>
+      <td>−0.5 %</td>
+    </tr>
+    <tr>
+      <td>Tandem dies</td>
+      <td>−1.6 %</td>
+      <td>−0.4 %</td>
+      <td><strong>−0.2 %</strong></td>
+      <td>−0.1 %</td>
+    </tr>
+    <tr>
+      <td>HFE-7100 coolant</td>
+      <td>−0.2 %</td>
+      <td>+0.1 %</td>
+      <td><strong>0.0 %</strong></td>
+      <td>+0.1 %</td>
+    </tr>
+    <tr>
+      <td>60 channels, 4 m/s</td>
+      <td>−3.8 %</td>
+      <td>−0.4 %</td>
+      <td><strong>−0.5 %</strong></td>
+      <td>0.0 %</td>
+    </tr>
+    <tr>
+      <td>Silicon sink</td>
+      <td>+2.1 %</td>
+      <td>+0.5 %</td>
+      <td><strong>+0.5 %</strong></td>
+      <td>0.0 %</td>
+    </tr>
+    <tr>
+      <td>Banded LU time (laptop, one core)</td>
+      <td>7 ms</td>
+      <td>19 ms</td>
+      <td><strong>49 ms</strong></td>
+      <td>134 ms</td>
+    </tr>
+  </tbody>
+</table>
+
+<p>The 40 × 24 grid keeps the error within 1.2 % in every case, and within 0.7 % in all but the sharpest hotspot. Its 0.5 mm cells also line up with the edges of the 9 × 7 mm GPU die. The next grid up does not reduce the error consistently but almost triples the cost, so 40 × 24 is the best balance between accuracy and speed. At the default settings the RC network gives T<sub>j,max</sub> = 71.2 °C, against 71.0 °C from the model above, which treats the coolant temperature in each cell slightly differently.</p>
+
 <h2 id="limits">Limits</h2>
 
 <p>This is a reduced-order model for exploring trends. It assumes single-phase flow with constant fluid properties, equal flow in every channel, no conduction along the fluid, and no heat loss from the outside of the package. The warning for onset of nucleate boiling compares the wall temperature with the saturation temperature at 1 atm; it does not model boiling. The drawing exaggerates the vertical scale by about three times. Check final designs with a full 3D conjugate CFD model and with measurements.</p>
