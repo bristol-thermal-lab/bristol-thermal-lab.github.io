@@ -39,7 +39,7 @@ export const DEFAULTS = {
   xH2Oin: 0.01, // water mole fraction in the inlet air (ambient air, not humidified)
   area: 50, // active area, cm²
   // electrochemistry (cathode i0 and R_el calibrated, see CALIBRATION)
-  i0ref: 1.670e-5, // cathode exchange current density at 160 °C and p_O2 = 0.21 atm, A/cm² (geometric)
+  i0ref: 1.687e-5, // cathode exchange current density at 160 °C and p_O2 = 0.21 atm, A/cm² (geometric)
   EaORR: 72400, // J/mol, ORR on Pt in H3PO4
   alphaC: 0.754, // cathode transfer coefficient (Tafel slope ~114 mV/dec at 160 °C)
   iX: 0.004, // H2 crossover current, A/cm²
@@ -70,6 +70,10 @@ export const DEFAULTS = {
   kMem: 0.35, cMem: 2.4e6,
   RcTh: 2e-4, // m² K/W thermal contact resistance plate/GDL at the ribs
   fRib: 0.5, // rib (land) fraction of the active area
+  pitch: 2.4e-3, // channel + rib pitch, m (1.2 mm channels and 1.2 mm lands [Vang et al. 2015])
+  gdlAniso: 5, // GDL in-plane / through-plane thermal conductivity ratio ("several times higher", Shams & Ghasabehi 2025, §10.3.2; assumed 5)
+  spread: true, // resolve heat spreading in the GDL from under the channels to the ribs (2-D, see spreadingGdl)
+  Sh: 5.39, // Sherwood number for laminar channel flow, uniform wall flux (Shams & Ghasabehi 2025, §6.5.2)
 };
 
 // literature anchor used for calibration
@@ -89,6 +93,48 @@ function layerProps(P) {
   };
 }
 
+// ------------------------------------------------------------------ in-plane heat spreading in the GDL
+// Heat leaves the catalyst layer over the whole area but enters the plate only through the ribs, so it must
+// spread sideways in the GDL. A 2-D finite-volume solve over half a channel pitch (channel centre to rib
+// centre, symmetric sides) with anisotropic conductivity, uniform flux from the CL, the rib contact resistance
+// as a Robin condition and an adiabatic channel gives the total resistance R_2D; the spreading resistance is
+// what the 1-D ladder misses: R_sp = R_2D − L/k_tp − R_c/f_rib (K m²/W, per active area).
+// Grid: 32m × 8m cells; m = 4 is used (GCI below 0.5 % for anisotropy ratios 1–10, see the page).
+const spCache = new Map();
+export function spreadingGdl(P, m = 4) {
+  const kTP = P.kGdl, kIP = P.kGdl * P.gdlAniso, L = P.Lgdl, Rc = P.RcTh, fRib = P.fRib;
+  const key = [kTP, kIP, L, Rc, fRib, P.pitch, m].join();
+  if (spCache.has(key)) return spCache.get(key);
+  const P2 = P.pitch / 2, xr = (1 - fRib) * P2; // channel half-width, then the rib half-width
+  const nx = 32 * m, ny = 8 * m, dx = P2 / nx, dy = L / ny, N = nx * ny;
+  const gx = (kIP * dy) / dx, gy = (kTP * dx) / dy;
+  const gTop = new Float64Array(nx);
+  for (let i = 0; i < nx; i++) { const a = i * dx, ov = Math.max(0, Math.min(a + dx, P2) - Math.max(a, xr)) / dx; gTop[i] = (ov * dx) / (dy / (2 * kTP) + Rc); }
+  const diag = new Float64Array(N);
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) diag[j * nx + i] = (i > 0 ? gx : 0) + (i < nx - 1 ? gx : 0) + (j > 0 ? gy : 0) + (j < ny - 1 ? gy : 0) + (j === ny - 1 ? gTop[i] : 0);
+  const Av = (x, y) => { for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const k = j * nx + i; let v = diag[k] * x[k]; if (i > 0) v -= gx * x[k - 1]; if (i < nx - 1) v -= gx * x[k + 1]; if (j > 0) v -= gy * x[k - nx]; if (j < ny - 1) v -= gy * x[k + nx]; y[k] = v; } };
+  const b = new Float64Array(N); for (let i = 0; i < nx; i++) b[i] = dx; // unit flux into the bottom (CL side) faces
+  const x = new Float64Array(N), r = Float64Array.from(b), z = new Float64Array(N), p = new Float64Array(N), Ap = new Float64Array(N);
+  for (let k = 0; k < N; k++) { z[k] = r[k] / diag[k]; p[k] = z[k]; }
+  let rz = 0; for (let k = 0; k < N; k++) rz += r[k] * z[k];
+  const bn = Math.sqrt(nx) * dx;
+  for (let it = 0; it < 20000; it++) { // Jacobi-preconditioned conjugate gradients
+    Av(p, Ap); let pAp = 0; for (let k = 0; k < N; k++) pAp += p[k] * Ap[k];
+    const al = rz / pAp; let rn = 0;
+    for (let k = 0; k < N; k++) { x[k] += al * p[k]; r[k] -= al * Ap[k]; rn += r[k] * r[k]; }
+    if (Math.sqrt(rn) < 1e-12 * bn) break;
+    let rz2 = 0; for (let k = 0; k < N; k++) { z[k] = r[k] / diag[k]; rz2 += r[k] * z[k]; }
+    const be = rz2 / rz; rz = rz2; for (let k = 0; k < N; k++) p[k] = z[k] + be * p[k];
+  }
+  let Tb = 0; for (let i = 0; i < nx; i++) Tb += (x[i] + dy / (2 * kTP)) * dx;
+  Tb /= P2;
+  const out = { R2D: Tb, Rsp: Math.max(0, Tb - L / kTP - Rc / fRib), nx, ny };
+  if (spCache.size > 200) spCache.clear();
+  spCache.set(key, out);
+  return out;
+}
+const rSpread = (P) => (P.spread ? spreadingGdl(P).Rsp : 0);
+
 // ------------------------------------------------------------------ thermal mesh (through-plane)
 export function buildMesh(P, nx) {
   const lp = layerProps(P);
@@ -101,7 +147,7 @@ export function buildMesh(P, nx) {
     x0 += L;
   }
   const n = nodes.length;
-  const Rcont = P.RcTh / P.fRib; // per active area
+  const Rcont = P.RcTh / P.fRib + rSpread(P); // per active area: rib contact plus in-plane spreading in the GDL
   // conductances between neighbours (W/(m² K)) and to the coolant at both ends
   const G = new Float64Array(n - 1);
   for (let j = 0; j < n - 1; j++) {
@@ -142,16 +188,18 @@ export function sourceVector(mesh, q) {
 }
 
 // steady solve, tridiagonal (Thomas). Returns node temperatures in K.
-function solveSteady(mesh, Q, Tc) {
-  const { n, G, gL, gR } = mesh;
+// with dt and Told: one implicit step of C dT/dt = Q − G T + boundary terms, a0 C (T − Told)/dt on the left
+// (backward Euler: a0 = 1 and Told the last state; variable-step BDF2: a0 and Told built from two states)
+function solveSteady(mesh, Q, Tc, dt = 0, Told = null, a0 = 1) {
+  const { n, G, gL, gR, C } = mesh;
   const a = new Float64Array(n), b = new Float64Array(n), c = new Float64Array(n), d = new Float64Array(n);
   for (let j = 0; j < n; j++) {
     const gl = j === 0 ? gL : G[j - 1];
     const gr = j === n - 1 ? gR : G[j];
     a[j] = j === 0 ? 0 : -G[j - 1];
     c[j] = j === n - 1 ? 0 : -G[j];
-    b[j] = gl + gr;
-    d[j] = Q[j] + (j === 0 ? gL * Tc : 0) + (j === n - 1 ? gR * Tc : 0);
+    b[j] = gl + gr + (dt ? (a0 * C[j]) / dt : 0);
+    d[j] = Q[j] + (j === 0 ? gL * Tc : 0) + (j === n - 1 ? gR * Tc : 0) + (dt ? ((a0 * C[j]) / dt) * Told[j] : 0);
   }
   for (let j = 1; j < n; j++) {
     const m = a[j] / b[j - 1];
@@ -185,10 +233,17 @@ function etaP(b, Rp, i, iX) {
   return 2 * b * (lnSinhc(Math.sqrt((Rp * (i + iX)) / b)) - lnSinhc(Math.sqrt((Rp * iX) / b)));
 }
 const dO2 = (T, p) => (2.2e-5 * Math.pow(T / 293.2, 1.75)) / p; // m²/s, O2-N2 binary
+// O2 transport resistance from the channel bulk to the GDL surface, s/m per active area: laminar fully developed
+// flow, h_m = Sh D / D_h (Shams & Ghasabehi 2025, §6.5.2), over the channel opening (1 − f_rib) of the area
+export function rChannel(P, T) {
+  if (!P.Sh) return 0;
+  const w = (1 - P.fRib) * P.pitch, Dh = (2 * w * P.hCh) / (w + P.hCh);
+  return Dh / (P.Sh * dO2(T, P.p)) / (1 - P.fRib);
+}
+const rGdlO2 = (P, T) => P.Lgdl / (Math.pow(P.epsGdl, 1.5) * dO2(T, P.p));
 function iLim(P, T, pO2) {
-  const Rgdl = P.Lgdl / (Math.pow(P.epsGdl, 1.5) * dO2(T, P.p));
   const c = (pO2 * 101325) / (RG * T); // mol/m³
-  return (4 * F * c) / (Rgdl + P.Rfilm) / 1e4; // A/cm²
+  return (4 * F * c) / (rChannel(P, T) + rGdlO2(P, T) + P.Rfilm) / 1e4; // A/cm²
 }
 
 // local voltage for current density i at local state s (temperatures and partial pressures)
@@ -229,6 +284,61 @@ function localI(P, V, s) {
   return illinois(f, 0, hi, f0, f(hi), 1e-10);
 }
 
+// quasi-static electrochemistry along the channel for given segment temperatures st and mean current
+function electro(P, st, iMean, feedI, ny) {
+  const Aseg = (P.area / ny) * 1e-4; // m²
+  const Itot = feedI * P.area; // A, sets the reactant feed (mol/s per cell) with the stoichiometry
+  const nO2in = (P.lamAir * Itot) / (4 * F);
+  const nN2 = (nO2in * 0.79) / 0.21;
+  const nH2Oin = ((nO2in + nN2) * P.xH2Oin) / (1 - P.xH2Oin);
+  // march along the channel for a trial voltage; returns the mean current
+  const march = (V, keep) => {
+    let nO2 = nO2in, nH2O = nH2Oin, sum = 0;
+    const seg = keep ? [] : null;
+    for (let j = 0; j < ny; j++) {
+      const s0 = st[j];
+      const state = (o2, w) => {
+        const tot = o2 + nN2 + w;
+        return { ...s0, pO2: (P.p * o2) / tot, pH2O: (P.p * w) / tot, pH2: P.p };
+      };
+      // midpoint composition: predictor from the segment inlet, corrector at the midpoint
+      let i = localI(P, V, state(nO2, nH2O));
+      for (let k = 0; k < 2; k++) {
+        const dn = (i * 1e4 * Aseg) / F;
+        i = localI(P, V, state(Math.max(nO2 - dn / 8, 1e-12), nH2O + dn / 4));
+      }
+      const dn = (i * 1e4 * Aseg) / F;
+      if (keep) {
+        const s = state(Math.max(nO2 - dn / 8, 1e-12), nH2O + dn / 4);
+        seg.push({ i, ...localV(P, i, s), pO2: s.pO2, pH2O: s.pH2O, Tcc: s.Tcc, Tca: s.Tca, Tm: s.Tm });
+      }
+      nO2 = Math.max(nO2 - dn / 4, 1e-12);
+      nH2O += dn / 2;
+      sum += i;
+    }
+    return { mean: sum / ny, seg, nO2out: nO2 };
+  };
+  // outer: find V so the mean current matches (monotone in V)
+  const g = (v) => march(v, false).mean - iMean;
+  const V = illinois(g, 0.0, 1.3, g(0.0), g(1.3), 1e-9 * Math.max(iMean, 1e-3));
+  const m = march(V, true);
+  return { V, seg: m.seg, nO2out: m.nO2out, nO2in };
+}
+// heat by layer (W/m²) for one segment
+function segHeat(P, g) {
+  const parts = heatParts(P, g, g.i * 1e4);
+  const q = {
+    clC: parts.revC + parts.orr + parts.protCl + parts.xover,
+    clA: parts.revA + parts.hor,
+    mem: parts.mem,
+    gdlA: parts.gdl / 2, gdlC: parts.gdl / 2,
+    contactA: parts.contact / 2, contactC: parts.contact / 2,
+  };
+  const qTot = q.clC + q.clA + q.mem + q.gdlA + q.gdlC + q.contactA + q.contactC; // W/m²
+  return { q, qTot, parts };
+}
+const segTemps = (mesh, T) => ({ Tcc: mean(T, mesh.idx.clC), Tca: mean(T, mesh.idx.clA), Tm: mean(T, mesh.idx.mem), Tgc: mean(T, mesh.idx.gdlC) });
+
 // ------------------------------------------------------------------ coupled solve
 // opts: { ny: segments along the channel, nx: finite volumes per layer, iters: coupling iterations }
 export function solve(params, iMean, opts = {}) {
@@ -239,69 +349,26 @@ export function solve(params, iMean, opts = {}) {
   const Aseg = (P.area / ny) * 1e-4; // m²
   // per-segment temperatures used by the electrochemistry
   const st = Array.from({ length: ny }, () => ({ Tcc: Tin, Tca: Tin, Tm: Tin, Tgc: Tin }));
-  // reactant feed (mol/s per cell) fixed by the mean current and stoichiometry
-  const Itot = (opts.feedI ?? iMean) * P.area; // A; opts.feedI fixes the feed at another current (impedance DC check)
-  const nO2in = (P.lamAir * Itot) / (4 * F);
-  const nN2 = (nO2in * 0.79) / 0.21;
-  const nH2Oin = ((nO2in + nN2) * P.xH2Oin) / (1 - P.xH2Oin);
+  const feedI = opts.feedI ?? iMean; // opts.feedI fixes the feed at another current (impedance DC check)
 
   let res = null;
   for (let it = 0; it < iters; it++) {
-    // march along the channel for a trial voltage; returns the mean current
-    const march = (V, keep) => {
-      let nO2 = nO2in, nH2O = nH2Oin, sum = 0;
-      const seg = keep ? [] : null;
-      for (let j = 0; j < ny; j++) {
-        const s0 = st[j];
-        const state = (o2, w) => {
-          const tot = o2 + nN2 + w;
-          return { ...s0, pO2: (P.p * o2) / tot, pH2O: (P.p * w) / tot, pH2: P.p };
-        };
-        // midpoint composition: predictor from the segment inlet, corrector at the midpoint
-        let i = localI(P, V, state(nO2, nH2O));
-        for (let k = 0; k < 2; k++) {
-          const dn = (i * 1e4 * Aseg) / F;
-          i = localI(P, V, state(Math.max(nO2 - dn / 8, 1e-12), nH2O + dn / 4));
-        }
-        const dn = (i * 1e4 * Aseg) / F;
-        if (keep) {
-          const s = state(Math.max(nO2 - dn / 8, 1e-12), nH2O + dn / 4);
-          seg.push({ i, ...localV(P, i, s), pO2: s.pO2, pH2O: s.pH2O, Tcc: s.Tcc, Tca: s.Tca, Tm: s.Tm });
-        }
-        nO2 = Math.max(nO2 - dn / 4, 1e-12);
-        nH2O += dn / 2;
-        sum += i;
-      }
-      return { mean: sum / ny, seg, nO2out: nO2 };
-    };
-    // outer: find V so the mean current matches (monotone in V)
-    const g = (v) => march(v, false).mean - iMean;
-    const V = illinois(g, 0.0, 1.3, g(0.0), g(1.3), 1e-9 * Math.max(iMean, 1e-3));
-    const m = march(V, true);
+    const m = electro(P, st, iMean, feedI, ny);
+    const V = m.V;
     // thermal solve per segment with the coolant warming along the channel
     let Qup = 0, dTmax = 0;
     const thermal = [];
     for (let j = 0; j < ny; j++) {
-      const g = m.seg[j];
-      const i = g.i * 1e4; // A/m²
-      const parts = heatParts(P, g, i);
-      const q = {
-        clC: parts.revC + parts.orr + parts.protCl + parts.xover,
-        clA: parts.revA + parts.hor,
-        mem: parts.mem,
-        gdlA: parts.gdl / 2, gdlC: parts.gdl / 2,
-        contactA: parts.contact / 2, contactC: parts.contact / 2,
-      };
-      const qTot = q.clC + q.clA + q.mem + q.gdlA + q.gdlC + q.contactA + q.contactC; // W/m²
+      const { q, qTot, parts } = segHeat(P, m.seg[j]);
       const Tc = Tin + (Qup + 0.5 * qTot * Aseg) / P.Ccool;
       Qup += qTot * Aseg;
       const T = solveSteady(mesh, sourceVector(mesh, q), Tc);
-      const Tcc = mean(T, mesh.idx.clC), Tca = mean(T, mesh.idx.clA), Tm = mean(T, mesh.idx.mem), Tgc = mean(T, mesh.idx.gdlC);
-      dTmax = Math.max(dTmax, Math.abs(Tcc - st[j].Tcc));
-      st[j] = { Tcc, Tca, Tm, Tgc };
+      const t = segTemps(mesh, T);
+      dTmax = Math.max(dTmax, Math.abs(t.Tcc - st[j].Tcc));
+      st[j] = t;
       thermal.push({ T, Tc, q, qTot, parts });
     }
-    res = { V, seg: m.seg, thermal, mesh, P, nO2out: m.nO2out, nO2in, Qtot: Qup };
+    res = { V, seg: m.seg, thermal, mesh, P, nO2out: m.nO2out, nO2in: m.nO2in, Qtot: Qup };
     if (dTmax < 1e-5 && it > 0) break;
   }
   // summary
@@ -344,6 +411,73 @@ function heatParts(P, g, i) {
     revA, revC: qRevTot - revA, orr: g.etaC * i, protCl: g.etaP * i, xover: E_TH * P.iX * 1e4,
     hor: g.etaA * i, mem: i * i * (g.Rm * 1e-4), gdl: 2 * i * i * (Rg * 1e-4), contact: i * i * ((P.Rel - 2 * Rg) * 1e-4),
   };
+}
+
+// ------------------------------------------------------------------ load-step transient
+// The cell runs steadily at i0; at t = 0 the current steps to i1 and the air and hydrogen flows follow at the same
+// stoichiometry (opts.feedI fixes them instead). Electrochemistry, double layers and channel gas are taken as
+// quasi-static (time constants of ms up to ~0.1 s); the through-plane network of every segment is marched in time
+// with variable-step BDF2 (backward Euler for the first step), the heat sources and coolant temperatures linearly
+// extrapolated from the last two steps, and the coolant quasi-static, as in the impedance.
+// Time steps grow geometrically from dt0 by the factor `grow` up to tEnd.
+// Returns { t[], V[], TclMax[] (hottest cathode CL, °C), TclMean[], Tcool[] (outlet, °C), heat[] (W/cm²), steady0, steady1 }.
+export function stepResponse(params, i0, i1, opts = {}) {
+  const P = { ...DEFAULTS, ...params };
+  const ny = opts.ny ?? 40, nx = opts.nx ?? 8, tEnd = opts.tEnd ?? 120, dt0 = opts.dt0 ?? 1e-4, grow = opts.grow ?? 1.1;
+  const r0 = solve(P, i0, { ny, nx, iters: 12 });
+  const mesh = r0.mesh, Tin = P.Tin + 273.15, Aseg = (P.area / ny) * 1e-4, feedI = opts.feedI ?? i1, n = mesh.n;
+  let T = r0.thermal.map((th) => Float64Array.from(th.T));
+  let Tc = r0.thermal.map((th) => th.Tc);
+  // every record holds the state at one instant; the first is the old steady state just before the step (t = 0⁻)
+  const out = { t: [], V: [], TclMax: [], TclMean: [], Tcool: [], heat: [] };
+  const record = (tt, Tn, V, TcoolOut, heat) => {
+    let mx = -Infinity, sm = 0;
+    for (const Tj of Tn) { const v = mean(Tj, mesh.idx.clC); mx = Math.max(mx, v); sm += v; }
+    out.t.push(tt); out.V.push(V); out.Tcool.push(TcoolOut); out.heat.push(heat);
+    out.TclMax.push(mx - 273.15); out.TclMean.push(sm / ny - 273.15);
+  };
+  record(0, T, r0.V, r0.TcoolOut, r0.heat);
+  const heatOf = (m) => m.seg.reduce((a, g) => a + segHeat(P, g).qTot, 0) / ny / 1e4;
+  let QupLast = (r0.TcoolOut - P.Tin) * P.Ccool;
+  let t = 0, dt = dt0, dtPrev = 0, Tprev = null, Qprev = null;
+  while (t < tEnd - 1e-12) {
+    dt = Math.min(dt, tEnd - t);
+    const st = T.map((Tj) => segTemps(mesh, Tj));
+    const m = electro(P, st, i1, feedI, ny);
+    record(t, T, m.V, P.Tin + QupLast / P.Ccool, heatOf(m)); // t = 0⁺ on the first pass
+    const Tn = [], TcN = [], Qnow = [];
+    const w = dtPrev ? dt / dtPrev : 0, a0 = w ? (1 + 2 * w) / (1 + w) : 1;
+    // the new node temperatures are linear in the local coolant temperature: T = Ta + Tc Tb, with Tb the response
+    // to a unit coolant temperature (same for every segment), so the quasi-static coolant is solved implicitly
+    const Tb = solveSteady(mesh, new Float64Array(n), 1, dt, new Float64Array(n), a0);
+    const bTb = (mesh.gL * (Tb[0] - 1) + mesh.gR * (Tb[n - 1] - 1)) * Aseg; // heat to the coolant per kelvin of Tc
+    let Qup = 0;
+    for (let j = 0; j < ny; j++) {
+      const { q } = segHeat(P, m.seg[j]);
+      const Qj = sourceVector(mesh, q);
+      Qnow.push(Qj);
+      let Qx = Qj, hist = T[j];
+      if (w) { // BDF2: extrapolate the heat sources to the new time level, combine the two past states
+        Qx = Qj.map((v, k) => v + w * (v - Qprev[j][k]));
+        hist = T[j].map((v, k) => ((1 + w) * v - ((w * w) / (1 + w)) * Tprev[j][k]) / a0);
+      }
+      const Ta = solveSteady(mesh, Qx, 0, dt, hist, a0);
+      const aTa = (mesh.gL * Ta[0] + mesh.gR * Ta[n - 1]) * Aseg;
+      // coolant at the segment midpoint: Tc = Tin + (Qup + (aTa + bTb Tc)/2) / Ccool
+      const Tcj = (Tin + (Qup + 0.5 * aTa) / P.Ccool) / (1 - (0.5 * bTb) / P.Ccool);
+      Tn.push(Ta.map((v, k) => v + Tcj * Tb[k]));
+      TcN.push(Tcj);
+      Qup += aTa + bTb * Tcj;
+    }
+    Tprev = T; Qprev = Qnow; dtPrev = dt;
+    T = Tn; Tc = TcN; t += dt; QupLast = Qup;
+    dt *= grow;
+  }
+  const mEnd = electro(P, T.map((Tj) => segTemps(mesh, Tj)), i1, feedI, ny);
+  record(t, T, mEnd.V, P.Tin + QupLast / P.Ccool, heatOf(mEnd));
+  out.steady0 = r0;
+  out.steady1 = opts.noFinal ? null : solve(P, i1, { ny, nx, iters: 12, feedI: opts.feedI });
+  return out;
 }
 
 // polarisation curve (cheaper settings)
@@ -443,9 +577,9 @@ export function layerResistances(params) {
   const out = [{ name: "Coolant film (anode)", R: 1 / P.hCool }];
   const label = { plateA: "Bipolar plate", gdlA: "GDL", clA: "Anode CL", mem: "Membrane", clC: "Cathode CL", gdlC: "GDL", plateC: "Bipolar plate" };
   for (const name of LAYERS) {
-    if (name === "gdlA") out.push({ name: "Plate/GDL contact", R: P.RcTh / P.fRib });
+    if (name === "gdlA") out.push({ name: "Plate/GDL contact", R: P.RcTh / P.fRib }, { name: "GDL spreading to the ribs", R: rSpread(P) });
     out.push({ name: label[name], R: lp[name].L / lp[name].k, C: lp[name].L * lp[name].c, layer: name });
-    if (name === "gdlC") out.push({ name: "GDL/plate contact", R: P.RcTh / P.fRib });
+    if (name === "gdlC") out.push({ name: "GDL spreading to the ribs", R: rSpread(P) }, { name: "GDL/plate contact", R: P.RcTh / P.fRib });
   }
   out.push({ name: "Coolant film (cathode)", R: 1 / P.hCool });
   return out;
@@ -475,8 +609,9 @@ export function ocv(params) {
 // Linearises the converged steady state of solve() and returns Z(f) = -dV/dī (ohm cm²) at fixed feed flows
 // and coolant inlet. Couplings: double layers (CPE) at both electrodes, O2 diffusion through GDL and acid film
 // (finite-length Warburg), O2 depletion along the channel with gas hold-up (well-mixed segments), and the
-// through-plane thermal network (G + jωC) with quasi-static coolant warming. The heat sources respond to the
-// current quasi-statically and water-vapour perturbations are neglected.
+// through-plane thermal network (G + jωC) with quasi-static coolant warming. The heat sources respond
+// quasi-statically to the current and to the local O2 and H2O mole fractions; their small direct dependence on
+// temperature is neglected (it changes the thermal term by under 1 %, see stepResponse).
 // opts: { thermal: true, channel: true, tlm: true (cathode CL as a transmission line) }
 const cx = (re, im = 0) => ({ re, im });
 const cadd = (a, b) => cx(a.re + b.re, a.im + b.im);
@@ -586,8 +721,11 @@ function linearise(res) {
     };
     const r = kr * i, xj = g.pO2 / P.p, wj = g.pH2O / P.p, xOut = 2 * xj - xPrev, wOut = 2 * wj - wPrev;
     const out = { i, Rct, Rmt, Rp, dgdT, betaP, betaT, Kt, RctA, etaA: g.etaA, Tca: g.Tca, ET, Ep, Ew, dRm, Rohm: g.Rm + P.Rel, Sq: sourceVector(mesh, dq),
+      // heat released per unit change of the local O2 and H2O mole fractions at fixed current (quasi-static):
+      // q_clC contains −E i and +η_c i, with ∂E/∂x_O2 = Ep p, ∂η_c/∂x_O2 = βp p, ∂E/∂x_H2O = Ew p
+      Sx: sourceVector(mesh, { clC: -1e4 * i * P.p * (Ep - betaP), contactA: 0, contactC: 0 }), Sw: sourceVector(mesh, { clC: -1e4 * i * P.p * Ew, contactA: 0, contactC: 0 }),
       nIn, xIn: xPrev, xOut, wIn: wPrev, wOut, r, kr, Ng: (P.p * 101325 * Aseg * P.hCh * (1 - P.fRib)) / (RG * Tgc), tauD: (P.epsGdl * P.Lgdl ** 2) / (Math.pow(P.epsGdl, 1.5) * dO2(Tgc, P.p)),
-      wGdl: (P.Lgdl / (Math.pow(P.epsGdl, 1.5) * dO2(Tgc, P.p))) / (P.Lgdl / (Math.pow(P.epsGdl, 1.5) * dO2(Tgc, P.p)) + P.Rfilm) };
+      wGdl: (rChannel(P, Tgc) + rGdlO2(P, Tgc)) / (rChannel(P, Tgc) + rGdlO2(P, Tgc) + P.Rfilm) }; // channel boundary layer lumped with the GDL Warburg
     nIn += r; xPrev = xOut; wPrev = wOut;
     return out;
   });
@@ -617,23 +755,28 @@ export function impedance(res, freqs, opts = {}) {
       const cTm = cx(-L.i * L.dRm);
       const cp = csc(csub(cx(L.Ep), cdiv(cx(L.betaP), D)), P.p), cw = cx(L.Ew * P.p);
       // thermal responses to di (source) and to the coolant temperature
-      let hq = { cc: cx(0), gc: cx(0), ca: cx(0), m: cx(0) }, hc = { ...hq }, aq = cx(0), ac = cx(0);
+      let hq = { cc: cx(0), gc: cx(0), ca: cx(0), m: cx(0) }, hc = { ...hq }, hx = { ...hq }, hw = { ...hq }, aq = cx(0), ac = cx(0), ax = cx(0), aw = cx(0);
       if (thermalOn) {
         const [Hq, Hc] = thermalAC(mesh, w, L.Sq, bnd);
         const pick = (X) => ({ cc: avg(X, mesh.idx.clC), gc: avg(X, mesh.idx.gdlC), ca: avg(X, mesh.idx.clA), m: avg(X, mesh.idx.mem) });
+        const toC = (X) => cadd(csc(X[0], mesh.gL), csc(X[n - 1], mesh.gR));
         hq = pick(Hq); hc = pick(Hc);
-        aq = cadd(csc(Hq[0], mesh.gL), csc(Hq[n - 1], mesh.gR));
+        aq = toC(Hq);
         ac = cadd(csc(csub(Hc[0], cx(1)), mesh.gL), csc(csub(Hc[n - 1], cx(1)), mesh.gR));
+        if (channelOn) {
+          const [Hx, Hw] = thermalAC(mesh, w, L.Sx, L.Sw);
+          hx = pick(Hx); hw = pick(Hw); ax = toC(Hx); aw = toC(Hw);
+        }
       }
       const dot = (h) => cadd(cadd(cmul(cTcc, h.cc), cmul(cTgc, h.gc)), cadd(cmul(cTca, h.ca), cmul(cTm, h.m)));
       // box scheme along the channel (second order): unknowns are the segment-midpoint mole fractions
       const ch = (v) => (channelOn ? v : cx(0)), store = cx(2 * (L.nIn + L.r), w * L.Ng), pass = 2 * L.nIn + L.r;
       // unknowns: di, dx (O2 mole fraction), dw (H2O mole fraction), dTc
       const A = [
-        [csub(dot(hq), Zel), ch(cp), ch(cw), dot(hc)],
+        [csub(dot(hq), Zel), ch(cadd(cp, dot(hx))), ch(cadd(cw, dot(hw))), dot(hc)],
         [cx(channelOn ? L.kr * (1 + L.xOut) : 0), channelOn ? store : cx(1), cx(0), cx(0)],
         [cx(channelOn ? -L.kr * (2 - L.wOut) : 0), cx(0), channelOn ? store : cx(1), cx(0)],
-        [csc(aq, -0.5 * Aseg), cx(0), cx(0), thermalOn ? csub(cx(P.Ccool), csc(ac, 0.5 * Aseg)) : cx(1)],
+        [csc(aq, -0.5 * Aseg), csc(ax, -0.5 * Aseg), csc(aw, -0.5 * Aseg), thermalOn ? csub(cx(P.Ccool), csc(ac, 0.5 * Aseg)) : cx(1)],
       ];
       const b = [
         cx(-1),
@@ -643,7 +786,7 @@ export function impedance(res, freqs, opts = {}) {
       ];
       const [di, dx, dw, dTc] = solveN(A, b);
       dwPrev = csub(csc(dw, 2), dwPrev);
-      if (thermalOn) dQup = cadd(dQup, csc(cadd(cmul(aq, di), cmul(ac, dTc)), Aseg));
+      if (thermalOn) dQup = cadd(dQup, csc(cadd(cadd(cmul(aq, di), cmul(ac, dTc)), cadd(cmul(ax, dx), cmul(aw, dw))), Aseg));
       dxPrev = csub(csc(dx, 2), dxPrev); dnIn = cadd(dnIn, csc(di, L.kr));
       sum = cadd(sum, di);
     }

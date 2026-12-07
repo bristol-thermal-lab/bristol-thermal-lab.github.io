@@ -73,7 +73,7 @@ The numbers behind the 3D view come from a steady-state model of one HT-PEM cell
 It is small enough to solve in your browser in a few tens of milliseconds, so everything below is live: change the load, the coolant or the thermal properties and the network, the profiles and the polarisation curve update together.
 
 - **Along the channel.** Co-flow hydrogen and air channels are split into segments. All segments share one cell voltage, so the local current density adjusts to the local oxygen partial pressure and temperature, and the gas compositions are marched from inlet to outlet.
-- **Electrochemistry.** Nernst potential from the local temperature and partial pressures; Tafel oxygen reduction with Arrhenius kinetics (E<sub>a</sub> = 72.4 kJ mol⁻¹) and a small hydrogen crossover current; Butler–Volmer hydrogen oxidation; PBI/H₃PO₄ membrane conductivity with Arrhenius temperature dependence; oxygen transport through the gas diffusion layer (Bruggeman-corrected diffusion) and the acid film over the catalyst; proton transport through the cathode catalyst layer as a transmission line [8].
+- **Electrochemistry.** Nernst potential from the local temperature and partial pressures; Tafel oxygen reduction with Arrhenius kinetics (E<sub>a</sub> = 72.4 kJ mol⁻¹) and a small hydrogen crossover current; Butler–Volmer hydrogen oxidation; PBI/H₃PO₄ membrane conductivity with Arrhenius temperature dependence; oxygen transport through the gas diffusion layer (Bruggeman-corrected diffusion) and the acid film over the catalyst; proton transport through the cathode catalyst layer as a transmission line [8]; and the convective boundary layer between the channel gas and the GDL surface, with h<sub>m</sub> = Sh D / D<sub>h</sub> and Sh = 5.39 for laminar flow with uniform wall flux [7] (§6.5.2).
 - **Calibration.** The cathode exchange current density, transfer coefficient and electronic resistance are fitted to a Celtec-P1000 MEA at 160 °C with H₂/air stoichiometry 1.2/2.0: 0.95 V at open circuit, 0.648 V at 0.2 A cm⁻² and 0.09 Ω cm² high-frequency resistance [1, 2]. The resulting Tafel slope is about 114 mV per decade.
 - **Cathode catalyst layer.** Protons reach the reaction sites through the acid in the pores, so the layer behaves as a transmission line: a proton resistance R<sub>p</sub> = L<sub>CL</sub>/σ<sub>CL</sub> spread across the thickness, with the charge-transfer resistance and double layer distributed along it [8]. For a uniform interfacial resistance the steady loss is η<sub>p</sub> = 2b ln(sinh ν / ν), with ν² = R<sub>p</sub> i / b and b the Tafel slope per e-fold. This tends to i R<sub>p</sub>/3 at low current and is the exact integral of the transmission line's DC resistance, so the steady model and the impedance below stay consistent. σ<sub>CL</sub> = 0.04 S cm⁻¹ at 160 °C (R<sub>p</sub> ≈ 0.05 Ω cm²) is an assumed value. It costs about 6 mV at 0.4 A cm⁻², and the cathode exchange current density was refitted to keep the calibration point.
 - **Heat sources.** Each heat source is placed in the layer where it is released, following the energy source terms of [7] (Table 3.2):
@@ -84,38 +84,42 @@ It is small enough to solve in your browser in a few tens of milliseconds, so ev
   - **Plate/GDL contacts:** the remaining electronic resistance.
 
   Together the sources equal (E<sub>TH</sub> − V) i, the difference between the thermoneutral voltage (1.25 V) and the cell voltage, times the current density. The split of the reversible heat between the electrodes is uncertain. Calorimetry on a low-temperature cell put nearly all of it at the cathode [9], which is the default here (S<sub>a</sub> = 0). Seebeck measurements on a hydrogen electrode give S<sub>a</sub> ≈ 67 J mol⁻¹ K⁻¹ [10]. With the slider at that value the anode releases heat and the cathode absorbs some. Even so, the two catalyst layers change temperature by only about 0.1 K, because the membrane between them is thin. The table under the network lists every source at the hottest point.
-- **Equivalent thermal network.** At every segment the cell is a one-dimensional resistance–capacitance (Cauer) ladder through its thickness: bipolar plate, gas diffusion layer, catalyst layer, membrane, catalyst layer, gas diffusion layer, bipolar plate, each split into finite volumes, with a contact resistance where the plates touch the GDL ribs and a convective film to the coolant on both faces. The coolant warms along the channel by an energy balance. Temperatures and electrochemistry are iterated until they agree.
+- **Equivalent thermal network.** At every segment the cell is a one-dimensional resistance–capacitance (Cauer) ladder through its thickness: bipolar plate, gas diffusion layer, catalyst layer, membrane, catalyst layer, gas diffusion layer, bipolar plate, each split into finite volumes, with a contact resistance where the plates touch the GDL ribs and a convective film to the coolant on both faces.
+  Heat leaves the catalyst layer over the whole area but enters the plate only through the ribs, so it has to spread sideways in the GDL. GDLs conduct heat several times better in-plane than through-plane [7] (§10.3.2); a ratio of 5 is assumed.
+  A two-dimensional finite-volume solve over half a channel pitch (1.2 mm channels and lands) gives the extra spreading resistance that the one-dimensional ladder misses, and it is added in series with the rib contact.
+  It is 2.9 K cm² W⁻¹ on each side at the default properties, and 8.4 K cm² W⁻¹ if the GDL were isotropic. The hottest catalyst layer runs 0.3 K warmer at 0.4 A cm⁻² and 0.9 K warmer at 1 A cm⁻² than without it.
+  The 2-D grid (128 × 32 volumes) has a GCI of 0.3 %; the observed order is about 1.7 rather than 2 because the temperature gradient is singular at the rib edge. The coolant warms along the channel by an energy balance. Temperatures and electrochemistry are iterated until they agree.
 - **Thermal impedance.** Solving the eigenproblem of the discretised network gives the exact Foster form of the transient thermal impedance of the cathode catalyst layer, Z<sub>th</sub>(t) = Σ R<sub>i</sub>(1 − e<sup>−t/τ<sub>i</sub></sup>): how fast the hottest layer heats up after a step in load, and which layers set each time scale.
 
 <style>
-  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults) { margin: 24px 0 8px; font-size: 15px; }
-  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults):empty::before { content: "Loading the cell model…"; color: var(--gray); font-family: var(--code); font-size: 12px; }
-  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults) .fn-ui { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px 22px; align-items: center; padding: 14px 16px; border: 1px solid var(--light-gray); border-radius: 10px; background: var(--panel); }
-  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults) .fn-ctl { display: grid; grid-template-columns: 1fr; gap: 2px; font-family: var(--code); font-size: 12px; color: var(--gray); }
-  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults) .fn-ctl span { display: flex; justify-content: space-between; }
-  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults) .fn-ctl input { width: 100%; accent-color: var(--primary); }
-  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults) .fn-ctl b { color: var(--text); font-weight: 500; }
-  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults) .fn-btn { justify-self: start; font-family: var(--code); font-size: 12px; color: var(--text); background: transparent; border: 1px solid var(--light-gray); border-radius: 6px; padding: 6px 12px; cursor: pointer; }
-  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults) .fn-readout { display: flex; flex-wrap: wrap; gap: 8px 24px; margin: 14px 2px; font-family: var(--code); }
-  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults) .fn-readout span { display: grid; }
-  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults) .fn-readout em { font-style: normal; font-size: 11px; color: var(--gray); }
-  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults) .fn-readout b { font-size: 16px; font-weight: 500; color: var(--text); }
-  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults) .fn-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 16px; margin: 16px 0; }
-  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults) .fn-card { border: 1px solid var(--light-gray); border-radius: 10px; padding: 12px 14px; background: color-mix(in srgb, var(--background-alt) 45%, transparent); min-width: 0; }
-  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults) .fn-grid .fn-grid .fn-card { background: transparent; }
-  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults) .fn-wide { margin: 16px 0; }
-  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults) .fn-h { margin: 0 0 8px; font-size: 13px; font-family: var(--code); font-weight: 500; letter-spacing: 0.3px; color: var(--text); }
-  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults) .fn-cv { display: block; width: 100%; height: 280px; }
-  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults) .fn-cv-s { height: 260px; }
-  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults) .fn-svg { overflow-x: auto; }
-  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults) .fn-svg svg { display: block; width: 100%; min-width: 640px; height: auto; }
-  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults) .fn-table { overflow-x: auto; }
-  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults) table { width: 100%; border-collapse: collapse; margin: 10px 0 4px; font-family: var(--code); font-size: 12px; }
-  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults) th, :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults) td { text-align: left; padding: 4px 8px; border-bottom: 1px solid var(--light-gray); }
-  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults) th { color: var(--gray); font-weight: 500; }
-  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults) td small { color: var(--gray); }
-  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults) tr.fn-pick td { background: color-mix(in srgb, var(--primary) 18%, transparent); font-weight: 600; }
-  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults) .fn-note { font-size: 13px; color: var(--gray); margin: 6px 0 0; }
+  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step) { margin: 24px 0 8px; font-size: 15px; }
+  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step):empty::before { content: "Loading the cell model…"; color: var(--gray); font-family: var(--code); font-size: 12px; }
+  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step) .fn-ui { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px 22px; align-items: center; padding: 14px 16px; border: 1px solid var(--light-gray); border-radius: 10px; background: var(--panel); }
+  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step) .fn-ctl { display: grid; grid-template-columns: 1fr; gap: 2px; font-family: var(--code); font-size: 12px; color: var(--gray); }
+  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step) .fn-ctl span { display: flex; justify-content: space-between; }
+  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step) .fn-ctl input { width: 100%; accent-color: var(--primary); }
+  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step) .fn-ctl b { color: var(--text); font-weight: 500; }
+  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step) .fn-btn { justify-self: start; font-family: var(--code); font-size: 12px; color: var(--text); background: transparent; border: 1px solid var(--light-gray); border-radius: 6px; padding: 6px 12px; cursor: pointer; }
+  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step) .fn-readout { display: flex; flex-wrap: wrap; gap: 8px 24px; margin: 14px 2px; font-family: var(--code); }
+  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step) .fn-readout span { display: grid; }
+  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step) .fn-readout em { font-style: normal; font-size: 11px; color: var(--gray); }
+  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step) .fn-readout b { font-size: 16px; font-weight: 500; color: var(--text); }
+  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step) .fn-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 16px; margin: 16px 0; }
+  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step) .fn-card { border: 1px solid var(--light-gray); border-radius: 10px; padding: 12px 14px; background: color-mix(in srgb, var(--background-alt) 45%, transparent); min-width: 0; }
+  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step) .fn-grid .fn-grid .fn-card { background: transparent; }
+  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step) .fn-wide { margin: 16px 0; }
+  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step) .fn-h { margin: 0 0 8px; font-size: 13px; font-family: var(--code); font-weight: 500; letter-spacing: 0.3px; color: var(--text); }
+  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step) .fn-cv { display: block; width: 100%; height: 280px; }
+  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step) .fn-cv-s { height: 260px; }
+  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step) .fn-svg { overflow-x: auto; }
+  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step) .fn-svg svg { display: block; width: 100%; min-width: 640px; height: auto; }
+  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step) .fn-table { overflow-x: auto; }
+  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step) table { width: 100%; border-collapse: collapse; margin: 10px 0 4px; font-family: var(--code); font-size: 12px; }
+  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step) th, :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step) td { text-align: left; padding: 4px 8px; border-bottom: 1px solid var(--light-gray); }
+  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step) th { color: var(--gray); font-weight: 500; }
+  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step) td small { color: var(--gray); }
+  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step) tr.fn-pick td { background: color-mix(in srgb, var(--primary) 18%, transparent); font-weight: 600; }
+  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step) .fn-note { font-size: 13px; color: var(--gray); margin: 6px 0 0; }
   #fuelcell-faults .fn-seg { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; }
   #fuelcell-faults .fn-chip { font-family: var(--code); font-size: 12px; color: var(--gray); background: transparent; border: 1px solid var(--light-gray); border-radius: 14px; padding: 5px 11px; cursor: pointer; }
   #fuelcell-faults .fn-chip:hover { color: var(--text); }
@@ -123,7 +127,7 @@ It is small enough to solve in your browser in a few tens of milliseconds, so ev
   #fuelcell-faults td.fn-mid { background: color-mix(in srgb, #d9a275 18%, transparent); }
   #fuelcell-faults td.fn-hi { background: color-mix(in srgb, #c0755f 30%, transparent); font-weight: 600; }
   #fuelcell-faults:empty::before { content: "Loading the fault study…"; color: var(--gray); font-family: var(--code); font-size: 12px; }
-  @media (max-width: 700px) { :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults) .fn-grid { grid-template-columns: 1fr; } :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults) .fn-cv { height: 240px; } }
+  @media (max-width: 700px) { :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step) .fn-grid { grid-template-columns: 1fr; } :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step) .fn-cv { height: 240px; } }
 </style>
 
 <div id="fuelcell-network"></div>
@@ -140,27 +144,68 @@ Both grids converge at the expected second order (observed p ≈ 2).
 
 | Segments along the channel | Cell voltage (V) | Mean cathode-CL T (°C) | Current non-uniformity σ/ī | GCI voltage | GCI mean T | GCI σ/ī |
 |---|---|---|---|---|---|---|
-| 5 | 0.50732 | 166.504 | 0.1820 | – | – | – |
-| 10 | 0.50726 | 166.514 | 0.1875 | – | – | – |
-| 20 | 0.50728 | 166.517 | 0.1894 | 0.003 % | 0.023 % | 0.674 % |
-| **40** | **0.50729** | **166.518** | **0.1900** | **0.004 %** | **0.006 %** | **0.177 %** |
-| 80 | 0.50729 | 166.519 | 0.1902 | 0.00043 % | 0.001 % | 0.042 % |
-| 160 | 0.50730 | 166.519 | 0.1902 | 0.00009 % | 0.00036 % | 0.010 % |
-| 320 | 0.50730 | 166.519 | 0.1903 | 0.00002 % | 0.00009 % | 0.002 % |
+| 5 | 0.50457 | 167.185 | 0.1850 | – | – | – |
+| 10 | 0.50450 | 167.196 | 0.1905 | – | – | – |
+| 20 | 0.50452 | 167.199 | 0.1924 | 0.001 % | 0.020 % | 0.646 % |
+| **40** | **0.50453** | **167.200** | **0.1930** | **0.004 %** | **0.005 %** | **0.170 %** |
+| 80 | 0.50453 | 167.201 | 0.1931 | 0.00043 % | 0.001 % | 0.040 % |
+| 160 | 0.50453 | 167.201 | 0.1932 | 0.00009 % | 0.00032 % | 0.010 % |
+| 320 | 0.50453 | 167.201 | 0.1932 | 0.00002 % | 0.00008 % | 0.002 % |
 
 | Volumes per layer | Nodes through the cell | Mean cathode-CL rise (K) | Z<sub>th</sub>(0.1 s) (K cm² W⁻¹) | R<sub>th</sub> (K cm² W⁻¹) | GCI rise | GCI Z<sub>th</sub>(0.1 s) | GCI R<sub>th</sub> |
 |---|---|---|---|---|---|---|---|
-| 1 | 7 | 6.5662 | 3.1362 | 7.6504 | – | – | – |
-| 2 | 14 | 6.5297 | 2.9913 | 7.5661 | – | – | – |
-| 4 | 28 | 6.5206 | 2.9555 | 7.5450 | 0.058 % | 0.496 % | 0.116 % |
-| **8** | **56** | **6.5183** | **2.9466** | **7.5397** | **0.015 %** | **0.126 %** | **0.029 %** |
-| 16 | 112 | 6.5177 | 2.9443 | 7.5384 | 0.004 % | 0.031 % | 0.007 % |
-| 32 | 224 | 6.5176 | 2.9438 | 7.5381 | 0.00091 % | 0.008 % | 0.002 % |
-| 64 | 448 | 6.5176 | 2.9436 | 7.5380 | 0.00023 % | 0.002 % | 0.00046 % |
+| 1 | 7 | 7.2484 | 3.2391 | 9.0946 | – | – | – |
+| 2 | 14 | 7.2117 | 3.0859 | 9.0102 | – | – | – |
+| 4 | 28 | 7.2026 | 3.0480 | 8.9891 | 0.053 % | 0.510 % | 0.098 % |
+| **8** | **56** | **7.2003** | **3.0386** | **8.9838** | **0.013 %** | **0.129 %** | **0.024 %** |
+| 16 | 112 | 7.1997 | 3.0362 | 8.9825 | 0.003 % | 0.032 % | 0.006 % |
+| 32 | 224 | 7.1996 | 3.0356 | 8.9822 | 0.00083 % | 0.008 % | 0.002 % |
+| 64 | 448 | 7.1995 | 3.0355 | 8.9821 | 0.00021 % | 0.002 % | 0.00038 % |
 
 The current non-uniformity is the most demanding quantity along the channel and the short-time thermal impedance the most demanding through the thickness.
 **The model uses 40 segments and 8 volumes per layer (56 nodes through the cell, 2,240 in total)**: the coarsest grid for which every monitored quantity has GCI below 0.2 %, at about 20 ms per solve.
 Doubling either grid changes the cell voltage by less than 0.001 % and the catalyst-layer temperature rise by less than 0.02 %.
+
+{% include section.html %}
+
+## Property ranges and transport checks
+
+The thermal properties in the model are typical literature values, not measurements on our cells, so it matters how far their plausible ranges move the answer.
+The ranges below are taken from the property data in [7] (§10.3.2) where it gives them, and are marked as assumed otherwise.
+Each property is set to the low and then the high end of its range with everything else held, and the change in the hottest catalyst-layer temperature and in the cell voltage is plotted for the current operating point.
+At 0.4 A cm⁻²:
+- **Temperature.** The through-plane conductivity of the GDL dominates. Our 0.5 W m⁻¹ K⁻¹ is the top of the 0.1–0.5 W m⁻¹ K⁻¹ range in [7]. At the bottom end the hottest catalyst layer runs about 6 K warmer, which more than doubles its rise above the coolant inlet.
+  The plate/GDL contact resistance, the coolant heat-transfer coefficient and the in-plane anisotropy of the GDL follow, at a few tenths of a kelvin each. The plate conductivity hardly matters across 20–100 W m⁻¹ K⁻¹, because the plate is already a small part of the path.
+- **Voltage.** The membrane conductivity and the catalyst-layer proton conductivity dominate, as expected, followed by the GDL conductivity through the temperature.
+
+A measurement of the GDL through-plane conductivity under compression, at operating temperature, would therefore remove the largest thermal uncertainty in the model.
+The second table checks the oxygen supply against the Sherwood-number correlation of [7] (§6.5.2).
+The channel boundary layer is a small part of the oxygen path (about 6 %), next to the GDL (10 %) and the phosphoric acid film over the platinum (over 80 %). It still costs about 2 mV at 0.4 A cm⁻² and about 45 mV at 1 A cm⁻², where the cell approaches its limiting current.
+The cathode exchange current density was refitted so the calibration point is unchanged.
+
+<div id="fuelcell-sens"></div>
+
+{% include section.html %}
+
+## Load-step transient
+
+Wang et al. [12] found in a two-dimensional PEMFC model that the cathode catalyst layer overshoots its final temperature after a step in load, and that the overshoot shrinks at higher temperature and with wider channels relative to the ribs [7] (§10.9.4).
+This block asks the same question of our cell. The current steps from one value to another at t = 0, with the reactant flows following at constant stoichiometry. The through-plane network of every segment is marched in time with a second-order variable-step scheme (BDF2), with the steps growing geometrically from 0.1 ms to 120 s (125 steps).
+The electrochemistry, the double layers and the channel gas are taken as quasi-static (time constants of milliseconds to about 0.1 s). The coolant is also quasi-static, as in the impedance model.
+
+For the default step from 0.2 to 0.6 A cm⁻²:
+- **Voltage.** The voltage drops at once from 0.648 to 0.499 V, then recovers by 5.8 mV as the cell warms.
+- **Temperature.** The hottest catalyst layer rises from 162.3 to 168.6 °C, in two stages that match the two thermal relaxations in the impedance spectrum. First the MEA heats against the plates, within about a second; then the whole cell heats with the coolant, over several seconds (63 % of the rise after 4.8 s).
+- **No overshoot**, for steps up or down. In this model the heat source falls by less than 1 % as the cell warms and the voltage recovers, and an RC ladder driven by a heat step rises monotonically.
+  The overshoot in [12] comes from a model that resolves the channel and rib in two dimensions during the transient; our through-plane network does not, so it cannot reproduce that mechanism. A sudden lack of air would also change the answer: the flows here follow the load instantly.
+
+The model's own checks:
+- **End state.** After 120 s the transient reaches the steady solution at the new current to within 10⁻⁶ K.
+- **Time steps.** Halving the time steps twice changes the catalyst-layer temperature by less than 0.02 K and the voltage by less than 0.01 mV at any time.
+- **Agreement with the impedance.** For a small step at fixed flows (0.4 to 0.402 A cm⁻²), the voltage recovery equals the thermal-coupling term of the impedance times the step, to within 0.6 %. The remaining gap is the direct temperature dependence of the heat sources, which the impedance model neglects.
+  Before the heat-source correction described under Electrochemical impedance, this check was off by about 6 %.
+
+<div id="fuelcell-step"></div>
 
 {% include section.html %}
 
@@ -175,11 +220,12 @@ The converged steady state is linearised and solved in the frequency domain at f
 
 <div id="fuelcell-eis"></div>
 
-At the default operating point the thermal coupling lowers the low-frequency resistance by about 3 % of the polarisation resistance. It appears as a small inductive loop below about 0.1 Hz: a warmer cell has faster kinetics and a more conductive membrane, so the voltage partly recovers after a current step. Such low-frequency inductive loops are usually attributed to adsorbed intermediates or to water transport [6]. The model shows that heating of the cell alone gives the same signature in HT-PEMFCs, at frequencies set by the thermal network and by the coolant flow.
+At the default operating point the thermal coupling lowers the low-frequency resistance by about 4 % of the polarisation resistance. It appears as a small inductive loop below about 0.1 Hz: a warmer cell has faster kinetics and a more conductive membrane, so the voltage partly recovers after a current step. Such low-frequency inductive loops are usually attributed to adsorbed intermediates or to water transport [6]. The model shows that heating of the cell alone gives the same signature in HT-PEMFCs, at frequencies set by the thermal network and by the coolant flow.
 
 The model's own checks:
-- **DC limit.** At 1 mHz the computed impedance (0.491 Ω cm² at 0.4 A cm⁻²) agrees within 0.2 % with the slope of the steady model at fixed flows, found by finite differences (0.490 Ω cm²).
-- **HFR.** The impedance tends to the HFR of the steady model (0.089 Ω cm²). At 100 kHz the catalyst-layer transmission line still adds about 4 mΩ cm², the tail of its 45° branch; at 10 MHz this falls to below 1 mΩ cm².
+- **DC limit.** At low frequency the computed impedance (0.500 Ω cm² at 0.4 A cm⁻²) agrees within 0.01 % with the slope of the steady model at fixed flows, found by finite differences.
+  This needed one correction, found through the load-step check below. When the current rises, the oxygen and water mole fractions along the channel change too, and so does the heat they release (through the Nernst potential and the ORR overpotential). Leaving that out made the thermal term about 6 % too small and the DC mismatch 0.2 %. The heat sources now follow the local composition as well as the current.
+- **HFR.** The impedance tends to the HFR of the steady model (0.088 Ω cm²). At 100 kHz the catalyst-layer transmission line still adds about 4 mΩ cm², the tail of its 45° branch; at 10 MHz this falls to below 1 mΩ cm².
 - **Grid.** Along the channel the perturbation equations are solved with a second-order box scheme. At 0.6 A cm⁻² the impedance at 0.01 Hz and 1 Hz and the thermal contribution all have GCI below 0.01 % for 40 segments and 8 volumes per layer, with observed orders between 1.8 and 2.4.
 
 The double-layer capacitance, the CPE exponent and the time constant of the acid film are literature or assumed values, not fitted to our cells. The predicted ORR arc peaks at a higher frequency than in measured spectra (near 170 Hz against 10–50 Hz [4]).
@@ -233,9 +279,11 @@ The two diagnoses complement each other: the polarisation curve separates ECSA l
 
 ## Limits of the model
 
-The model is steady and one-dimensional through the thickness: it does not resolve the rib/channel pattern in the plane, liquid water (there is none at 160 °C) or phosphoric acid migration, and the thermal properties are typical literature values rather than measurements on our cells.
+The steady model is one-dimensional through the thickness: it resolves the rib/channel pattern only through the heat-spreading resistance in the GDL, liquid water (there is none at 160 °C) or phosphoric acid migration, and the thermal properties are typical literature values rather than measurements on our cells.
 The impedance is a small-signal linearisation: it treats the heat sources and the coolant as quasi-static and does not include the inductance of the cables or the test rig.
 The cathode catalyst layer is a linear transmission line with a uniform reaction rate across its thickness. This holds while ν² = R<sub>p</sub> i / b stays below about 1, which with the default R<sub>p</sub> means up to about 1 A cm⁻². Proton transport in the anode catalyst layer is not resolved.
+The in-plane spreading of heat to the ribs is resolved; the matching spreading of oxygen from under the channels to under the ribs, and the different compression of the GDL under the ribs and the channels, are not.
+Thermal properties are taken as independent of temperature.
 It is a calibrated engineering model for trends and design studies, not a validated prediction for a specific stack.
 
 ## References
@@ -250,6 +298,8 @@ It is a calibrated engineering model for trends and design studies, not a valida
 8. M. Eikerling and A. A. Kornyshev, "Electrochemical impedance of the cathode catalyst layer in polymer electrolyte fuel cells", *Journal of Electroanalytical Chemistry* 475 (1999) 107–123.
 9. O. Burheim, S. Kjelstrup, J. G. Pharoah, P. J. S. Vie and S. Møller-Holst, "Calculation of reversible electrode heats in the proton exchange membrane fuel cell from calorimetric measurements", *Electrochimica Acta* 56 (2011), doi:10.1016/j.electacta.2011.01.034.
 10. S. Kjelstrup, P. J. S. Vie, L. Akyalçın, P. Zefaniya, J. G. Pharoah and O. S. Burheim, "The Seebeck coefficient and the Peltier effect in a polymer electrolyte membrane cell with two hydrogen electrodes", *Electrochimica Acta* 99 (2013) 166–175.
+11. H. Sadeghifar, N. Djilali and M. Bahrami, "Effect of polytetrafluoroethylene (PTFE) and micro porous layer (MPL) on thermal conductivity of fuel cell gas diffusion layers: modeling and experiments", *Journal of Power Sources* 248 (2014) 632–641.
+12. Q. Wang, F. Tang, B. Li, H. Dai, J. P. Zheng, C. Zhang and P. Ming, "Study on the thermal transient of cathode catalyst layer in proton exchange membrane fuel cell under dynamic loading with a two-dimensional model", *Chemical Engineering Journal* 433 (2022) 133667.
 
 {% include section.html %}
 

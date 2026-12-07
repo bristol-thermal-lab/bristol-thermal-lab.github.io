@@ -3,7 +3,7 @@
 import {
   solve, polarisation, ocv, fosterNetwork, condenseFoster, zth, sourceVector, layerResistances, gci,
   DEFAULTS, CALIBRATION, E_TH,
-  impedance, drt, eisTimes,
+  impedance, drt, eisTimes, spreadingGdl, rChannel, stepResponse,
 } from "./fuelcell-model.js";
 
 const GRID = { ny: 40, nx: 8 }; // chosen by the grid study below
@@ -183,6 +183,7 @@ function mount(root) {
     { key: "hCool", label: "Coolant h", min: Math.log10(500), max: Math.log10(20000), step: 0.01, unit: "W m⁻² K⁻¹", log: true, fmt: (v) => Math.round(v).toLocaleString("en-GB") },
     { key: "kGdl", label: "GDL k", min: 0.2, max: 1.7, step: 0.05, unit: "W m⁻¹ K⁻¹", fmt: (v) => v.toFixed(2) },
     { key: "RcTh", label: "Plate/GDL contact", min: 0.2e-4, max: 6e-4, step: 0.1e-4, unit: "K cm² W⁻¹", fmt: (v) => (v * 1e4).toFixed(1) },
+    { key: "gdlAniso", label: "GDL in-plane / through-plane k", min: 1, max: 15, step: 0.5, unit: "×", fmt: (v) => v.toFixed(1) },
     { key: "SrevA", label: "Anode share of reaction entropy", min: 0, max: 70, step: 1, unit: "J mol⁻¹ K⁻¹", fmt: (v) => v.toFixed(0) },
   ];
 
@@ -431,6 +432,148 @@ function mount(root) {
     Fz.dvNote.innerHTML = `<b>${sh.label}.</b> ${sh.detail}`;
   }
 
+
+  // property ranges and transport checks (separate host)
+  const sensHost = document.getElementById("fuelcell-sens");
+  const SENS = [
+    { key: "kPlate", label: "Bipolar plate k", lo: 20, hi: 100, fmt: (v) => v.toFixed(0) + " W m⁻¹ K⁻¹", src: "[7] §10.3.2" },
+    { key: "kGdl", label: "GDL k, through-plane", lo: 0.1, hi: 0.5, fmt: (v) => v.toFixed(2) + " W m⁻¹ K⁻¹", src: "[7] §10.3.2" },
+    { key: "gdlAniso", label: "GDL in-plane / through-plane k", lo: 2, hi: 10, fmt: (v) => v.toFixed(0) + "×", src: "“several times higher” [7]; assumed" },
+    { key: "RcTh", label: "Plate/GDL contact resistance", f: [0.5, 2], fmt: (v) => (v * 1e4).toFixed(1) + " K cm² W⁻¹", src: "assumed; PTFE, MPL and compression raise it [11]" },
+    { key: "kCl", label: "Catalyst layer k", f: [0.7, 1.3], fmt: (v) => v.toFixed(2) + " W m⁻¹ K⁻¹", src: "assumed ±30 %" },
+    { key: "kMem", label: "Membrane k", f: [0.7, 1.3], fmt: (v) => v.toFixed(2) + " W m⁻¹ K⁻¹", src: "assumed ±30 %" },
+    { key: "hCool", label: "Coolant heat-transfer coefficient", f: [0.5, 2], fmt: (v) => Math.round(v).toLocaleString("en-GB") + " W m⁻² K⁻¹", src: "assumed" },
+    { key: "sigRef", label: "Membrane conductivity (160 °C)", lo: 0.07, hi: 0.13, fmt: (v) => v.toFixed(2) + " S cm⁻¹", src: "doping level [2]" },
+    { key: "sigCl", label: "CL proton conductivity", lo: 0.02, hi: 0.08, fmt: (v) => v.toFixed(2) + " S cm⁻¹", src: "assumed" },
+    { key: "Sh", label: "Channel Sherwood number", lo: 4.86, hi: 5.39, fmt: (v) => v.toFixed(2), src: "[7] §6.5.2" },
+  ];
+  const S = {};
+  if (sensHost) {
+    sensHost.innerHTML = "";
+    S.readout = el("div", "fn-readout"); sensHost.appendChild(S.readout);
+    const g = el("div", "fn-grid"); sensHost.appendChild(g);
+    S.tor = chartCard(g, "Hottest cathode CL: change over each property range");
+    S.torV = chartCard(g, "Cell voltage: change over each property range");
+    const tc = card("Property ranges", "fn-wide"); S.table = el("div", "fn-table"); tc.body.appendChild(S.table); sensHost.appendChild(tc.el);
+    const mc = card("Oxygen transport from channel to catalyst", "fn-wide"); S.mass = el("div", "fn-table"); mc.body.appendChild(S.mass); sensHost.appendChild(mc.el);
+  }
+  let sens = null, sTimer = 0, sKey = "";
+  function scheduleSens() {
+    if (!sensHost) return;
+    const key = JSON.stringify(params) + state.i;
+    if (key === sKey) return;
+    clearTimeout(sTimer);
+    sTimer = setTimeout(() => {
+      sKey = key;
+      S.readout.innerHTML = `<span><em>Status</em><b>computing…</b></span>`;
+      const run = (p) => { const r = solve(p, state.i, { ...GRID, iters: 10 }); return { dT: r.TccMax - p.Tin, V: r.V }; };
+      const base = run({ ...params }), rows = [], jobs = [];
+      for (const c of SENS) jobs.push(() => {
+        const v0 = params[c.key], lo = c.f ? v0 * c.f[0] : c.lo, hi = c.f ? v0 * c.f[1] : c.hi;
+        rows.push({ c, v0, lo, hi, a: run({ ...params, [c.key]: lo }), b: run({ ...params, [c.key]: hi }) });
+      });
+      jobs.push(() => {
+        const P = { ...DEFAULTS, ...params }, T = 433.15;
+        const w = (1 - P.fRib) * P.pitch, Dh = (2 * w * P.hCh) / (w + P.hCh);
+        const D = (2.2e-5 * Math.pow(T / 293.2, 1.75)) / P.p, Rgdl = P.Lgdl / (Math.pow(P.epsGdl, 1.5) * D), Rch = rChannel(P, T);
+        const i1 = 1.0, v1 = solve(params, i1, { ...GRID, iters: 10 }).V, v1n = solve({ ...params, Sh: 0 }, i1, { ...GRID, iters: 10 }).V;
+        sens = { base, rows, mass: { Dh, D, hm: (P.Sh * D) / Dh, Rch, Rgdl, Rfilm: P.Rfilm, v1, v1n, i1 } };
+        renderSens();
+      });
+      const step = () => { const j = jobs.shift(); if (j) { j(); setTimeout(step, 0); } };
+      setTimeout(step, 0);
+    }, 350);
+  }
+  function renderSens() {
+    if (!sens) return;
+    const T = theme(), { base, rows, mass } = sens;
+    const r = rows.map((x) => ({ ...x, dTlo: x.a.dT - base.dT, dThi: x.b.dT - base.dT, dVlo: (x.a.V - base.V) * 1e3, dVhi: (x.b.V - base.V) * 1e3 }));
+    const byT = [...r].sort((p, q) => Math.abs(q.dThi - q.dTlo) - Math.abs(p.dThi - p.dTlo));
+    const byV = [...r].sort((p, q) => Math.abs(q.dVhi - q.dVlo) - Math.abs(p.dVhi - p.dVlo));
+    S.readout.innerHTML = [["Operating point", state.i.toFixed(2) + " A cm⁻²"], ["Hottest CL above coolant inlet", base.dT.toFixed(2) + " K"], ["Cell voltage", base.V.toFixed(3) + " V"],
+      ["Largest effect on T", byT[0].c.label], ["Largest effect on V", byV[0].c.label]].map(([k, v]) => `<span><em>${k}</em><b>${v}</b></span>`).join("");
+    drawTornado(S.tor.cv, byT.map((x) => ({ label: x.c.label, lo: x.dTlo, hi: x.dThi })), "change in hottest-CL temperature (K)", T);
+    drawTornado(S.torV.cv, byV.map((x) => ({ label: x.c.label, lo: x.dVlo, hi: x.dVhi })), "change in cell voltage (mV)", T);
+    const f2 = (v, d = 2) => (v >= 0 ? "+" : "−") + Math.abs(v).toFixed(d);
+    S.table.innerHTML = `<table><thead><tr><th>Property</th><th>Model value</th><th>Low – high</th><th>ΔT<sub>CL,max</sub> (K)</th><th>ΔV (mV)</th><th>Range from</th></tr></thead><tbody>` +
+      byT.map((x) => `<tr><td>${x.c.label}</td><td>${x.c.fmt(x.v0)}</td><td>${x.c.fmt(x.lo)} – ${x.c.fmt(x.hi)}</td><td>${f2(x.dTlo)} / ${f2(x.dThi)}</td><td>${f2(x.dVlo, 1)} / ${f2(x.dVhi, 1)}</td><td><small>${x.c.src}</small></td></tr>`).join("") +
+      `</tbody></table><p class="fn-note">Each property is set to the low and then the high end of its range with everything else at the slider values, at ${state.i.toFixed(2)} A cm⁻². Bars are sorted by their span; the left segment is the low end, the right the high end.</p>`;
+    const tot = mass.Rch + mass.Rgdl + mass.Rfilm;
+    S.mass.innerHTML = `<table><thead><tr><th>Step</th><th>Resistance (s m⁻¹)</th><th>Share</th><th>Basis</th></tr></thead><tbody>` +
+      `<tr><td>Channel to GDL surface (convective)</td><td>${mass.Rch.toFixed(1)}</td><td>${((100 * mass.Rch) / tot).toFixed(0)} %</td><td>D<sub>h</sub> / (Sh D) over the open channel area: D<sub>h</sub> = ${(mass.Dh * 1e3).toFixed(2)} mm, Sh = ${params.Sh}, h<sub>m</sub> = ${(mass.hm * 100).toFixed(1)} cm s⁻¹ [7]</td></tr>` +
+      `<tr><td>Through the GDL (diffusion)</td><td>${mass.Rgdl.toFixed(1)}</td><td>${((100 * mass.Rgdl) / tot).toFixed(0)} %</td><td>L / (ε<sup>1.5</sup> D), D<sub>O₂–N₂</sub> = ${(mass.D * 1e4).toFixed(2)} cm² s⁻¹ at 160 °C</td></tr>` +
+      `<tr><td>Through the acid film over the Pt</td><td>${mass.Rfilm.toFixed(0)}</td><td>${((100 * mass.Rfilm) / tot).toFixed(0)} %</td><td>effective film resistance</td></tr>` +
+      `</tbody></table><p class="fn-note">At ${mass.i1.toFixed(1)} A cm⁻² the channel boundary layer costs ${((mass.v1n - mass.v1) * 1e3).toFixed(0)} mV (${mass.v1.toFixed(3)} V with it, ${mass.v1n.toFixed(3)} V without). The cathode exchange current density was refitted so the calibration point at 0.2 A cm⁻² is unchanged.</p>`;
+  }
+
+  // load-step transient (separate host)
+  const stepHost = document.getElementById("fuelcell-step");
+  const stepState = { from: 0.2, to: 0.6 };
+  const St = {};
+  if (stepHost) {
+    stepHost.innerHTML = "";
+    const sui = el("div", "fn-ui");
+    for (const [k, lab] of [["from", "Current before the step"], ["to", "Current after the step"]]) {
+      const l = el("label", "fn-ctl");
+      l.innerHTML = `<span>${lab}</span><input type="range" min="0.05" max="1.0" step="0.05" value="${stepState[k]}" aria-label="${lab}"><b></b>`;
+      const inp = l.querySelector("input"), out = l.querySelector("b");
+      const show = () => { out.textContent = stepState[k].toFixed(2) + " A cm⁻²"; };
+      inp.addEventListener("input", () => { stepState[k] = parseFloat(inp.value); show(); scheduleStep(true); });
+      show(); sui.appendChild(l);
+    }
+    stepHost.appendChild(sui);
+    St.readout = el("div", "fn-readout"); stepHost.appendChild(St.readout);
+    const g = el("div", "fn-grid"); stepHost.appendChild(g);
+    St.T = chartCard(g, "Temperatures after the load step");
+    St.V = chartCard(g, "Cell voltage after the load step");
+  }
+  let stepRes = null, stTimer = 0, stKey = "";
+  function scheduleStep(force) {
+    if (!stepHost) return;
+    const key = JSON.stringify(params) + JSON.stringify(stepState);
+    if (key === stKey && !force) return;
+    clearTimeout(stTimer);
+    stTimer = setTimeout(() => {
+      stKey = key;
+      St.readout.innerHTML = `<span><em>Status</em><b>computing…</b></span>`;
+      setTimeout(() => { stepRes = stepResponse(params, stepState.from, stepState.to, { tEnd: 120 }); renderStep(); }, 0);
+    }, 400);
+  }
+  function renderStep() {
+    if (!stepRes) return;
+    const T = theme(), r = stepRes, n = r.t.length - 1, up = stepState.to >= stepState.from;
+    const T0 = r.TclMax[0], T1 = r.steady1.TccMax, dT = T1 - T0;
+    const ext = up ? Math.max(...r.TclMax) : Math.min(...r.TclMax), over = up ? ext - T1 : T1 - ext;
+    const k63 = r.TclMax.findIndex((v) => (dT >= 0 ? v >= T0 + 0.632 * dT : v <= T0 + 0.632 * dT));
+    const kc = r.Tcool.findIndex((v) => Math.abs(v - r.Tcool[0]) >= 0.632 * Math.abs(r.steady1.TcoolOut - r.Tcool[0]));
+    St.readout.innerHTML = [
+      ["Hottest CL", `${T0.toFixed(1)} → ${T1.toFixed(1)} °C`],
+      ["63 % of the CL change", k63 > 0 ? fmtTime(r.t[k63]) : "–"],
+      ["63 % of the coolant-outlet change", kc > 0 ? fmtTime(r.t[kc]) : "–"],
+      ["Overshoot of the CL temperature", Math.abs(dT) < 1e-3 ? "–" : over > 0.005 ? over.toFixed(2) + " K" : "none"],
+      ["Voltage", `${r.V[0].toFixed(3)} → ${r.V[1].toFixed(3)} (0⁺) → ${r.V[n].toFixed(3)} V`],
+      ["Thermal recovery", ((r.V[n] - r.V[1]) * 1e3).toFixed(1) + " mV"],
+      ["End state vs steady model", Math.abs(r.TclMax[n] - T1).toExponential(1) + " K"],
+    ].map(([k, v]) => `<span><em>${k}</em><b>${v}</b></span>`).join("");
+    const sel = (key) => r.t.map((t, k) => [t, r[key][k]]).filter(([t]) => t >= 1e-4);
+    const all = [...r.TclMax, ...r.Tcool];
+    drawChart(St.T.cv, {
+      x: { min: 1e-4, max: 120, log: true, label: "time after the step (s)" },
+      y: { min: Math.floor(Math.min(...all) - 0.5), max: Math.ceil(Math.max(...all) + 0.5), label: "T (°C)" },
+      hlines: [{ y: T1, color: T.gray }],
+      series: [{ pts: sel("TclMax"), color: T.hot, width: 2.2 }, { pts: sel("TclMean"), color: T.warm, width: 1.6, dash: [6, 3] }, { pts: sel("Tcool"), color: T.cool, width: 1.8, dash: [2, 3] }],
+      legend: [["hottest cathode CL", T.hot], ["mean cathode CL", T.warm, [6, 3]], ["coolant outlet", T.cool, [2, 3]]],
+    });
+    const vs = sel("V").map(([t, v]) => [t, v * 1e3]), vv = vs.map((p) => p[1]);
+    drawChart(St.V.cv, {
+      x: { min: 1e-4, max: 120, log: true, label: "time after the step (s)" },
+      y: { min: Math.floor(Math.min(...vv) - 1), max: Math.ceil(Math.max(...vv) + 1), label: "V (mV)" },
+      hlines: [{ y: r.steady1.V * 1e3, color: T.gray }],
+      series: [{ pts: vs, color: T.primary, width: 2.2 }],
+      legend: [["cell voltage (grey line: new steady state)", T.primary]],
+    });
+  }
+
   let res = null, pol = null, polKey = "", foster = null, study = null;
 
   function compute(polToo) {
@@ -458,6 +601,8 @@ function mount(root) {
     if (faultHost) {
       scheduleFault();
     }
+    scheduleSens();
+    scheduleStep(false);
   }
 
   function render() {
@@ -483,7 +628,8 @@ function mount(root) {
     const Tc = hot.Tc - 273.15;
     const lr = layerResistances(params);
     const Rl = {}; for (const l of lr) if (l.layer) Rl[l.layer] = l;
-    const Rfilm = 1 / params.hCool, Rcont = params.RcTh / params.fRib;
+    const sp = [1, 2, 4].map((mm) => spreadingGdl({ ...DEFAULTS, ...params }, mm)), spG = gci(sp[2].Rsp, sp[1].Rsp, sp[0].Rsp);
+    const Rsp = sp[2].Rsp, Rfilm = 1 / params.hCool, Rcont = params.RcTh / params.fRib + Rsp;
     const links = [Rfilm + Rl.plateA.R / 2, Rl.plateA.R / 2 + Rcont + Rl.gdlA.R / 2, Rl.gdlA.R / 2 + Rl.clA.R / 2, Rl.clA.R / 2 + Rl.mem.R / 2,
       Rl.mem.R / 2 + Rl.clC.R / 2, Rl.clC.R / 2 + Rl.gdlC.R / 2, Rl.gdlC.R / 2 + Rcont + Rl.plateC.R / 2, Rl.plateC.R / 2 + Rfilm];
     const q = hot.q;
@@ -493,7 +639,8 @@ function mount(root) {
     // table of elements
     const rows = [["Coolant film, each side", 1 / params.hCool, null, ""]];
     rows.push(["Bipolar plate", Rl.plateA.R, Rl.plateA.C, (params.Lplate * 1e3).toFixed(2) + " mm, k = " + params.kPlate]);
-    rows.push(["Plate/GDL contact (ribs)", Rcont, null, `${(params.RcTh * 1e4).toFixed(1)} K cm² W⁻¹ ÷ rib fraction ${params.fRib}`]);
+    rows.push(["GDL spreading to the ribs (2-D)", Rsp, null, `in-plane k ${params.gdlAniso.toFixed(1)} × through-plane; ${sp[2].nx} × ${sp[2].ny} volumes over half a ${(params.pitch * 1e3).toFixed(1)} mm pitch, GCI ${(100 * spG.gci).toFixed(2)} %`]);
+    rows.push(["Plate/GDL contact (ribs)", params.RcTh / params.fRib, null, `${(params.RcTh * 1e4).toFixed(1)} K cm² W⁻¹ ÷ rib fraction ${params.fRib}`]);
     rows.push(["Gas diffusion layer", Rl.gdlA.R, Rl.gdlA.C, (params.Lgdl * 1e6).toFixed(0) + " µm, k = " + params.kGdl.toFixed(2)]);
     rows.push(["Catalyst layer", Rl.clA.R, Rl.clA.C, (params.Lcl * 1e6).toFixed(0) + " µm, k = " + params.kCl]);
     rows.push(["Membrane (PBI/H₃PO₄)", Rl.mem.R, Rl.mem.C, (params.Lmem * 1e6).toFixed(0) + " µm, k = " + params.kMem]);
@@ -577,6 +724,8 @@ function mount(root) {
     if (eis) renderEIS();
     if (fault) renderFault();
     if (matrix) renderMatrix();
+    if (sens) renderSens();
+    if (stepRes) renderStep();
   }
 
   function renderStudy() {
@@ -756,6 +905,31 @@ function mount(root) {
 }
 
 // ------------------------------------------------------------------ helpers
+// horizontal tornado bars: items [{label, lo, hi}] (changes at the low and high end of each range)
+function drawTornado(cv, items, xlabel, T) {
+  const pr = Math.min(window.devicePixelRatio || 1, 2), W = cv.clientWidth;
+  const H = Math.max(cv.clientHeight, 40 + items.length * 24);
+  cv.style.height = H + "px";
+  if (!W) return;
+  cv.width = W * pr; cv.height = H * pr;
+  const ctx = cv.getContext("2d"); ctx.setTransform(pr, 0, 0, pr, 0, 0); ctx.clearRect(0, 0, W, H);
+  ctx.font = `11px ${T.font}`;
+  const lw = Math.min(W * 0.5, Math.max(...items.map((x) => ctx.measureText(x.label).width)) + 14), m = { l: lw, r: 16, t: 24, b: 36 }, pw = W - m.l - m.r, ph = H - m.t - m.b;
+  const ext = Math.max(1e-6, ...items.flatMap((x) => [Math.abs(x.lo), Math.abs(x.hi)])) * 1.1;
+  const px = (v) => m.l + ((v + ext) / (2 * ext)) * pw, rowH = ph / items.length;
+  ctx.strokeStyle = T.line; ctx.fillStyle = T.gray; ctx.textAlign = "center";
+  for (const v of niceTicks(-ext, ext, 5)) { ctx.globalAlpha = 0.6; ctx.beginPath(); ctx.moveTo(px(v), m.t); ctx.lineTo(px(v), m.t + ph); ctx.stroke(); ctx.globalAlpha = 1; ctx.fillText(fmtTick(v), px(v), m.t + ph + 14); }
+  items.forEach((x, k) => {
+    const y = m.t + k * rowH + rowH * 0.2, h = rowH * 0.6;
+    ctx.fillStyle = T.cool; ctx.fillRect(Math.min(px(0), px(x.lo)), y, Math.abs(px(x.lo) - px(0)), h);
+    ctx.fillStyle = T.hot; ctx.fillRect(Math.min(px(0), px(x.hi)), y, Math.abs(px(x.hi) - px(0)), h);
+    ctx.fillStyle = T.text; ctx.textAlign = "right"; ctx.fillText(x.label, m.l - 8, y + h * 0.75);
+  });
+  ctx.strokeStyle = T.gray; ctx.beginPath(); ctx.moveTo(px(0), m.t); ctx.lineTo(px(0), m.t + ph); ctx.stroke();
+  ctx.fillStyle = T.text; ctx.textAlign = "center"; ctx.fillText(xlabel, m.l + pw / 2, H - 6);
+  ctx.textAlign = "left"; ctx.fillStyle = T.cool; ctx.fillRect(m.l, 6, 12, 10); ctx.fillStyle = T.text; ctx.fillText("low end", m.l + 16, 15);
+  ctx.fillStyle = T.hot; ctx.fillRect(m.l + 80, 6, 12, 10); ctx.fillStyle = T.text; ctx.fillText("high end", m.l + 96, 15);
+}
 const PLIST = []; for (let i = 0.02; i <= 1.2001; i += 0.06) PLIST.push(+i.toFixed(2));
 // shape of the voltage-loss curve ΔV(i) = V(healthy) − V(faulted), read as in [7] §7.6.2.5:
 // flat → activation loss (catalyst area), straight through the origin → ohmic, steepening → mass transport
