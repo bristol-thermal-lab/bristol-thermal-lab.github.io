@@ -11,9 +11,14 @@
 //   p_O2 at the catalyst = channel value x (1 - i/i_lim); i_lim from Bruggeman-corrected gas diffusion
 //          through the GDL in series with an effective O2 transport resistance of the H3PO4 film
 //   R_mem  PBI/H3PO4 membrane, Arrhenius conductivity
-// Heat, per segment: reversible heat (E_th - E_rev) i and cathode overpotential heat in the cathode CL,
-//   anode overpotential heat in the anode CL, Joule heat in the membrane, electronic contact Joule heat at
-//   the plate/GDL interfaces, and the heat of the crossover H2 burning at the cathode.
+//   eta_p  proton transport through the cathode CL (linear transmission line, uniform interfacial resistance):
+//          eta_p = 2 b ln(sinh ν / ν), ν² = R_p (i + i_X) / b, which tends to i R_p / 3 when ν is small;
+//          exact derivative of the transmission-line DC resistance, so steady state and impedance agree
+// Heat, per segment, by layer as in the energy source terms of Shams & Ghasabehi (2025), Table 3.2:
+//   cathode CL: reversible heat (E_th - E_rev) i less the anode share, ORR overpotential heat, proton Joule
+//               heat in the CL (eta_p i) and the heat of the crossover H2 burning at the cathode
+//   anode CL:   HOR overpotential heat and the anode share of the reversible (Peltier) heat, T S_a i / 2F
+//   membrane:   proton Joule heat;  GDLs: electronic Joule heat;  plate/GDL interfaces: contact Joule heat
 // Thermal network, per segment: 1-D finite volumes through plate | GDL | CL | membrane | CL | GDL | plate,
 //   thermal contact resistances at the plate/GDL ribs, convection to the coolant on both outer faces.
 //   The coolant warms along the channel by an energy balance. Local temperatures feed back into the
@@ -34,7 +39,7 @@ export const DEFAULTS = {
   xH2Oin: 0.01, // water mole fraction in the inlet air (ambient air, not humidified)
   area: 50, // active area, cm²
   // electrochemistry (cathode i0 and R_el calibrated, see CALIBRATION)
-  i0ref: 1.576e-5, // cathode exchange current density at 160 °C and p_O2 = 0.21 atm, A/cm² (geometric)
+  i0ref: 1.670e-5, // cathode exchange current density at 160 °C and p_O2 = 0.21 atm, A/cm² (geometric)
   EaORR: 72400, // J/mol, ORR on Pt in H3PO4
   alphaC: 0.754, // cathode transfer coefficient (Tafel slope ~114 mV/dec at 160 °C)
   iX: 0.004, // H2 crossover current, A/cm²
@@ -54,6 +59,10 @@ export const DEFAULTS = {
   CdlA: 0.0109, nA: 0.9, // anode double layer, taken equal to the cathode (assumed)
   hCh: 1.0e-3, // cathode channel depth, m (Vang et al. 2015: 1 mm deep, 1.2 mm wide, 1.2 mm lands)
   tauFilm: 1e-4, // diffusion time constant of the H3PO4 film over the cathode catalyst, s (assumed)
+  sigCl: 0.04, // effective proton conductivity of the acid-filled cathode CL at 160 °C, S/cm (assumed; R_p = L_cl/σ ≈ 0.05 Ω cm²)
+  SrevA: 0, // anode share of the reaction entropy, J/(mol K): 0 = all reversible heat at the cathode (Burheim et al. 2011);
+  //           Kjelstrup et al. (2013) report 67 J/(mol K) for the hydrogen electrode in a low-temperature cell
+  sigGdl: 1250, // through-plane electronic conductivity of the GDLs, S/m (carbon paper, ~80 mΩ cm)
   thetaCO: 0, // fraction of anode Pt sites blocked by CO (fault studies); HOR needs two free sites, i0a ∝ (1 − θ)²
   Lplate: 1.5e-3, kPlate: 20, cPlate: 1.71e6, // m, W/(m K), J/(m³ K)
   kGdl: 0.5, cGdl: 3.6e5,
@@ -113,7 +122,8 @@ export function buildMesh(P, nx) {
 // heat-source vector (W/m² per node) from per-layer heat fluxes (W/m²), uniform within each layer
 export function sourceVector(mesh, q) {
   const Q = new Float64Array(mesh.n);
-  for (const name of ["clA", "mem", "clC"]) {
+  for (const name of ["gdlA", "clA", "mem", "clC", "gdlC"]) {
+    if (!q[name]) continue;
     const ids = mesh.idx[name];
     for (const j of ids) Q[j] += q[name] / ids.length;
   }
@@ -162,6 +172,18 @@ function eRev(T, pH2, pO2, pH2O) {
   return -dG / (2 * F) + ((RG * T) / (2 * F)) * Math.log((pH2 * Math.sqrt(pO2)) / Math.max(pH2O, 1e-6));
 }
 const sigma = (P, T) => P.sigRef * Math.exp((-P.EaSig / RG) * (1 / T - 1 / 433.15)); // S/cm
+const rProt = (P, T) => (P.Lcl * 100) / (P.sigCl * Math.exp((-P.EaSig / RG) * (1 / T - 1 / 433.15))); // cathode CL, ohm cm²
+const rGdlEl = (P) => (P.Lgdl / P.sigGdl) * 1e4; // electronic resistance of one GDL, ohm cm²
+function lnSinhc(v) { // ln(sinh v / v)
+  if (v < 1e-3) return (v * v) / 6;
+  if (v > 20) return v - Math.log(2 * v);
+  return Math.log(Math.sinh(v) / v);
+}
+// proton-transport loss in the cathode CL, V (b: Tafel slope in V per e-fold)
+function etaP(b, Rp, i, iX) {
+  if (Rp <= 0) return 0;
+  return 2 * b * (lnSinhc(Math.sqrt((Rp * (i + iX)) / b)) - lnSinhc(Math.sqrt((Rp * iX) / b)));
+}
 const dO2 = (T, p) => (2.2e-5 * Math.pow(T / 293.2, 1.75)) / p; // m²/s, O2-N2 binary
 function iLim(P, T, pO2) {
   const Rgdl = P.Lgdl / (Math.pow(P.epsGdl, 1.5) * dO2(T, P.p));
@@ -179,8 +201,9 @@ function localV(P, i, s) {
   const i0a = P.i0a * (1 - P.thetaCO) ** 2;
   const etaA = ((RG * s.Tca) / F) * Math.asinh(i / (2 * i0a));
   const Rm = (P.Lmem * 100) / sigma(P, s.Tm); // ohm cm²
+  const Rp = rProt(P, s.Tcc), etaPc = etaP((RG * s.Tcc) / (P.alphaC * F), Rp, i, P.iX);
   const E = eRev(s.Tcc, s.pH2, s.pO2, s.pH2O);
-  return { V: E - etaC - etaA - i * (Rm + P.Rel), E, etaC, etaA, Rm, iL, pO2cl };
+  return { V: E - etaC - etaPc - etaA - i * (Rm + P.Rel), E, etaC, etaP: etaPc, Rp, etaA, Rm, iL, pO2cl };
 }
 
 // root of a monotone function on [a, b] (Illinois variant of regula falsi)
@@ -261,21 +284,22 @@ export function solve(params, iMean, opts = {}) {
     for (let j = 0; j < ny; j++) {
       const g = m.seg[j];
       const i = g.i * 1e4; // A/m²
+      const parts = heatParts(P, g, i);
       const q = {
-        clC: (E_TH - g.E) * i + g.etaC * i + E_TH * P.iX * 1e4,
-        clA: g.etaA * i,
-        mem: i * i * (g.Rm * 1e-4),
-        contactA: 0.5 * i * i * (P.Rel * 1e-4),
-        contactC: 0.5 * i * i * (P.Rel * 1e-4),
+        clC: parts.revC + parts.orr + parts.protCl + parts.xover,
+        clA: parts.revA + parts.hor,
+        mem: parts.mem,
+        gdlA: parts.gdl / 2, gdlC: parts.gdl / 2,
+        contactA: parts.contact / 2, contactC: parts.contact / 2,
       };
-      const qTot = q.clC + q.clA + q.mem + q.contactA + q.contactC; // W/m²
+      const qTot = q.clC + q.clA + q.mem + q.gdlA + q.gdlC + q.contactA + q.contactC; // W/m²
       const Tc = Tin + (Qup + 0.5 * qTot * Aseg) / P.Ccool;
       Qup += qTot * Aseg;
       const T = solveSteady(mesh, sourceVector(mesh, q), Tc);
       const Tcc = mean(T, mesh.idx.clC), Tca = mean(T, mesh.idx.clA), Tm = mean(T, mesh.idx.mem), Tgc = mean(T, mesh.idx.gdlC);
       dTmax = Math.max(dTmax, Math.abs(Tcc - st[j].Tcc));
       st[j] = { Tcc, Tca, Tm, Tgc };
-      thermal.push({ T, Tc, q, qTot });
+      thermal.push({ T, Tc, q, qTot, parts });
     }
     res = { V, seg: m.seg, thermal, mesh, P, nO2out: m.nO2out, nO2in, Qtot: Qup };
     if (dTmax < 1e-5 && it > 0) break;
@@ -297,6 +321,7 @@ export function solve(params, iMean, opts = {}) {
     loss: {
       E: avg((g) => g.E),
       act: avg((g) => g.etaC + g.etaA),
+      prot: avg((g) => g.etaP),
       ohm: avg((g) => g.i * (g.Rm + P.Rel)),
       hfr: avg((g) => g.Rm) + P.Rel,
     },
@@ -310,11 +335,22 @@ export function solve(params, iMean, opts = {}) {
   };
 }
 
+// heat by mechanism (W/m²) for one segment; i in A/m²
+function heatParts(P, g, i) {
+  const qRevTot = (E_TH - g.E) * i; // reversible heat plus the Nernst term
+  const revA = (g.Tca * P.SrevA * i) / (2 * F);
+  const Rg = Math.min(rGdlEl(P), P.Rel / 2);
+  return {
+    revA, revC: qRevTot - revA, orr: g.etaC * i, protCl: g.etaP * i, xover: E_TH * P.iX * 1e4,
+    hor: g.etaA * i, mem: i * i * (g.Rm * 1e-4), gdl: 2 * i * i * (Rg * 1e-4), contact: i * i * ((P.Rel - 2 * Rg) * 1e-4),
+  };
+}
+
 // polarisation curve (cheaper settings)
 export function polarisation(params, list, opts = { ny: 20, nx: 4, iters: 4 }) {
   return list.map((i) => {
     const r = solve(params, i, opts);
-    return { i, V: r.V, E: r.loss.E, act: r.loss.act, ohm: r.loss.ohm, Tmax: r.Tmax };
+    return { i, V: r.V, E: r.loss.E, act: r.loss.act, ohm: r.loss.ohm, prot: r.loss.prot, Tmax: r.Tmax };
   });
 }
 
@@ -441,7 +477,7 @@ export function ocv(params) {
 // (finite-length Warburg), O2 depletion along the channel with gas hold-up (well-mixed segments), and the
 // through-plane thermal network (G + jωC) with quasi-static coolant warming. The heat sources respond to the
 // current quasi-statically and water-vapour perturbations are neglected.
-// opts: { thermal: true, channel: true }
+// opts: { thermal: true, channel: true, tlm: true (cathode CL as a transmission line) }
 const cx = (re, im = 0) => ({ re, im });
 const cadd = (a, b) => cx(a.re + b.re, a.im + b.im);
 const csub = (a, b) => cx(a.re - b.re, a.im - b.im);
@@ -461,6 +497,14 @@ function warburg(w, tau) {
   if (w * tau < 1e-8) return cx(1, 0);
   const z = csqrt(cx(0, w * tau));
   return cdiv(ctanh(z), z);
+}
+// cathode catalyst layer as a transmission line (de Levie; Eikerling & Kornyshev 1999): interfacial impedance Zi
+// (ohm cm², whole layer) distributed along a proton resistance Rp, electron conduction ideal
+function tlm(Zi, Rp) {
+  if (Rp <= 0) return Zi;
+  const s = csqrt(cdiv(cx(Rp), Zi));
+  if (Math.hypot(s.re, s.im) < 1e-3) return cadd(Zi, cx(Rp / 3));
+  return cmul(Zi, cdiv(s, ctanh(s)));
 }
 // complex Thomas solve of (G + jωC) x = rhs for two right-hand sides; returns [x1, x2]
 function thermalAC(mesh, w, rhs1, rhs2) {
@@ -530,13 +574,18 @@ function linearise(res) {
     const ET = DS / (2 * F) + (RG / (2 * F)) * Math.log((P.p * Math.sqrt(g.pO2)) / Math.max(g.pH2O, 1e-6));
     const Ep = (RG * g.Tcc) / (4 * F * g.pO2), Ew = -(RG * g.Tcc) / (2 * F * Math.max(g.pH2O, 1e-6));
     const dRm = (-g.Rm * P.EaSig) / (RG * g.Tm * g.Tm);
+    // cathode CL proton transport: slope of eta_p with current and with temperature
+    const Rp = g.Rp, u = i + P.iX, nu = Math.sqrt((Rp * u) / bC);
+    const gp = nu < 1e-4 ? Rp / 3 : (bC / u) * (nu / Math.tanh(nu) - 1);
+    const gT = (T) => etaP((RG * T) / (P.alphaC * F), rProt(P, T), i, P.iX), dgdT = (gT(g.Tcc + 0.01) - gT(g.Tcc - 0.01)) / 0.02;
     // heat-source sensitivities, W/m² per A/cm²
+    const Rg = Math.min(rGdlEl(P), P.Rel / 2), dRev = (1e4 * g.Tca * P.SrevA) / (2 * F);
     const dq = {
-      clC: 1e4 * (E_TH - g.E + g.etaC + i * (Rct + Rmt)), clA: 1e4 * (g.etaA + i * RctA), mem: 2e4 * i * g.Rm,
-      contactA: 1e4 * i * P.Rel, contactC: 1e4 * i * P.Rel,
+      clC: 1e4 * (E_TH - g.E + g.etaC + i * (Rct + Rmt) + g.etaP + i * gp) - dRev, clA: 1e4 * (g.etaA + i * RctA) + dRev, mem: 2e4 * i * g.Rm,
+      gdlA: 2e4 * i * Rg, gdlC: 2e4 * i * Rg, contactA: 1e4 * i * (P.Rel - 2 * Rg), contactC: 1e4 * i * (P.Rel - 2 * Rg),
     };
     const r = kr * i, xj = g.pO2 / P.p, wj = g.pH2O / P.p, xOut = 2 * xj - xPrev, wOut = 2 * wj - wPrev;
-    const out = { i, Rct, Rmt, betaP, betaT, Kt, RctA, etaA: g.etaA, Tca: g.Tca, ET, Ep, Ew, dRm, Rohm: g.Rm + P.Rel, Sq: sourceVector(mesh, dq),
+    const out = { i, Rct, Rmt, Rp, dgdT, betaP, betaT, Kt, RctA, etaA: g.etaA, Tca: g.Tca, ET, Ep, Ew, dRm, Rohm: g.Rm + P.Rel, Sq: sourceVector(mesh, dq),
       nIn, xIn: xPrev, xOut, wIn: wPrev, wOut, r, kr, Ng: (P.p * 101325 * Aseg * P.hCh * (1 - P.fRib)) / (RG * Tgc), tauD: (P.epsGdl * P.Lgdl ** 2) / (Math.pow(P.epsGdl, 1.5) * dO2(Tgc, P.p)),
       wGdl: (P.Lgdl / (Math.pow(P.epsGdl, 1.5) * dO2(Tgc, P.p))) / (P.Lgdl / (Math.pow(P.epsGdl, 1.5) * dO2(Tgc, P.p)) + P.Rfilm) };
     nIn += r; xPrev = xOut; wPrev = wOut;
@@ -545,7 +594,7 @@ function linearise(res) {
 }
 
 export function impedance(res, freqs, opts = {}) {
-  const thermalOn = opts.thermal ?? true, channelOn = opts.channel ?? true;
+  const thermalOn = opts.thermal ?? true, channelOn = opts.channel ?? true, tlmOn = opts.tlm ?? true;
   const { P, mesh } = res;
   const lin = res._lin || (res._lin = linearise(res));
   const ny = lin.length, Aseg = (P.area / ny) * 1e-4, n = mesh.n, zero = new Float64Array(n);
@@ -561,8 +610,8 @@ export function impedance(res, freqs, opts = {}) {
       const Zf = cadd(cx(L.Rct), csc(W, L.Rmt));
       const D = cadd(cx(1), cmul(YC, Zf));
       const Da = cadd(cx(1), csc(YA, L.RctA));
-      const Zel = cadd(cadd(cdiv(Zf, D), cdiv(cx(L.RctA), Da)), cx(L.Rohm));
-      const cTcc = csub(cx(L.ET), cdiv(cx(L.betaT), D));
+      const Zel = cadd(cadd(tlm(cdiv(Zf, D), tlmOn ? L.Rp : 0), cdiv(cx(L.RctA), Da)), cx(L.Rohm));
+      const cTcc = csub(cx(L.ET - (tlmOn ? L.dgdT : 0)), cdiv(cx(L.betaT), D));
       const cTgc = cdiv(cx(L.betaP * L.i * L.Kt), D);
       const cTca = csc(cdiv(cx(1), Da), -L.etaA / L.Tca);
       const cTm = cx(-L.i * L.dRm);
@@ -665,6 +714,7 @@ export function eisTimes(res) {
   return {
     anode: m((L) => L.RctA) * P.CdlA,
     orr: m((L) => L.Rct) * P.CdlC,
+    proton: m((L) => L.Rp) * P.CdlC,
     gdl: m((L) => L.tauD),
     film: P.tauFilm,
     channel: lin.reduce((s, L) => s + L.Ng, 0) / lin[0].nIn,

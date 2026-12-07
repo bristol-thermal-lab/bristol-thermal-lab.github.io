@@ -183,6 +183,7 @@ function mount(root) {
     { key: "hCool", label: "Coolant h", min: Math.log10(500), max: Math.log10(20000), step: 0.01, unit: "W m⁻² K⁻¹", log: true, fmt: (v) => Math.round(v).toLocaleString("en-GB") },
     { key: "kGdl", label: "GDL k", min: 0.2, max: 1.7, step: 0.05, unit: "W m⁻¹ K⁻¹", fmt: (v) => v.toFixed(2) },
     { key: "RcTh", label: "Plate/GDL contact", min: 0.2e-4, max: 6e-4, step: 0.1e-4, unit: "K cm² W⁻¹", fmt: (v) => (v * 1e4).toFixed(1) },
+    { key: "SrevA", label: "Anode share of reaction entropy", min: 0, max: 70, step: 1, unit: "J mol⁻¹ K⁻¹", fmt: (v) => v.toFixed(0) },
   ];
 
   const sliders = {}; // key -> [{inp, show, c}]
@@ -255,6 +256,7 @@ function mount(root) {
     for (const c of [controls[0], controls[2],
       { key: "Ccool", label: "Coolant flow (heat-capacity rate)", min: 0, max: Math.log10(40), step: 0.01, unit: "W K⁻¹", log: true, fmt: (v) => v.toFixed(1) },
       { key: "CdlC", label: "Double-layer capacitance", min: 0.002, max: 0.05, step: 0.0005, unit: "mF cm⁻²", fmt: (v) => (v * 1e3).toFixed(1) },
+      { key: "sigCl", label: "CL proton conductivity", min: Math.log10(0.005), max: Math.log10(0.5), step: 0.01, unit: "S cm⁻¹", log: true, fmt: (v) => v.toFixed(3) },
     ]) addSlider(c, eui);
     eisHost.appendChild(eui);
     E.readout = el("div", "fn-readout"); eisHost.appendChild(E.readout);
@@ -262,6 +264,7 @@ function mount(root) {
     E.nyq = chartCard(g, "Nyquist plot (model prediction)");
     E.dz = chartCard(g, "Thermal-coupling contribution ΔZ = Z − Z(isothermal)");
     E.drt = chartCard(g, "Distribution of relaxation times");
+    E.hf = chartCard(g, "High-frequency end: cathode CL as a transmission line");
     E.tableCard = card("Processes and time constants"); g.appendChild(E.tableCard.el);
     E.table = el("div", "fn-table"); E.tableCard.body.appendChild(E.table);
   }
@@ -304,6 +307,8 @@ function mount(root) {
     Fz.bars = chartCard(g, "Where the resistance changes (DC contributions)");
     Fz.drt = chartCard(g, "DRT: healthy vs faulted");
     Fz.polc = chartCard(g, "Polarisation curve: healthy vs faulted");
+    Fz.dv = chartCard(g, "Voltage loss ΔV = V(healthy) − V(faulted) against current");
+    Fz.dvNote = el("p", "fn-note"); Fz.dv.card.body.appendChild(Fz.dvNote);
     const mc = card("Fingerprint matrix (all faults at half severity, current operating point)", "fn-wide");
     Fz.matrix = el("div", "fn-table"); mc.body.appendChild(Fz.matrix);
     faultHost.appendChild(mc.el);
@@ -326,7 +331,7 @@ function mount(root) {
       const base = spectra(params);
       const fp = { ...params, ...f.p(params, fstate.s) };
       const flt = spectra(fp);
-      const list = []; for (let i = 0.02; i <= 1.2001; i += 0.06) list.push(+i.toFixed(2));
+      const list = PLIST;
       fault = { f, base, flt, dBase: drt(base.iso, { lambda: 0.01, tauMax: 1e3, sign: 1 }), dFlt: drt(flt.iso, { lambda: 0.01, tauMax: 1e3, sign: 1 }),
         pb: polarisation(params, list).filter((q) => q.V > 0.05), pf: polarisation(fp, list).filter((q) => q.V > 0.05) };
       renderFault();
@@ -340,16 +345,16 @@ function mount(root) {
     if (key === mKey && matrix) return;
     mKey = key;
     Fz.matrix.innerHTML = `<p class="fn-note">Computing the fingerprint matrix…</p>`;
-    const rows = [], jobs = [() => rows.push({ base: spectra(params) })];
-    for (const f of FAULTS) jobs.push(() => rows.push({ f, s: spectra({ ...params, ...f.p(params, 0.5) }) }));
+    const rows = [], jobs = [() => rows.push({ base: spectra(params), pol: polarisation(params, PLIST) })];
+    for (const f of FAULTS) jobs.push(() => { const fp = { ...params, ...f.p(params, 0.5) }; rows.push({ f, s: spectra(fp), shape: dvShape(rows[0].pol, polarisation(fp, PLIST)) }); });
     const step = () => { const j = jobs.shift(); if (j) { j(); setTimeout(step, 0); } else { matrix = rows; renderMatrix(); } };
     setTimeout(step, 0);
   }
   function renderMatrix() {
     const base = matrix[0].base, m = (v) => (v >= 0 ? "+" : "−") + Math.abs(v * 1e3).toFixed(v * 1e3 > -10 && v * 1e3 < 10 ? 1 : 0);
     const cell = (v, ref) => { const d = v - ref, rel = Math.abs(d) / Math.max(Math.abs(ref), 1e-3); return `<td class="${rel > 0.1 ? "fn-hi" : rel > 0.03 ? "fn-mid" : ""}">${m(d)}</td>`; };
-    Fz.matrix.innerHTML = `<table><thead><tr><th>Fault (half severity)</th><th>ΔV (mV)</th><th>ΔHFR</th><th>ΔR electrodes</th><th>ΔR channel</th><th>ΔR thermal</th><th>electrode-arc peak</th><th>ΔT<sub>max</sub> (K)</th><th>Review, Table 3 [6]</th></tr></thead><tbody>` +
-      matrix.slice(1).map(({ f, s }) => `<tr><td>${f.name}<br><small>${f.what(0.5, params)}</small></td><td>${((s.r.V - base.r.V) * 1e3).toFixed(1)}</td>${cell(s.hfr, base.hfr)}${cell(s.Rel, base.Rel)}${cell(s.Rch, base.Rch)}${cell(s.Rth, base.Rth)}<td>${fmtF(s.fpk)}${Math.abs(Math.log10(s.fpk / base.fpk)) > 0.05 ? (s.fpk > base.fpk ? " ↑" : " ↓") : ""}</td><td>${(s.r.Tmax - base.r.Tmax).toFixed(2)}</td><td><small>${f.review}</small></td></tr>`).join("") +
+    Fz.matrix.innerHTML = `<table><thead><tr><th>Fault (half severity)</th><th>ΔV (mV)</th><th>ΔHFR</th><th>ΔR electrodes</th><th>ΔR channel</th><th>ΔR thermal</th><th>electrode-arc peak</th><th>ΔT<sub>max</sub> (K)</th><th>ΔV–i shape [7]</th><th>Review, Table 3 [6]</th></tr></thead><tbody>` +
+      matrix.slice(1).map(({ f, s, shape }) => `<tr><td>${f.name}<br><small>${f.what(0.5, params)}</small></td><td>${((s.r.V - base.r.V) * 1e3).toFixed(1)}</td>${cell(s.hfr, base.hfr)}${cell(s.Rel, base.Rel)}${cell(s.Rch, base.Rch)}${cell(s.Rth, base.Rth)}<td>${fmtF(s.fpk)}${Math.abs(Math.log10(s.fpk / base.fpk)) > 0.05 ? (s.fpk > base.fpk ? " ↑" : " ↓") : ""}</td><td>${(s.r.Tmax - base.r.Tmax).toFixed(2)}</td><td><small>${shape.label}</small></td><td><small>${f.review}</small></td></tr>`).join("") +
       `</tbody></table><p class="fn-note">Changes in mΩ cm² unless stated, at ${state.i.toFixed(2)} A cm⁻² against the healthy cell (HFR ${(base.hfr * 1e3).toFixed(0)}, electrodes ${(base.Rel * 1e3).toFixed(0)}, channel ${(base.Rch * 1e3).toFixed(0)}, thermal ${(base.Rth * 1e3).toFixed(1)} mΩ cm²; electrode-arc peak ${fmtF(base.fpk)}). Shading marks changes above 3 % and 10 % of the healthy value. "Electrodes" is the DC resistance of both electrodes with O₂ diffusion through the GDL and acid film; "channel" is the extra resistance from O₂ depletion along the channel; "thermal" is the electro-thermal coupling, negative because heating lowers the resistance.</p>`;
   }
   function drawBars(cv, cats, sets) {
@@ -410,6 +415,20 @@ function mount(root) {
       markers: [{ x: state.i, y: flt.r.V, color: T.hot }, { x: state.i, y: base.r.V, color: T.cool, hollow: true }],
       legend: [["healthy", T.cool, [6, 3]], ["faulted", T.hot]],
     });
+    const sh = dvShape(fault.pb, fault.pf);
+    const dvp = sh.pts.map(([i, d]) => [i, d * 1e3]);
+    const dvMax = Math.max(5, ...dvp.map((p) => Math.abs(p[1])));
+    drawChart(Fz.dv.cv, {
+      x: { min: 0, max: 1.2, label: "current density (A cm⁻²)" },
+      y: { min: Math.min(0, ...dvp.map((p) => p[1])) * 1.15, max: dvMax * 1.15, label: "ΔV (mV)" },
+      hlines: [{ y: 0, color: T.gray }],
+      series: [
+        ...(sh.fit ? [{ pts: [[0, sh.fit.a * 1e3], [sh.iTop, (sh.fit.a + sh.fit.b * sh.iTop) * 1e3]], color: T.gray, dash: [4, 3], width: 1.4 }] : []),
+        { pts: dvp, color: T.hot, width: 2.2 },
+      ],
+      legend: [["ΔV", T.hot], ...(sh.fit ? [["straight line through the low and mid-current points", T.gray, [4, 3]]] : [])],
+    });
+    Fz.dvNote.innerHTML = `<b>${sh.label}.</b> ${sh.detail}`;
   }
 
   let res = null, pol = null, polKey = "", foster = null, study = null;
@@ -429,11 +448,12 @@ function mount(root) {
       res.P.CdlA = res.P.CdlC = params.CdlC;
       const full = impedance(res, FREQ), iso = impedance(res, FREQ, { thermal: false });
       const el0 = impedance(res, FREQ, { thermal: false, channel: false });
+      const elFlat = impedance(res, FREQ, { thermal: false, channel: false, tlm: false });
       const dz = full.map((p, k) => ({ f: p.f, re: p.re - iso[k].re, im: p.im - iso[k].im }));
       // finite-difference DC check at fixed feed flows
       const d = 0.004, fd = (o) => solve(params, state.i + o, { ...GRID, iters: 10, feedI: state.i }).V;
       const dcFD = -(fd(d) - fd(-d)) / (2 * d);
-      eis = { full, iso, el0, dz, dIso: drt(iso, { lambda: 0.01, tauMax: 1e3, sign: 1 }), dTh: drt(dz, { lambda: 0.01, tauMax: 1e3, sign: -1 }), times: eisTimes(res), dcFD };
+      eis = { full, iso, el0, elFlat, dz, dIso: drt(iso, { lambda: 0.01, tauMax: 1e3, sign: 1 }), dTh: drt(dz, { lambda: 0.01, tauMax: 1e3, sign: -1 }), times: eisTimes(res), dcFD };
     }
     if (faultHost) {
       scheduleFault();
@@ -467,7 +487,7 @@ function mount(root) {
     const links = [Rfilm + Rl.plateA.R / 2, Rl.plateA.R / 2 + Rcont + Rl.gdlA.R / 2, Rl.gdlA.R / 2 + Rl.clA.R / 2, Rl.clA.R / 2 + Rl.mem.R / 2,
       Rl.mem.R / 2 + Rl.clC.R / 2, Rl.clC.R / 2 + Rl.gdlC.R / 2, Rl.gdlC.R / 2 + Rcont + Rl.plateC.R / 2, Rl.plateC.R / 2 + Rfilm];
     const q = hot.q;
-    const heatIn = { clA: q.clA, mem: q.mem, clC: q.clC, plateA: 0, gdlA: q.contactA, gdlC: q.contactC, plateC: 0 };
+    const heatIn = { clA: q.clA, mem: q.mem, clC: q.clC, plateA: 0, gdlA: q.gdlA + q.contactA, gdlC: q.gdlC + q.contactC, plateC: 0 };
     const tMin = Tc, tMax = Math.max(...Object.values(Tl));
     svgWrap.innerHTML = networkSVG(T, Tc, Tl, links, Rl, heatIn, tMin, tMax);
     // table of elements
@@ -481,7 +501,7 @@ function mount(root) {
     netTable.innerHTML =
       `<table><thead><tr><th>Element</th><th>R (K cm² W⁻¹)</th><th>C (J cm⁻² K⁻¹)</th><th>Basis</th></tr></thead><tbody>` +
       rows.map(([n, R, C, b]) => `<tr><td>${n}</td><td>${(R * 1e4).toFixed(3)}</td><td>${C ? (C * 1e-4).toFixed(4) : "–"}</td><td>${b}</td></tr>`).join("") +
-      `</tbody></table><p class="fn-note">Heat sources at this point: cathode CL ${(q.clC * 1e-4).toFixed(3)}, membrane ${(q.mem * 1e-4).toFixed(3)}, anode CL ${(q.clA * 1e-4).toFixed(4)}, contacts ${((q.contactA + q.contactC) * 1e-4).toFixed(4)} W cm⁻². ` +
+      `</tbody></table>` + heatTable(hot.parts, hot.qTot, params) + `<p class="fn-note">` +
       `Resistance from the cathode-CL centre to the coolant, both paths in parallel: ${(rTot * 1e4).toFixed(2)} K cm² W⁻¹. The diagram lumps each layer into one node; the solver uses ${GRID.nx} finite volumes per layer.</p>`;
 
     // ---------- through-plane profile (equal width per layer)
@@ -607,18 +627,22 @@ function mount(root) {
 
   function renderEIS() {
     const T = theme();
-    const { full, iso, el0, dz, dIso, dTh, times, dcFD } = eis;
+    const { full, iso, el0, elFlat, dz, dIso, dTh, times, dcFD } = eis;
     const n = full.length, hfr = full[n - 1].re, z0 = full[0].re, zi0 = iso[0].re, dR = dz[0].re;
     // inductive (thermal) loop: lowest frequencies where Im Z > 0
     const ind = full.filter((p) => p.im > 0);
     const fInd = ind.length ? ind.reduce((a, b) => (b.im > a.im ? b : a)).f : null;
     const peaksPos = []; for (let k = 1; k < n - 1; k++) if (dz[k].im > dz[k - 1].im && dz[k].im >= dz[k + 1].im && dz[k].im > 1e-5) peaksPos.push(dz[k].f);
     const items = [
-      ["HFR", (hfr).toFixed(3) + " Ω cm²"],
+      ["HFR (steady model)", res.loss.hfr.toFixed(3) + " Ω cm²"],
+      ["Re Z at 100 kHz", hfr.toFixed(3) + " Ω cm²"],
       ["DC resistance (1 mHz)", z0.toFixed(3) + " Ω cm²"],
       ["of which thermal coupling", (dR >= 0 ? "+" : "") + dR.toFixed(4) + " Ω cm² (" + ((100 * dR) / (zi0 - hfr)).toFixed(1) + " % of R_pol)"],
       ["Inductive loop", fInd ? "peak at " + fmtF(fInd) : "none"],
       ["DC check (finite difference)", dcFD.toFixed(3) + " Ω cm²"],
+      ["CL proton resistance R_p", (res.seg.reduce((a, g) => a + g.Rp, 0) / res.seg.length * 1e3).toFixed(0) + " mΩ cm²"],
+      ["CL proton loss η_p", (res.loss.prot * 1e3).toFixed(1) + " mV"],
+      ["Electrode-arc apex", fmtF(el0.reduce((a, b) => (b.im < a.im ? b : a)).f)],
     ];
     E.readout.innerHTML = items.map(([k, v]) => `<span><em>${k}</em><b>${v}</b></span>`).join("");
     // Nyquist
@@ -663,10 +687,23 @@ function mount(root) {
       series: [{ pts: g0, color: T.cool, width: 2 }, { pts: gT, color: T.hot, width: 2, y2: true }],
       legend: [["isothermal cell (left)", T.cool], ["thermal coupling (right)", T.hot]],
     });
+    // high-frequency zoom: transmission line vs flat electrode
+    const hfp = (arr) => arr.filter((p) => p.f >= 30).map((p) => [p.re, -p.im]);
+    const hx0 = Math.floor((elFlat[elFlat.length - 1].re - 0.01) * 100) / 100;
+    drawChart(E.hf.cv, {
+      equal: true, x: { min: hx0, max: hx0 + 0.07, label: "Re Z (Ω cm²), electrodes only" }, y: { min: -0.005, label: "−Im Z (Ω cm²)" },
+      hlines: [{ y: 0, color: T.gray }],
+      series: [
+        { pts: hfp(elFlat), color: T.gray, dash: [6, 3], width: 1.6 },
+        { pts: hfp(el0), color: T.primary, width: 2.2, tags: decade(el0).filter((p) => p.f >= 1e3).map((p) => [p.re, -p.im, fmtF(p.f)]) },
+      ],
+      legend: [["R_p = 0", T.gray, [6, 3]], ["transmission line", T.primary]],
+    });
     const P = res.P;
     const rows = [
       ["Anode charge transfer (HOR)", fmtTime(times.anode), fmtF(1 / (2 * Math.PI * times.anode)), "R_ct,a × C_dl", "above 200 Hz, with proton conduction [4]"],
       ["Cathode charge transfer (ORR)", fmtTime(times.orr), fmtF(1 / (2 * Math.PI * times.orr)), "R_ct,c × C_dl (C_dl = " + (P.CdlC * 1e3).toFixed(1) + " mF cm⁻² [5])", "10–50 Hz [4]"],
+      ["Proton transport in the cathode CL", fmtTime(times.proton), fmtF(1 / (2 * Math.PI * times.proton)), "R_p × C_dl, R_p = L_CL/σ_CL (transmission line [8])", "45° branch before the arc; little effect on its frequency [5]"],
       ["O₂ diffusion in the GDL", fmtTime(times.gdl), fmtF(1 / (2 * Math.PI * times.gdl)), "ε L² / D_eff", "merged with the ORR arc"],
       ["O₂ depletion along the channel", fmtTime(times.channel), fmtF(1 / (2 * Math.PI * times.channel)), "gas residence time (" + (P.hCh * 1e3).toFixed(1) + " mm channels [5])", "~1 Hz [4]"],
       ["Through-plane heating of the MEA", peaksPos.length > 1 ? fmtTime(1 / (2 * Math.PI * peaksPos[peaksPos.length - 1])) : "–", peaksPos.length > 1 ? fmtF(peaksPos[peaksPos.length - 1]) : "–", "thermal network (G + jωC)", "not separated in measured spectra"],
@@ -719,10 +756,49 @@ function mount(root) {
 }
 
 // ------------------------------------------------------------------ helpers
+const PLIST = []; for (let i = 0.02; i <= 1.2001; i += 0.06) PLIST.push(+i.toFixed(2));
+// shape of the voltage-loss curve ΔV(i) = V(healthy) − V(faulted), read as in [7] §7.6.2.5:
+// flat → activation loss (catalyst area), straight through the origin → ohmic, steepening → mass transport
+function dvShape(pb, pf) {
+  const vb = new Map(pb.map((q) => [q.i, q.V])), pts = [];
+  for (const q of pf) if (vb.has(q.i) && q.V > 0.1 && vb.get(q.i) > 0.1) pts.push([q.i, vb.get(q.i) - q.V]);
+  const out = { pts, fit: null, iTop: 0 };
+  const big = pts.length ? Math.max(...pts.map((p) => Math.abs(p[1]))) : 0;
+  if (pts.length < 5 || big < 3e-3) return { ...out, label: "too small to classify", detail: `The loss stays below 3 mV over the whole curve, so its shape says nothing. This fault shows up in the temperatures or the impedance rather than in the polarisation curve.` };
+  const at = (i) => { let b = pts[0]; for (const p of pts) if (Math.abs(p[0] - i) < Math.abs(b[0] - i)) b = p; return b; };
+  const top = pts[pts.length - 1], lo = at(0.1), mid = at(top[0] / 2);
+  const b = (mid[1] - lo[1]) / (mid[0] - lo[0]), a = lo[1] - b * lo[0];
+  const lin = a + b * top[0], curv = top[1] - lin, ref = Math.max(Math.abs(top[1]), Math.abs(mid[1]));
+  out.fit = { a, b }; out.iTop = top[0];
+  const nums = `Line through ${lo[0].toFixed(2)} and ${mid[0].toFixed(2)} A cm⁻²: intercept ${(a * 1e3).toFixed(1)} mV, slope ${(b * 1e3).toFixed(0)} mΩ cm²; at ${top[0].toFixed(2)} A cm⁻² the loss is ${(top[1] * 1e3).toFixed(1)} mV against ${(lin * 1e3).toFixed(1)} mV on the line.`;
+  if (curv > 0.2 * ref && curv > 2e-3) return { ...out, label: "steepens at high current: mass transport", detail: `${nums} The loss grows faster than linearly near the limiting current, the signature of reactant transport (GDL, acid film or channel) in [7] §7.6.2.5.` };
+  if (curv < -0.2 * ref && curv < -2e-3) return { ...out, label: "rises then levels off: kinetic, saturating", detail: `${nums} A loss that climbs at low current and then flattens follows Butler–Volmer kinetics with a small exchange current, here the anode; it is neither the flat line nor the ohmic ramp of [7] §7.6.2.5.` };
+  if (Math.abs(a) > 0.5 * Math.abs(mid[1])) return { ...out, label: "flat: activation loss (catalyst area)", detail: `${nums} A loss that hardly changes with current is what [7] §7.6.2.5 reads as lost electrochemical surface area: with Tafel kinetics a smaller exchange current shifts the whole curve down by the same amount.` };
+  return { ...out, label: "straight through the origin: ohmic", detail: `${nums} A loss proportional to current is what [7] §7.6.2.5 reads as a rise in membrane or contact resistance.` };
+}
 function extrap(arr, key) {
   const n = arr.length;
   const g = gci(arr[n - 1][key], arr[n - 2][key], arr[n - 3][key]);
   return Number.isFinite(g.fext) ? g.fext : arr[n - 1][key];
+}
+// heat sources by mechanism and layer, following the energy source terms of [7], Table 3.2
+function heatTable(p, qTot, P) {
+  const w = (v) => (v * 1e-4).toFixed(Math.abs(v * 1e-4) < 0.01 ? 4 : 3);
+  const pc = (v) => ((100 * v) / qTot).toFixed(1);
+  const rows = [
+    ["Reversible (entropy) heat, cathode share", "cathode CL", p.revC, "(E<sub>th</sub> − E<sub>rev</sub>) i − anode share"],
+    ["Reversible (Peltier) heat, anode share", "anode CL", p.revA, `T S<sub>a</sub> i / 2F, S<sub>a</sub> = ${P.SrevA.toFixed(0)} J mol⁻¹ K⁻¹`],
+    ["ORR overpotential", "cathode CL", p.orr, "η<sub>c</sub> i"],
+    ["Proton transport in the CL", "cathode CL", p.protCl, "η<sub>p</sub> i (ionic Joule heat)"],
+    ["H₂ crossover burning", "cathode CL", p.xover, "E<sub>th</sub> i<sub>X</sub>"],
+    ["HOR overpotential", "anode CL", p.hor, "η<sub>a</sub> i"],
+    ["Proton Joule heat", "membrane", p.mem, "i² R<sub>mem</sub>"],
+    ["Electronic Joule heat", "both GDLs", p.gdl, "i² L<sub>GDL</sub>/σ<sub>GDL</sub>, each side"],
+    ["Contact Joule heat", "plate/GDL interfaces", p.contact, "i² (R<sub>el</sub> − 2 R<sub>GDL</sub>)"],
+  ];
+  return `<table><thead><tr><th>Heat source at this point</th><th>Released in</th><th>W cm⁻²</th><th>Share</th><th>Term</th></tr></thead><tbody>` +
+    rows.map(([n, l, v, t]) => `<tr><td>${n}</td><td>${l}</td><td>${w(v)}</td><td>${pc(v)} %</td><td>${t}</td></tr>`).join("") +
+    `<tr><td><b>Total</b></td><td></td><td><b>${w(qTot)}</b></td><td>100 %</td><td>(E<sub>th</sub> − V) i + E<sub>th</sub> i<sub>X</sub></td></tr></tbody></table>`;
 }
 function fmtF(f) {
   if (f >= 1000) return +(f / 1000).toPrecision(2) + " kHz";
