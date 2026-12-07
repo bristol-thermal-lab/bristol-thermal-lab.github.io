@@ -643,11 +643,28 @@ It is small enough to solve in your browser in a few tens of milliseconds, so ev
   <li>
 <strong>Along the channel.</strong> Co-flow hydrogen and air channels are split into segments. All segments share one cell voltage, so the local current density adjusts to the local oxygen partial pressure and temperature, and the gas compositions are marched from inlet to outlet.</li>
   <li>
-<strong>Electrochemistry.</strong> Nernst potential from the local temperature and partial pressures; Tafel oxygen reduction with Arrhenius kinetics (E<sub>a</sub> = 72.4 kJ mol⁻¹) and a small hydrogen crossover current; Butler–Volmer hydrogen oxidation; PBI/H₃PO₄ membrane conductivity with Arrhenius temperature dependence; oxygen transport through the gas diffusion layer (Bruggeman-corrected diffusion) and the acid film over the catalyst.</li>
+<strong>Electrochemistry.</strong> Nernst potential from the local temperature and partial pressures; Tafel oxygen reduction with Arrhenius kinetics (E<sub>a</sub> = 72.4 kJ mol⁻¹) and a small hydrogen crossover current; Butler–Volmer hydrogen oxidation; PBI/H₃PO₄ membrane conductivity with Arrhenius temperature dependence; oxygen transport through the gas diffusion layer (Bruggeman-corrected diffusion) and the acid film over the catalyst; proton transport through the cathode catalyst layer as a transmission line [8].</li>
   <li>
 <strong>Calibration.</strong> The cathode exchange current density, transfer coefficient and electronic resistance are fitted to a Celtec-P1000 MEA at 160 °C with H₂/air stoichiometry 1.2/2.0: 0.95 V at open circuit, 0.648 V at 0.2 A cm⁻² and 0.09 Ω cm² high-frequency resistance [1, 2]. The resulting Tafel slope is about 114 mV per decade.</li>
   <li>
-<strong>Heat sources.</strong> Reversible (entropic) heat and the oxygen reduction overpotential in the cathode catalyst layer, the hydrogen oxidation overpotential in the anode catalyst layer, Joule heating in the membrane and at the plate/GDL contacts. Together they equal (E<sub>TH</sub> − V) i, the difference between the thermoneutral voltage (1.25 V) and the cell voltage, times the current density.</li>
+<strong>Cathode catalyst layer.</strong> Protons reach the reaction sites through the acid in the pores, so the layer behaves as a transmission line: a proton resistance R<sub>p</sub> = L<sub>CL</sub>/σ<sub>CL</sub> spread across the thickness, with the charge-transfer resistance and double layer distributed along it [8]. For a uniform interfacial resistance the steady loss is η<sub>p</sub> = 2b ln(sinh ν / ν), with ν² = R<sub>p</sub> i / b and b the Tafel slope per e-fold. This tends to i R<sub>p</sub>/3 at low current and is the exact integral of the transmission line’s DC resistance, so the steady model and the impedance below stay consistent. σ<sub>CL</sub> = 0.04 S cm⁻¹ at 160 °C (R<sub>p</sub> ≈ 0.05 Ω cm²) is an assumed value. It costs about 6 mV at 0.4 A cm⁻², and the cathode exchange current density was refitted to keep the calibration point.</li>
+  <li>
+<strong>Heat sources.</strong> Each heat source is placed in the layer where it is released, following the energy source terms of [7] (Table 3.2):
+    <ul>
+      <li>
+<strong>Cathode catalyst layer:</strong> the reversible (entropic) heat, less any anode share; the oxygen reduction overpotential; the proton Joule heat inside the layer (η<sub>p</sub> i); and the burning of crossover hydrogen.</li>
+      <li>
+<strong>Anode catalyst layer:</strong> the hydrogen oxidation overpotential and the anode share of the reversible heat (the Peltier heat), T S<sub>a</sub> i / 2F.</li>
+      <li>
+<strong>Membrane:</strong> proton Joule heat.</li>
+      <li>
+<strong>GDLs:</strong> electronic Joule heat, using a through-plane conductivity of 1250 S m⁻¹.</li>
+      <li>
+<strong>Plate/GDL contacts:</strong> the remaining electronic resistance.</li>
+    </ul>
+
+    <p>Together the sources equal (E<sub>TH</sub> − V) i, the difference between the thermoneutral voltage (1.25 V) and the cell voltage, times the current density. The split of the reversible heat between the electrodes is uncertain. Calorimetry on a low-temperature cell put nearly all of it at the cathode [9], which is the default here (S<sub>a</sub> = 0). Seebeck measurements on a hydrogen electrode give S<sub>a</sub> ≈ 67 J mol⁻¹ K⁻¹ [10]. With the slider at that value the anode releases heat and the cathode absorbs some. Even so, the two catalyst layers change temperature by only about 0.1 K, because the membrane between them is thin. The table under the network lists every source at the hottest point.</p>
+  </li>
   <li>
 <strong>Equivalent thermal network.</strong> At every segment the cell is a one-dimensional resistance–capacitance (Cauer) ladder through its thickness: bipolar plate, gas diffusion layer, catalyst layer, membrane, catalyst layer, gas diffusion layer, bipolar plate, each split into finite volumes, with a contact resistance where the plates touch the GDL ribs and a convective film to the coolant on both faces. The coolant warms along the channel by an energy balance. Temperatures and electrochemistry are iterated until they agree.</li>
   <li>
@@ -730,63 +747,63 @@ Both grids converge at the expected second order (observed p ≈ 2).</p>
   <tbody>
     <tr>
       <td>5</td>
-      <td>0.51335</td>
-      <td>166.461</td>
-      <td>0.1915</td>
+      <td>0.50732</td>
+      <td>166.504</td>
+      <td>0.1820</td>
       <td>–</td>
       <td>–</td>
       <td>–</td>
     </tr>
     <tr>
       <td>10</td>
-      <td>0.51328</td>
-      <td>166.472</td>
-      <td>0.1973</td>
+      <td>0.50726</td>
+      <td>166.514</td>
+      <td>0.1875</td>
       <td>–</td>
       <td>–</td>
       <td>–</td>
     </tr>
     <tr>
       <td>20</td>
-      <td>0.51330</td>
-      <td>166.475</td>
-      <td>0.1993</td>
-      <td>0.001 %</td>
-      <td>0.024 %</td>
-      <td>0.689 %</td>
+      <td>0.50728</td>
+      <td>166.517</td>
+      <td>0.1894</td>
+      <td>0.003 %</td>
+      <td>0.023 %</td>
+      <td>0.674 %</td>
     </tr>
     <tr>
       <td><strong>40</strong></td>
-      <td><strong>0.51331</strong></td>
-      <td><strong>166.476</strong></td>
-      <td><strong>0.1999</strong></td>
+      <td><strong>0.50729</strong></td>
+      <td><strong>166.518</strong></td>
+      <td><strong>0.1900</strong></td>
       <td><strong>0.004 %</strong></td>
       <td><strong>0.006 %</strong></td>
-      <td><strong>0.181 %</strong></td>
+      <td><strong>0.177 %</strong></td>
     </tr>
     <tr>
       <td>80</td>
-      <td>0.51331</td>
-      <td>166.476</td>
-      <td>0.2001</td>
+      <td>0.50729</td>
+      <td>166.519</td>
+      <td>0.1902</td>
       <td>0.00043 %</td>
-      <td>0.002 %</td>
-      <td>0.043 %</td>
+      <td>0.001 %</td>
+      <td>0.042 %</td>
     </tr>
     <tr>
       <td>160</td>
-      <td>0.51331</td>
-      <td>166.476</td>
-      <td>0.2002</td>
+      <td>0.50730</td>
+      <td>166.519</td>
+      <td>0.1902</td>
       <td>0.00009 %</td>
-      <td>0.00038 %</td>
+      <td>0.00036 %</td>
       <td>0.010 %</td>
     </tr>
     <tr>
       <td>320</td>
-      <td>0.51331</td>
-      <td>166.476</td>
-      <td>0.2002</td>
+      <td>0.50730</td>
+      <td>166.519</td>
+      <td>0.1903</td>
       <td>0.00002 %</td>
       <td>0.00009 %</td>
       <td>0.002 %</td>
@@ -812,9 +829,9 @@ Both grids converge at the expected second order (observed p ≈ 2).</p>
     <tr>
       <td>1</td>
       <td>7</td>
-      <td>6.5233</td>
-      <td>3.1340</td>
-      <td>7.6443</td>
+      <td>6.5662</td>
+      <td>3.1362</td>
+      <td>7.6504</td>
       <td>–</td>
       <td>–</td>
       <td>–</td>
@@ -822,9 +839,9 @@ Both grids converge at the expected second order (observed p ≈ 2).</p>
     <tr>
       <td>2</td>
       <td>14</td>
-      <td>6.4871</td>
-      <td>2.9887</td>
-      <td>7.5599</td>
+      <td>6.5297</td>
+      <td>2.9913</td>
+      <td>7.5661</td>
       <td>–</td>
       <td>–</td>
       <td>–</td>
@@ -832,19 +849,19 @@ Both grids converge at the expected second order (observed p ≈ 2).</p>
     <tr>
       <td>4</td>
       <td>28</td>
-      <td>6.4781</td>
-      <td>2.9529</td>
-      <td>7.5388</td>
+      <td>6.5206</td>
+      <td>2.9555</td>
+      <td>7.5450</td>
       <td>0.058 %</td>
-      <td>0.497 %</td>
-      <td>0.117 %</td>
+      <td>0.496 %</td>
+      <td>0.116 %</td>
     </tr>
     <tr>
       <td><strong>8</strong></td>
       <td><strong>56</strong></td>
-      <td><strong>6.4758</strong></td>
-      <td><strong>2.9440</strong></td>
-      <td><strong>7.5336</strong></td>
+      <td><strong>6.5183</strong></td>
+      <td><strong>2.9466</strong></td>
+      <td><strong>7.5397</strong></td>
       <td><strong>0.015 %</strong></td>
       <td><strong>0.126 %</strong></td>
       <td><strong>0.029 %</strong></td>
@@ -852,19 +869,19 @@ Both grids converge at the expected second order (observed p ≈ 2).</p>
     <tr>
       <td>16</td>
       <td>112</td>
-      <td>6.4753</td>
-      <td>2.9417</td>
-      <td>7.5322</td>
+      <td>6.5177</td>
+      <td>2.9443</td>
+      <td>7.5384</td>
       <td>0.004 %</td>
-      <td>0.032 %</td>
+      <td>0.031 %</td>
       <td>0.007 %</td>
     </tr>
     <tr>
       <td>32</td>
       <td>224</td>
-      <td>6.4751</td>
-      <td>2.9412</td>
-      <td>7.5319</td>
+      <td>6.5176</td>
+      <td>2.9438</td>
+      <td>7.5381</td>
       <td>0.00091 %</td>
       <td>0.008 %</td>
       <td>0.002 %</td>
@@ -872,9 +889,9 @@ Both grids converge at the expected second order (observed p ≈ 2).</p>
     <tr>
       <td>64</td>
       <td>448</td>
-      <td>6.4751</td>
-      <td>2.9410</td>
-      <td>7.5318</td>
+      <td>6.5176</td>
+      <td>2.9436</td>
+      <td>7.5380</td>
       <td>0.00023 %</td>
       <td>0.002 %</td>
       <td>0.00046 %</td>
@@ -919,14 +936,16 @@ The converged steady state is linearised and solved in the frequency domain at f
 <p>The model’s own checks:</p>
 <ul>
   <li>
-<strong>DC limit.</strong> At 1 mHz the computed impedance (0.477 Ω cm² at 0.4 A cm⁻²) agrees within 0.2 % with the slope of the steady model at fixed flows, found by finite differences (0.476 Ω cm²).</li>
+<strong>DC limit.</strong> At 1 mHz the computed impedance (0.491 Ω cm² at 0.4 A cm⁻²) agrees within 0.2 % with the slope of the steady model at fixed flows, found by finite differences (0.490 Ω cm²).</li>
   <li>
-<strong>HFR.</strong> The high-frequency limit equals the HFR of the steady model.</li>
+<strong>HFR.</strong> The impedance tends to the HFR of the steady model (0.089 Ω cm²). At 100 kHz the catalyst-layer transmission line still adds about 4 mΩ cm², the tail of its 45° branch; at 10 MHz this falls to below 1 mΩ cm².</li>
   <li>
-<strong>Grid.</strong> Along the channel the perturbation equations are solved with a second-order box scheme. At 0.6 A cm⁻² the impedance at 0.01 Hz and 1 Hz and the thermal contribution all have GCI below 0.01 % for 40 segments and 8 volumes per layer, with observed orders between 1.9 and 2.0.</li>
+<strong>Grid.</strong> Along the channel the perturbation equations are solved with a second-order box scheme. At 0.6 A cm⁻² the impedance at 0.01 Hz and 1 Hz and the thermal contribution all have GCI below 0.01 % for 40 segments and 8 volumes per layer, with observed orders between 1.8 and 2.4.</li>
 </ul>
 
-<p>The double-layer capacitance, the CPE exponent and the time constant of the acid film are literature or assumed values, not fitted to our cells. The predicted ORR arc peaks at a higher frequency than in measured spectra (10–50 Hz [4]). This points to proton transport in the catalyst layer, which the model does not resolve. Fitting these parameters to measured spectra of our own MEAs is the next step.</p>
+<p>The double-layer capacitance, the CPE exponent and the time constant of the acid film are literature or assumed values, not fitted to our cells. The predicted ORR arc peaks at a higher frequency than in measured spectra (near 170 Hz against 10–50 Hz [4]).
+Adding proton transport in the catalyst layer does not close this gap. The transmission line adds a 45° branch on the high-frequency side of the arc and a proton resistance R<sub>p</sub>/3 at DC. But the arc’s peak stays at about 1/(2π R<sub>ct</sub> C<sub>dl</sub>) for any R<sub>p</sub> up to 0.1 Ω cm², and moves only slightly at 0.4 Ω cm². This agrees with the model fit of Vang et al., where a lower catalyst-layer conductivity steepened the polarisation curve but barely changed the high-frequency part of the spectrum [5].
+The gap therefore points to the double-layer capacitance. A measured arc at 30 Hz would need about five times the value used here (about 55 mF cm⁻²). A slower acid film does not help: its resistance is small next to R<sub>ct</sub> at this current, so even a film time constant 50 times longer leaves the peak where it is. Fitting these parameters to measured spectra of our own MEAs is the next step.</p>
   </section>
 
   
@@ -977,10 +996,37 @@ Every fault is a change of model parameters scaled by a severity from 0 to 1:</p
     </ul>
   </li>
   <li>
-<strong>ECSA loss.</strong> In the model, ECSA loss on its own barely changes the spectrum. With Tafel kinetics the charge-transfer resistance is the Tafel slope divided by the current, whatever the exchange current density. So losing active area costs voltage at the same current but leaves R_ct almost unchanged; only the small temperature change moves it. The growth of R_ct reported for degraded catalysts therefore points to other mechanisms, such as worse proton and O₂ transport inside the catalyst layer, which the model does not resolve. At a fixed current, EIS alone may miss pure ECSA loss.</li>
+<strong>ECSA loss.</strong> In the model, ECSA loss on its own barely changes the spectrum. With Tafel kinetics the charge-transfer resistance is the Tafel slope divided by the current, whatever the exchange current density. So losing active area costs voltage at the same current but leaves R_ct almost unchanged; only the small temperature change moves it. The growth of R_ct reported for degraded catalysts therefore points to other mechanisms that come with it, such as a higher proton resistance or worse O₂ transport in a corroded catalyst layer. At a fixed current, EIS alone may miss pure ECSA loss, but the voltage-loss curve below shows it clearly.</li>
   <li>
 <strong>Thermal faults.</strong> They leave the HFR and the electrode and channel arcs almost unchanged. Their signature is a larger low-frequency inductive loop, the thermal contribution, together with a hotter cell. This gives a way to detect cooling problems from the electrical spectrum.</li>
 </ul>
+
+<p>The voltage-loss chart adds a second, cheaper diagnosis that needs only two polarisation curves: ΔV = V<sub>healthy</sub> − V<sub>faulted</sub>, plotted against current density [7] (§7.6.2.5).
+Its shape points to the kind of loss:</p>
+<ul>
+  <li>
+<strong>Flat line:</strong> lost catalyst area.</li>
+  <li>
+<strong>Straight line through the origin:</strong> higher resistance.</li>
+  <li>
+<strong>Steepening near the limiting current:</strong> mass transport.</li>
+</ul>
+
+<p>The chart draws a straight line through the low- and mid-current points and reads the shape from where the high-current end falls against it. The last column of the matrix gives the result for every fault. In the model:</p>
+<ul>
+  <li>
+<strong>ECSA loss</strong> gives the flat line (about 25 mV at every current), although its impedance barely moves.</li>
+  <li>
+<strong>Acid loss</strong> gives the ohmic ramp.</li>
+  <li>
+<strong>Carbon corrosion and air starvation</strong> both steepen at high current.</li>
+  <li>
+<strong>CO poisoning</strong> fits none of the three. Its loss climbs at low current and then levels off, because the anode follows Butler–Volmer kinetics with a small exchange current.</li>
+  <li>
+<strong>Thermal faults</strong> change the voltage by less than 3 mV. They show up only in the temperatures and the impedance.</li>
+</ul>
+
+<p>The two diagnoses complement each other: the polarisation curve separates ECSA loss from the rest, and the spectrum separates the thermal faults and tells corrosion from starvation by the HFR.</p>
   </section>
 
   
@@ -998,6 +1044,7 @@ Every fault is a change of model parameters scaled by a severity from 0 to 1:</p
 
 <p>The model is steady and one-dimensional through the thickness: it does not resolve the rib/channel pattern in the plane, liquid water (there is none at 160 °C) or phosphoric acid migration, and the thermal properties are typical literature values rather than measurements on our cells.
 The impedance is a small-signal linearisation: it treats the heat sources and the coolant as quasi-static and does not include the inductance of the cables or the test rig.
+The cathode catalyst layer is a linear transmission line with a uniform reaction rate across its thickness. This holds while ν² = R<sub>p</sub> i / b stays below about 1, which with the default R<sub>p</sub> means up to about 1 A cm⁻². Proton transport in the anode catalyst layer is not resolved.
 It is a calibrated engineering model for trends and design studies, not a validated prediction for a specific stack.</p>
 
 <h2 id="references">References</h2>
@@ -1009,6 +1056,10 @@ It is a calibrated engineering model for trends and design studies, not a valida
   <li>A. Weiß, S. Schindler, S. Galbiati, M. A. Danzer and R. Zeis, “Distribution of relaxation times analysis of high-temperature PEM fuel cell impedance spectra”, <em>Electrochimica Acta</em> 230 (2017) 391–398.</li>
   <li>J. R. Vang, F. Zhou, S. J. Andreasen and S. K. Kær, “Estimating important electrode parameters of high temperature PEM fuel cells by fitting a model to polarisation curves and impedance spectra”, <em>ECS Transactions</em> (2015).</li>
   <li>N. Wang, X. Yang, H. Meng et al., “Review of on-line fuel cell fault diagnosis based on EIS”, <em>Energy Storage Science and Technology</em> 15 (2026) 3803–3823.</li>
+  <li>M. Shams and M. Ghasabehi, <em>PEM Fuel Cells Performance: Simulation and Optimization by AI</em>, Elsevier (2025): energy source terms, Table 3.2; voltage-loss diagnosis, §7.6.2.5.</li>
+  <li>M. Eikerling and A. A. Kornyshev, “Electrochemical impedance of the cathode catalyst layer in polymer electrolyte fuel cells”, <em>Journal of Electroanalytical Chemistry</em> 475 (1999) 107–123.</li>
+  <li>O. Burheim, S. Kjelstrup, J. G. Pharoah, P. J. S. Vie and S. Møller-Holst, “Calculation of reversible electrode heats in the proton exchange membrane fuel cell from calorimetric measurements”, <em>Electrochimica Acta</em> 56 (2011), doi:10.1016/j.electacta.2011.01.034.</li>
+  <li>S. Kjelstrup, P. J. S. Vie, L. Akyalçın, P. Zefaniya, J. G. Pharoah and O. S. Burheim, “The Seebeck coefficient and the Peltier effect in a polymer electrolyte membrane cell with two hydrogen electrodes”, <em>Electrochimica Acta</em> 99 (2013) 166–175.</li>
 </ol>
   </section>
 
