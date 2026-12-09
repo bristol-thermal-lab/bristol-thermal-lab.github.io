@@ -1,0 +1,27 @@
+name: load-mrfix
+run-name: Fix brace in methanol-reforming equation (one-off)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  load:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Edit
+        run: |
+          sed -i 's/\\left\\{1,/\\left\\lbrace 1,/; s/\\right\\}$/\\right\\rbrace/' methanol-reforming/index.md
+          test "$(sha256sum methanol-reforming/index.md | cut -c1-64)" = "89f52b1b9e41b88a83121a739b9f8f116268a19265ac56dcbabbf316b7c3f8a3"
+          git status --short
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Methanol reforming: use \\lbrace in the eta equation so kramdown keeps the delimiter" -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+          Claude-Session: https://claude.ai/code/session_01FXtyTxCafLbHF3BUo8zgSU"
+          git push
