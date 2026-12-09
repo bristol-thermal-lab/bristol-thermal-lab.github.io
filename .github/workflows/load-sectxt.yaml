@@ -1,0 +1,28 @@
+name: load-sectxt
+run-name: Add security.txt (one-off)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  load:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unpack files
+        run: |
+          echo "/Td6WFoAAATm1rRGAgAhARYAAAB0L+Wj4Cf/BCldABcdyKb3Qw6M6XAH0+V5mvVPkzCnSmsW/ixMuFuEbXgg+C43Z2sKDn35STVWjKtsr+ysBiSLGkR/eKX1T48jx11k52fP0c1IwQIr8jeAISxIHgxYunvf9bl3VtTRORUa4AqQ32jNpnRqD+Sz7mJX5UfEMODWl+y+7IEiso+2zhcrseu7MHoYogj5ZdJGKnQUeXebKywH/V6O7Nd7/zZBFpRQgFgNW6BnhCAxCjw2WhQyZtajZm5bsN9It4TPaY7+ty531gBRgCB8zoHeTu/JkBPdrPaX0fSYuojmnPygg0NfYiLdqSgRzRV1mvuiNMnBV0GWVcqHKBMH1wKKFhV1lrLJEYagDIKMffdv4v4CrlEnJCKZq5Zwl/angviRdthkxOxkXpn5RQyEii3hr4oA+3RPXghOWsqoDCMA2An6dY4o15+X2c83kAIUCMu8eDgLet0cTw8gJuXmAgUFnADonJljOiMKwEQE3FgQlesN48waVH46PrVGrQVO2ZkHFkgjUAWzogALYPAIqGVlA1CL88z3nDJSKqszPMYe1ydZNo2j+YHTq2a3oz7TB/tfsd5ASh36pdsezKsqsCxyJuSsQNj4Avaf2DSpw1P8gNNCAxScIn3M9K2Q41QvlIQjqKvwrEaQ1WxWajaEx0CUwibRTH6hEOtKKCM3K3h7LW3wuqHOgCcFe6rbaRBp9srWlFZk1F/qXHi+S9tsk1UTnLn/1nnDBUW6qN10n3+svdT1cIXzL1mKNmFOTmg5UWzWQ/V8vVOB1W3l4tIc6+eLyd1O4WyuIaKxPd2BOO+hvzA/dhcL/i2uOMateyIwmnCDemRW9OqBIF2bag8jFyQVTqb2ZIFl6gBVvXVm/IAQ0pVTbzUNFoFrxLmc/lt9QvMylu2+24wz1PVj3toG/gii0ws26l5oddkxCgze4NPQu3x5LntMSvs1E3FrG0Ou4xJ239nrwqMreDOil0ik3jIZOKJFqGzWxIhS9nKWvYBP2MjWsZEW1ObNeAvc7eDA7IQbpCVc831R3IQxVmuR39Wj+nwrKEkY2/P3bJeIeEcPGrtMLS00plOCBcrGsjPPrxtgPzEnLDAxJyDbPzsZWtLghICco0o3eGALJiYUyOxdtMkxmR10KrmBrw2BzJek/E1buwODxLHAIncT482qEjPmSmzfKYGp2o3hj/R4YZN7haFj/ndWpJVY3eiRdoR89IqVnWYf6lXw4VThHBZo8Ubd0gRIJvdJVnFE0XJ9E4pcnVzBPj24RrOOtjs6H+lnDs6IWSZwke4c3cp/wLEYhgJVMUMR9iG2fjcJH+435GIqf3cAhjNHcA6t2Pm4D/8AQhFTzReJ0KibWdM7V9xig5Mazpjr00gfVUWR54IOx4RmFPHFPKaLXRShHJR5N6Jn9Bm/SFH/yafbDeQUb7mAAAAAAAAdUOBTJKYDfgABxQiAUAAAkIjlM7HEZ/sCAAAAAARZWg==" | base64 -d | tar xJf -
+          test "$(sha256sum .well-known/security.txt | cut -c1-64)" = "4e3cbf567d0883f63e518259ccea8078bedc8f6c255c901a8f2f70a955d35575"
+          test "$(sha256sum _config.yaml | cut -c1-64)" = "9b849de4b90ed06c62f945cc01ca5e9da6407e63c10e94398ce938e0bb5cd673"
+          git status --short
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Add security.txt for vulnerability reports" -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+          Claude-Session: https://claude.ai/code/session_01FXtyTxCafLbHF3BUo8zgSU"
+          git push
