@@ -763,6 +763,44 @@ It reads its inputs from the model above, so any change you make there is picked
 
 <p>The 40 × 24 grid keeps the error within 1.2 % in every case, and within 0.7 % in all but the sharpest hotspot. Its 0.5 mm cells also line up with the edges of the 9 × 7 mm GPU die. The next grid up does not reduce the error consistently but almost triples the cost, so 40 × 24 is the best balance between accuracy and speed. At the default settings the RC network gives T<sub>j,max</sub> = 71.2 °C, against 71.0 °C from the model above, which treats the coolant temperature in each cell slightly differently.</p>
 
+<h2 id="electro-thermal-coupling-leakage-and-dvfs">Electro-thermal coupling: leakage and DVFS</h2>
+
+<p>The RC network above takes the chip power as fixed. In a real GPU the two depend on each other. Leakage power rises roughly exponentially with junction temperature, and the power manager lowers clock and voltage (DVFS) when the chip gets too hot. The version below closes both loops on the same 40 × 24 network, with the same inputs.</p>
+
+<div class="tw-frame"><iframe id="diamond-et" src="/diamond-microchannel/electrothermal.html" title="Electro-thermal RC network with temperature-dependent leakage and a DVFS control loop" loading="lazy" allow="fullscreen" allowfullscreen=""></iframe></div>
+<div class="tw-bar">
+<span>Pick a controller, then press restart to kick the loop and watch the clock trace</span><a href="/diamond-microchannel/electrothermal.html" target="_blank" rel="noopener">Open full screen ↗</a>
+</div>
+
+<script>
+  (function () {
+    var f = document.getElementById("diamond-et");
+    if \(!f \|| !\(\"IntersectionObserver\" in window)) return;
+    new IntersectionObserver(function (e) {
+      try { f.contentWindow.postMessage({ twinVisible: e[0].isIntersecting }, location.origin); } catch (err) {}
+    }).observe(f);
+  })();
+</script>
+
+<p>The power in each compute-die cell is</p>
+
+<p>P = P<sub>dyn</sub>·a(t)·f(s) + P<sub>leak,0</sub>·v(s)·exp[β(T<sub>j</sub> − 85 °C)]</p>
+
+<p>where s is the normalised clock, v(s) = 0.6 + 0.4s is the supply voltage, f(s) = s·v² scales the switching power, and β = ln 2 / ΔT<sub>2</sub>, with ΔT<sub>2</sub> the temperature rise that doubles the leakage. The leakage share λ sets P<sub>leak,0</sub> at 85 °C. HBM power stays fixed.</p>
+
+<ul>
+  <li>
+<strong>Operating point.</strong> A Newton iteration on the full network, with the leakage slope βP<sub>leak</sub> subtracted from the conductance matrix. If that matrix stops being positive definite, more heat leaks in per kelvin than the heat sink can remove, and the page reports thermal runaway.</li>
+  <li>
+<strong>Loop analysis.</strong> Linearised about the operating point, the plant from clock to junction temperature is fitted as a Foster network. Together with the PI controller, a sampling delay of 1.5 control periods and the sensor lag, it gives the loop gain L(jω), the phase margin and the gain margin.</li>
+  <li>
+<strong>Controllers.</strong> A PI governor with anti-windup, or clock bins that step by 0.1 with 2 K of hysteresis, as many GPU firmwares do.</li>
+</ul>
+
+<p>We checked the loop analysis against the transient simulation. Settings with a positive phase margin (45° to 76°) settle after a 1 K sensor kick. Settings with a negative margin (−45° to −49°) oscillate. With 40 % leakage share and ΔT<sub>2</sub> = 12 K, the chip runs away with no DVFS, but a PI governor holds it at 80 °C by cutting the clock by only 4 %. The clock-bin controller always ends in a limit cycle, here with a period of about 23 ms and a junction ripple of about 5 K.</p>
+
+<p>The leakage model is deliberately simple: linear in voltage and exponential in temperature, with one value of ΔT<sub>2</sub> for the whole die. The defaults (λ = 20 %, ΔT<sub>2</sub> = 25 K) are illustrative and not taken from a particular process.</p>
+
 <h2 id="limits">Limits</h2>
 
 <p>This is a reduced-order model for exploring trends. It assumes single-phase flow with constant fluid properties, equal flow in every channel, no conduction along the fluid, and no heat loss from the outside of the package. The warning for onset of nucleate boiling compares the wall temperature with the saturation temperature at 1 atm; it does not model boiling. The drawing exaggerates the vertical scale by about three times. Check final designs with a full 3D conjugate CFD model and with measurements.</p>
