@@ -40,18 +40,21 @@ export const DEFAULTS = {
   xH2Oin: 0.01, // water mole fraction in the inlet air (ambient air, not humidified)
   area: 50, // active area, cm²
   // electrochemistry (cathode i0 and R_el calibrated, see CALIBRATION)
-  i0ref: 1.688e-5, // cathode exchange current density at 160 °C and p_O2 = 0.21 atm, A/cm² (geometric)
+  i0ref: 1.749e-5, // cathode exchange current density at 160 °C and p_O2 = 0.21 atm, A/cm² (geometric)
   EaORR: 72400, // J/mol, ORR on Pt in H3PO4
   alphaC: 0.754, // cathode transfer coefficient (Tafel slope ~114 mV/dec at 160 °C)
   iX: 0.004, // H2 crossover current, A/cm²
   i0a: 0.25, // anode exchange current density, A/cm²
-  sigRef: 0.10, // membrane conductivity at 160 °C, S/cm
+  sigRef: 0.0908, // membrane conductivity at 160 °C in dry gas (RH → 0), S/cm (refitted with the humidity term, see CALIBRATION)
   EaSig: 20000, // J/mol
+  kRH: 1, // weight of the humidity term in the membrane conductivity: 1 = Ma et al. data as correlated by Jiao & Li (2010), 0 = none
   Lmem: 60e-6, // m
   Rel: 0.0314, // electronic and contact resistance, ohm cm²
   Lgdl: 300e-6, // m
   epsGdl: 0.6,
-  Rfilm: 106, // s/m, O2 transport resistance of the H3PO4 film in the cathode CL
+  Rfilm: 130.5, // s/m, O2 transport resistance of the H3PO4 film in the cathode CL at 160 °C
+  EaFilm: 24700, // J/mol, activation energy of the film O2 permeability D·c: diffusion 5.9 kcal/mol in 98 % H3PO4
+  //              (Scharifker et al. 1987) with the solubility taken as temperature-independent (Klinedinst et al. 1974, ~96 wt%)
   // thermal
   hCool: 3000, // W/(m² K), referred to the active area, each side
   Ccool: 4.0, // coolant heat-capacity rate per cell, W/K (e.g. ~1.8 g/s of heat-transfer oil)
@@ -72,11 +75,11 @@ export const DEFAULTS = {
   RcTh: 2e-4, // m² K/W thermal contact resistance plate/GDL at the ribs
   fRib: 0.5, // rib (land) fraction of the active area
   pitch: 2.4e-3, // channel + rib pitch, m (1.2 mm channels and 1.2 mm lands [Vang et al. 2015])
-  gdlAniso: 5, // GDL in-plane / through-plane thermal conductivity ratio ("several times higher", Shams & Ghasabehi 2025, §10.3.2; assumed 5)
+  gdlAniso: 5, // GDL in-plane / through-plane thermal conductivity ratio ("several times higher", Shams & Ghasabehi 2026, §10.3.2; assumed 5)
   spread: true, // resolve heat spreading in the GDL from under the channels to the ribs (2-D, see spreadingGdl)
   spreadO2: true, // resolve O2 spreading in the GDL from under the channels to under the ribs (2-D, see o2Gdl2D)
   gdlDAniso: 1.5, // GDL in-plane / through-plane effective diffusivity ratio (assumed)
-  Sh: 5.39, // Sherwood number for laminar channel flow, uniform wall flux (Shams & Ghasabehi 2025, §6.5.2)
+  Sh: 5.39, // Sherwood number for laminar channel flow, uniform wall flux (Shams & Ghasabehi 2026, §6.5.2)
 };
 
 // literature anchor used for calibration
@@ -156,11 +159,11 @@ export function spreadingGdl(P, m = 4) {
 // D = 1 and scaled: R(T) = R̂ / D(T). Returns s/m per active area for D = 1 m²/s: the 2-D channel+GDL resistance (uniform
 // consumption, and with the acid-film resistance as a Robin sink), and its 1-D counterpart.
 export function o2Gdl2D(P, m = 4) {
-  return cached(["o", P.p, P.Lgdl, P.epsGdl, P.gdlDAniso, P.fRib, P.pitch, P.hCh, P.Sh, P.Rfilm, m].join(), () => {
+  return cached(["o", P.p, P.Lgdl, P.epsGdl, P.gdlDAniso, P.fRib, P.pitch, P.hCh, P.Sh, P.Rfilm, P.EaFilm, m].join(), () => {
     const P2 = P.pitch / 2, w = (1 - P.fRib) * P.pitch, Dh = (2 * w * P.hCh) / (w + P.hCh), kTP = Math.pow(P.epsGdl, 1.5);
     const base = { L: P.Lgdl, kTP, kIP: kTP * P.gdlDAniso, P2, xOpen0: 0, xOpen1: (1 - P.fRib) * P2, gOpen: P.Sh / Dh };
     const Dref = dO2(443.15, P.p); // the acid-film sink is put in D = 1 units at 170 °C; its weak T dependence is ignored
-    const uni = solve2D(base, m), lim = solve2D({ ...base, gBot: 1 / (P.Rfilm * Dref) }, m);
+    const uni = solve2D(base, m), lim = solve2D({ ...base, gBot: 1 / (rFilm(P, 443.15) * Dref) }, m);
     const R1D = P.Lgdl / kTP + Dh / P.Sh / (1 - P.fRib);
     // profiles across the half pitch (x from the channel centre): O2 drop at the CL face for uniform consumption
     // (s/m at D = 1) and the local O2 flux at the limiting current relative to its mean
@@ -253,7 +256,17 @@ function eRev(T, pH2, pO2, pH2O) {
   const dG = DH - T * DS;
   return -dG / (2 * F) + ((RG * T) / (2 * F)) * Math.log((pH2 * Math.sqrt(pO2)) / Math.max(pH2O, 1e-6));
 }
-const sigma = (P, T) => P.sigRef * Math.exp((-P.EaSig / RG) * (1 / T - 1 / 433.15)); // S/cm
+// water vapour pressure over liquid water, atm (Antoine, 99–374 °C)
+export const pSat = (T) => Math.pow(10, 8.14019 - 1810.94 / (244.485 + T - 273.15)) / 760;
+// humidity factor of the PBI/H3PO4 conductivity, B = 1 + c(T)·RH, fitted by Jiao & Li (2010) to the data of Ma et al. (2004);
+// RH is the water partial pressure over the saturation pressure at the membrane temperature (a fraction)
+function rhFactor(P, T, pH2O) {
+  const c = T <= 413.15 ? 0.01704 * T - 4.767 : T <= 453.15 ? 0.1432 * T - 56.89 : 0.7 * T - 309.2;
+  return 1 + P.kRH * Math.max(0, c) * (pH2O / pSat(T));
+}
+const sigma = (P, T, pH2O = 0) => P.sigRef * Math.exp((-P.EaSig / RG) * (1 / T - 1 / 433.15)) * rhFactor(P, T, pH2O); // S/cm
+// O2 resistance of the acid film over the Pt, s/m: permeability D·c rises with temperature
+export const rFilm = (P, T) => P.Rfilm * Math.exp((P.EaFilm / RG) * (1 / T - 1 / 433.15));
 const rProt = (P, T) => (P.Lcl * 100) / (P.sigCl * Math.exp((-P.EaSig / RG) * (1 / T - 1 / 433.15))); // cathode CL, ohm cm²
 const rGdlEl = (P) => (P.Lgdl / P.sigGdl) * 1e4; // electronic resistance of one GDL, ohm cm²
 function lnSinhc(v) { // ln(sinh v / v)
@@ -268,7 +281,7 @@ function etaP(b, Rp, i, iX) {
 }
 const dO2 = (T, p) => (2.2e-5 * Math.pow(T / 293.2, 1.75)) / p; // m²/s, O2-N2 binary
 // O2 transport resistance from the channel bulk to the GDL surface, s/m per active area: laminar fully developed
-// flow, h_m = Sh D / D_h (Shams & Ghasabehi 2025, §6.5.2), over the channel opening (1 − f_rib) of the area
+// flow, h_m = Sh D / D_h (Shams & Ghasabehi 2026, §6.5.2), over the channel opening (1 − f_rib) of the area
 export function rChannel(P, T) {
   if (!P.Sh) return 0;
   const w = (1 - P.fRib) * P.pitch, Dh = (2 * w * P.hCh) / (w + P.hCh);
@@ -281,7 +294,7 @@ const rGas = (P, T, lim) => (P.spreadO2 && P.Sh ? (lim ? o2Gdl2D(P).R2Dlim : o2G
 // consumption shifts towards the channel: the 2-D solve with that Robin sink (R2Dlim) is exact there.
 function iLim(P, T, pO2) {
   const c = (pO2 * 101325) / (RG * T); // mol/m³
-  return (4 * F * c) / (rGas(P, T, true) + P.Rfilm) / 1e4; // A/cm²
+  return (4 * F * c) / (rGas(P, T, true) + rFilm(P, T)) / 1e4; // A/cm²
 }
 
 // local voltage for current density i at local state s (temperatures and partial pressures)
@@ -293,10 +306,11 @@ function localV(P, i, s) {
   const etaC = ((RG * s.Tcc) / (P.alphaC * F)) * Math.log((i + P.iX) / i0);
   const i0a = P.i0a * (1 - P.thetaCO) ** 2;
   const etaA = ((RG * s.Tca) / F) * Math.asinh(i / (2 * i0a));
-  const Rm = (P.Lmem * 100) / sigma(P, s.Tm); // ohm cm²
+  const Rm = (P.Lmem * 100) / sigma(P, s.Tm, s.pH2O); // ohm cm²
   const Rp = rProt(P, s.Tcc), etaPc = etaP((RG * s.Tcc) / (P.alphaC * F), Rp, i, P.iX);
   const E = eRev(s.Tcc, s.pH2, s.pO2, s.pH2O);
-  return { V: E - etaC - etaPc - etaA - i * (Rm + P.Rel), E, etaC, etaP: etaPc, Rp, etaA, Rm, iL, pO2cl };
+  const rg = rGas(P, s.Tgc, true), fGas = rg / (rg + rFilm(P, s.Tgc)); // gas-phase share of the O2 resistance
+  return { V: E - etaC - etaPc - etaA - i * (Rm + P.Rel), E, etaC, etaP: etaPc, Rp, etaA, Rm, iL, pO2cl, fGas };
 }
 
 // root of a monotone function on [a, b] (Illinois variant of regula falsi)
@@ -358,9 +372,12 @@ function electro(P, st, iMean, feedI, ny) {
   };
   // outer: find V so the mean current matches (monotone in V)
   const g = (v) => march(v, false).mean - iMean;
-  const V = illinois(g, 0.0, 1.3, g(0.0), g(1.3), 1e-9 * Math.max(iMean, 1e-3));
+  const g0 = g(0.0);
+  // above the limiting current at the present temperatures (e.g. a cold first guess, since the film resistance falls
+  // as the cell warms): march at V = 0 so the temperatures can update, and flag it
+  const V = g0 < 0 ? 0 : illinois(g, 0.0, 1.3, g0, g(1.3), 1e-9 * Math.max(iMean, 1e-3));
   const m = march(V, true);
-  return { V, seg: m.seg, nO2out: m.nO2out, nO2in };
+  return { V, seg: m.seg, nO2out: m.nO2out, nO2in, unreachable: g0 < 0 };
 }
 // heat by layer (W/m²) for one segment
 function segHeat(P, g) {
@@ -406,8 +423,8 @@ export function solve(params, iMean, opts = {}) {
       st[j] = t;
       thermal.push({ T, Tc, q, qTot, parts });
     }
-    res = { V, seg: m.seg, thermal, mesh, P, nO2out: m.nO2out, nO2in: m.nO2in, Qtot: Qup };
-    if (dTmax < 1e-5 && it > 0) break;
+    res = { V: m.unreachable ? NaN : V, seg: m.seg, thermal, mesh, P, nO2out: m.nO2out, nO2in: m.nO2in, Qtot: Qup };
+    if (dTmax < 1e-5 && it > 0 && !m.unreachable) break;
   }
   // summary
   const { V, seg, thermal } = res;
@@ -518,11 +535,34 @@ export function stepResponse(params, i0, i1, opts = {}) {
   return out;
 }
 
+// voltage loss breakdown after Cimenti & Stumper (Jankovic & Stumper 2023, ch. 9): every loss of every segment,
+// averaged with the local current as weight. The reference is the Nernst voltage with the inlet gas at the local
+// CL temperature; the cathode overpotential is split exactly into kinetics at inlet O2, H2 crossover, O2 depletion
+// along the channel, and the drops across the gas path (channel, GDL, under-rib spreading: R_P) and the acid film (R_NP).
+export function vlb(res) {
+  const P = res.P, pin = P.p * 0.21 * (1 - P.xH2Oin), win = P.p * P.xH2Oin;
+  const acc = { Eref: 0, thermoO2: 0, thermoW: 0, kin: 0, xover: 0, chan: 0, gas: 0, film: 0, prot: 0, hor: 0, mem: 0, other: 0 };
+  let w = 0;
+  for (const g of res.seg) {
+    const bC = (RG * g.Tcc) / (P.alphaC * F);
+    const i0in = P.i0ref * Math.exp((-P.EaORR / RG) * (1 / g.Tcc - 1 / 433.15)) * (pin / 0.21);
+    const Eref = eRev(g.Tcc, P.p, pin, win), pGas = g.pO2 * (1 - (g.i / g.iL) * g.fGas);
+    const nO2 = ((RG * g.Tcc) / (4 * F)) * Math.log(pin / g.pO2); // Nernst: O2 used up along the channel
+    const v = { Eref, thermoO2: nO2, thermoW: Eref - g.E - nO2, kin: bC * Math.log(g.i / i0in), xover: bC * Math.log((g.i + P.iX) / g.i), chan: bC * Math.log(pin / g.pO2),
+      gas: bC * Math.log(g.pO2 / pGas), film: bC * Math.log(pGas / g.pO2cl), prot: g.etaP, hor: g.etaA, mem: g.i * g.Rm, other: g.i * P.Rel };
+    for (const k in acc) acc[k] += g.i * v[k];
+    w += g.i;
+  }
+  for (const k in acc) acc[k] /= w;
+  const sum = acc.thermoO2 + acc.thermoW + acc.kin + acc.xover + acc.chan + acc.gas + acc.film + acc.prot + acc.hor + acc.mem + acc.other;
+  return { ...acc, V: res.V, check: acc.Eref - sum - res.V };
+}
+
 // polarisation curve (cheaper settings)
 export function polarisation(params, list, opts = { ny: 20, nx: 4, iters: 4 }) {
   return list.map((i) => {
     const r = solve(params, i, opts);
-    return { i, V: r.V, E: r.loss.E, act: r.loss.act, ohm: r.loss.ohm, prot: r.loss.prot, Tmax: r.Tmax };
+    return { i, V: r.V, E: r.loss.E, act: r.loss.act, ohm: r.loss.ohm, prot: r.loss.prot, Tmax: r.Tmax, vlb: vlb(r) };
   });
 }
 
@@ -746,7 +786,9 @@ function linearise(res) {
     const x = i / (2 * i0a), RctA = (RG * g.Tca) / F / (2 * i0a * Math.sqrt(1 + x * x));
     const ET = DS / (2 * F) + (RG / (2 * F)) * Math.log((P.p * Math.sqrt(g.pO2)) / Math.max(g.pH2O, 1e-6));
     const Ep = (RG * g.Tcc) / (4 * F * g.pO2), Ew = -(RG * g.Tcc) / (2 * F * Math.max(g.pH2O, 1e-6));
-    const dRm = (-g.Rm * P.EaSig) / (RG * g.Tm * g.Tm);
+    const Rmem = (T, pw) => (P.Lmem * 100) / sigma(P, T, pw);
+    const dRm = (Rmem(g.Tm + 0.01, g.pH2O) - Rmem(g.Tm - 0.01, g.pH2O)) / 0.02; // ∂R_mem/∂T at fixed water vapour
+    const dRmp = (Rmem(g.Tm, g.pH2O * 1.001 + 1e-9) - Rmem(g.Tm, g.pH2O * 0.999)) / (g.pH2O * 0.002 + 1e-9); // ∂R_mem/∂p_H2O, ohm cm²/atm
     // cathode CL proton transport: slope of eta_p with current and with temperature
     const Rp = g.Rp, u = i + P.iX, nu = Math.sqrt((Rp * u) / bC);
     const gp = nu < 1e-4 ? Rp / 3 : (bC / u) * (nu / Math.tanh(nu) - 1);
@@ -758,12 +800,12 @@ function linearise(res) {
       gdlA: 2e4 * i * Rg, gdlC: 2e4 * i * Rg, contactA: 1e4 * i * (P.Rel - 2 * Rg), contactC: 1e4 * i * (P.Rel - 2 * Rg),
     };
     const r = kr * i, xj = g.pO2 / P.p, wj = g.pH2O / P.p, xOut = 2 * xj - xPrev, wOut = 2 * wj - wPrev;
-    const out = { i, Rct, Rmt, Rp, dgdT, betaP, betaT, Kt, RctA, etaA: g.etaA, Tca: g.Tca, ET, Ep, Ew, dRm, Rohm: g.Rm + P.Rel, Sq: sourceVector(mesh, dq),
+    const out = { i, Rct, Rmt, Rp, dgdT, betaP, betaT, Kt, RctA, etaA: g.etaA, Tca: g.Tca, ET, Ep, Ew, dRm, dRmp, Rohm: g.Rm + P.Rel, Sq: sourceVector(mesh, dq),
       // heat released per unit change of the local O2 and H2O mole fractions at fixed current (quasi-static):
       // q_clC contains −E i and +η_c i, with ∂E/∂x_O2 = Ep p, ∂η_c/∂x_O2 = βp p, ∂E/∂x_H2O = Ew p
-      Sx: sourceVector(mesh, { clC: -1e4 * i * P.p * (Ep - betaP), contactA: 0, contactC: 0 }), Sw: sourceVector(mesh, { clC: -1e4 * i * P.p * Ew, contactA: 0, contactC: 0 }),
+      Sx: sourceVector(mesh, { clC: -1e4 * i * P.p * (Ep - betaP), contactA: 0, contactC: 0 }), Sw: sourceVector(mesh, { clC: -1e4 * i * P.p * Ew, mem: 1e4 * i * i * P.p * dRmp, contactA: 0, contactC: 0 }),
       nIn, xIn: xPrev, xOut, wIn: wPrev, wOut, r, kr, Ng: (P.p * 101325 * Aseg * P.hCh * (1 - P.fRib)) / (RG * Tgc), tauD: (P.epsGdl * P.Lgdl ** 2) / (Math.pow(P.epsGdl, 1.5) * dO2(Tgc, P.p)),
-      wGdl: rGas(P, Tgc) / (rGas(P, Tgc) + P.Rfilm) }; // channel boundary layer lumped with the GDL Warburg
+      wGdl: rGas(P, Tgc) / (rGas(P, Tgc) + rFilm(P, Tgc)) }; // channel boundary layer lumped with the GDL Warburg
     nIn += r; xPrev = xOut; wPrev = wOut;
     return out;
   });
@@ -780,6 +822,14 @@ export function impedance(res, freqs, opts = {}) {
     const w = 2 * Math.PI * f;
     const YC = csc(cpow(w, P.nC), P.CdlC), YA = csc(cpow(w, P.nA), P.CdlA);
     let dxPrev = cx(0), dwPrev = cx(0), dnIn = cx(0), dQup = cx(0), sum = cx(0);
+    let U = null;
+    if (thermalOn) { // layer-temperature and coolant responses to unit heat sources in the cathode CL, anode CL and membrane
+      const pk = (X) => ({ cc: avg(X, mesh.idx.clC), gc: avg(X, mesh.idx.gdlC), ca: avg(X, mesh.idx.clA), m: avg(X, mesh.idx.mem) });
+      const tc = (X) => cadd(csc(X[0], mesh.gL), csc(X[n - 1], mesh.gR));
+      const [H1, H2] = thermalAC(mesh, w, sourceVector(mesh, { clC: 1, contactA: 0, contactC: 0 }), sourceVector(mesh, { clA: 1, contactA: 0, contactC: 0 }));
+      const [H3] = thermalAC(mesh, w, sourceVector(mesh, { mem: 1, contactA: 0, contactC: 0 }), zero);
+      U = { cl: { h: pk(H1), a: tc(H1) }, ca: { h: pk(H2), a: tc(H2) }, m: { h: pk(H3), a: tc(H3) } };
+    }
     for (const L of lin) {
       // electrochemistry: dV = -Zel di + cT·dT + cp dp
       const W = cadd(csc(warburg(w, L.tauD), L.wGdl), csc(warburg(w, P.tauFilm), 1 - L.wGdl));
@@ -791,7 +841,7 @@ export function impedance(res, freqs, opts = {}) {
       const cTgc = cdiv(cx(L.betaP * L.i * L.Kt), D);
       const cTca = csc(cdiv(cx(1), Da), -L.etaA / L.Tca);
       const cTm = cx(-L.i * L.dRm);
-      const cp = csc(csub(cx(L.Ep), cdiv(cx(L.betaP), D)), P.p), cw = cx(L.Ew * P.p);
+      const cp = csc(csub(cx(L.Ep), cdiv(cx(L.betaP), D)), P.p), cw = cx((L.Ew - L.i * L.dRmp) * P.p);
       // thermal responses to di (source) and to the coolant temperature
       let hq = { cc: cx(0), gc: cx(0), ca: cx(0), m: cx(0) }, hc = { ...hq }, hx = { ...hq }, hw = { ...hq }, aq = cx(0), ac = cx(0), ax = cx(0), aw = cx(0);
       if (thermalOn) {
@@ -805,6 +855,22 @@ export function impedance(res, freqs, opts = {}) {
           const [Hx, Hw] = thermalAC(mesh, w, L.Sx, L.Sw);
           hx = pick(Hx); hw = pick(Hw); ax = toC(Hx); aw = toC(Hw);
         }
+      }
+      // heat released at fixed current also depends on temperature: δq = −i δV_T (cathode CL: Tcc and Tgc terms, anode CL,
+      // membrane). Close that loop for every driver: δT = (I − K)⁻¹ δT₀, coolant heat a = a₀ + Σ toC(H_s) f_s
+      if (thermalOn) {
+        const kk = [csc(cTcc, -1e4 * L.i), csc(cTgc, -1e4 * L.i), csc(cTca, -1e4 * L.i), csc(cTm, -1e4 * L.i)];
+        const src = [U.cl, U.cl, U.ca, U.m]; // which unit source each layer temperature feeds
+        const vec = (h) => [h.cc, h.gc, h.ca, h.m];
+        const K = [0, 1, 2, 3].map((l) => [0, 1, 2, 3].map((c) => cmul(vec(src[c].h)[l], kk[c])));
+        const IK = K.map((row, l) => row.map((v, c) => csub(cx(l === c ? 1 : 0), v)));
+        const close = (h, a) => {
+          const t = solveN(IK.map((r) => [...r]), vec(h));
+          let a2 = a;
+          for (let c = 0; c < 4; c++) a2 = cadd(a2, cmul(src[c].a, cmul(kk[c], t[c])));
+          return [{ cc: t[0], gc: t[1], ca: t[2], m: t[3] }, a2];
+        };
+        [hq, aq] = close(hq, aq); [hc, ac] = close(hc, ac); [hx, ax] = close(hx, ax); [hw, aw] = close(hw, aw);
       }
       const dot = (h) => cadd(cadd(cmul(cTcc, h.cc), cmul(cTgc, h.gc)), cadd(cmul(cTca, h.ca), cmul(cTm, h.m)));
       // box scheme along the channel (second order): unknowns are the segment-midpoint mole fractions

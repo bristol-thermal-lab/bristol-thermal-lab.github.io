@@ -3,7 +3,7 @@
 import {
   solve, polarisation, ocv, fosterNetwork, condenseFoster, zth, sourceVector, layerResistances, gci,
   DEFAULTS, CALIBRATION, E_TH,
-  impedance, drt, eisTimes, spreadingGdl, rChannel, stepResponse, o2Gdl2D,
+  impedance, drt, eisTimes, spreadingGdl, rChannel, stepResponse, o2Gdl2D, vlb,
 } from "./fuelcell-model.js";
 
 const GRID = { ny: 40, nx: 8 }; // chosen by the grid study below
@@ -130,6 +130,13 @@ function drawChart(cv, cfg) {
     ctx.strokeStyle = h.color; ctx.lineWidth = 1; ctx.setLineDash(h.dash || []);
     ctx.beginPath(); ctx.moveTo(m.l, py(h.y)); ctx.lineTo(m.l + pw, py(h.y)); ctx.stroke(); ctx.setLineDash([]);
   }
+  for (const s of cfg.areas || []) { // filled band between two curves on the same x points
+    ctx.fillStyle = s.color; ctx.globalAlpha = s.alpha ?? 0.75;
+    ctx.beginPath();
+    s.top.forEach(([x, y], k) => (k ? ctx.lineTo(px(x), py(y)) : ctx.moveTo(px(x), py(y))));
+    for (let k = s.bot.length - 1; k >= 0; k--) ctx.lineTo(px(s.bot[k][0]), py(s.bot[k][1]));
+    ctx.closePath(); ctx.fill(); ctx.globalAlpha = 1;
+  }
   for (const s of cfg.series) {
     const a = s.y2 ? Y2 : Y;
     ctx.strokeStyle = s.color; ctx.lineWidth = s.width || 1.8; ctx.setLineDash(s.dash || []);
@@ -157,9 +164,9 @@ function drawChart(cv, cfg) {
   // legend
   legRows.forEach((row, r) => {
     ctx.textAlign = "left"; let x = m.l + 8; const y = (r === legRows.length - 1 ? m.t + 12 : 12 + r * 15);
-    for (const [label, color, dash] of row) {
-      ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.setLineDash(dash || []);
-      ctx.beginPath(); ctx.moveTo(x, y - 4); ctx.lineTo(x + 16, y - 4); ctx.stroke(); ctx.setLineDash([]);
+    for (const [label, color, dash, box] of row) {
+      if (box) { ctx.fillStyle = color; ctx.globalAlpha = 0.75; ctx.fillRect(x + 2, y - 9, 12, 10); ctx.globalAlpha = 1; }
+      else { ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.setLineDash(dash || []); ctx.beginPath(); ctx.moveTo(x, y - 4); ctx.lineTo(x + 16, y - 4); ctx.stroke(); ctx.setLineDash([]); }
       ctx.fillStyle = T.text; ctx.fillText(label, x + 20, y);
       x += 28 + ctx.measureText(label).width;
     }
@@ -170,6 +177,21 @@ function logTicks(min, max) {
   for (let e = Math.floor(Math.log10(min)); e <= Math.ceil(Math.log10(max)); e++) { const v = Math.pow(10, e); if (v >= min * 0.999 && v <= max * 1.001) out.push(v); }
   return out;
 }
+
+// voltage loss breakdown items, stacked from the cell voltage upwards
+const VLB = [
+  { key: "other", label: "Electronic and contact resistance", short: "contacts", group: "ohmic", color: "#b9b1a6" },
+  { key: "mem", label: "Membrane proton resistance", short: "membrane", group: "ohmic", color: "#8b7a9c" },
+  { key: "prot", label: "Proton transport in the cathode CL", short: "CL protons", group: "ohmic (ionic)", color: "#b7a7c9" },
+  { key: "hor", label: "Hydrogen oxidation (anode)", short: "HOR", group: "kinetic", color: "#8fae8b" },
+  { key: "film", label: "O₂ through the acid film (R_NP)", short: "acid film", group: "O₂ transport", color: "#c0755f" },
+  { key: "gas", label: "O₂ through channel, GDL and under the ribs (R_P)", short: "gas path", group: "O₂ transport", color: "#d9a275" },
+  { key: "chan", label: "O₂ used up along the channel (kinetic)", short: "O₂ depletion", group: "down the channel", color: "#e3c38f" },
+  { key: "xover", label: "H₂ crossover burnt at the cathode", short: "crossover", group: "kinetic", color: "#9db7a0" },
+  { key: "kin", label: "ORR kinetics at inlet O₂", short: "ORR kinetics", group: "kinetic", color: "#7f9fb0" },
+  { key: "thermoO2", label: "Nernst: O₂ used up along the channel", short: "Nernst O₂", group: "down the channel", color: "#c9d6dd" },
+  { key: "thermoW", label: "Nernst: product water", short: "Nernst H₂O", group: "down the channel", color: "#dfe6ea" },
+];
 
 // ------------------------------------------------------------------ mount
 function mount(root) {
@@ -235,6 +257,9 @@ function mount(root) {
   const cChannel = chartCard(grid, "Along the channel (inlet → outlet)");
   const cPol = chartCard(grid, "Polarisation curve");
   const cZth = chartCard(grid, "Thermal impedance of the cathode catalyst layer");
+  const cVlb = chartCard(grid, "Voltage loss breakdown against current");
+  const vlbCard = card("Voltage loss breakdown at the operating point"), vlbBox = el("div", "fn-table");
+  vlbCard.body.appendChild(vlbBox); grid.appendChild(vlbCard.el);
   const fosterBox = el("div", "fn-table");
   cZth.card.body.appendChild(fosterBox);
 
@@ -443,7 +468,9 @@ function mount(root) {
     { key: "kCl", label: "Catalyst layer k", f: [0.7, 1.3], fmt: (v) => v.toFixed(2) + " W m⁻¹ K⁻¹", src: "assumed ±30 %" },
     { key: "kMem", label: "Membrane k", f: [0.7, 1.3], fmt: (v) => v.toFixed(2) + " W m⁻¹ K⁻¹", src: "assumed ±30 %" },
     { key: "hCool", label: "Coolant heat-transfer coefficient", f: [0.5, 2], fmt: (v) => Math.round(v).toLocaleString("en-GB") + " W m⁻² K⁻¹", src: "assumed" },
-    { key: "sigRef", label: "Membrane conductivity (160 °C)", lo: 0.07, hi: 0.13, fmt: (v) => v.toFixed(2) + " S cm⁻¹", src: "doping level [2]" },
+    { key: "kRH", label: "Membrane conductivity: humidity term", lo: 0, hi: 1, fmt: (v) => (v * 100).toFixed(0) + " %", src: "0: highly doped PBI [15]; 100 %: [14]" },
+    { key: "EaFilm", label: "Acid-film O₂ permeability, activation energy", lo: 0, hi: 35000, fmt: (v) => (v / 1000).toFixed(0) + " kJ mol⁻¹", src: "0: solubility falls as D rises [19]; 24.7: [17, 18]" },
+    { key: "sigRef", label: "Membrane conductivity (160 °C, dry)", lo: 0.07, hi: 0.13, fmt: (v) => v.toFixed(2) + " S cm⁻¹", src: "doping level [2]" },
     { key: "sigCl", label: "CL proton conductivity", lo: 0.02, hi: 0.08, fmt: (v) => v.toFixed(2) + " S cm⁻¹", src: "assumed" },
     { key: "gdlDAniso", label: "GDL in-plane / through-plane O₂ diffusivity", lo: 1, hi: 3, fmt: (v) => v.toFixed(1) + "×", src: "assumed; fibres lie in plane" },
     { key: "Sh", label: "Channel Sherwood number", lo: 4.86, hi: 5.39, fmt: (v) => v.toFixed(2), src: "[7] §6.5.2" },
@@ -734,6 +761,9 @@ function mount(root) {
       legend: [["Nernst", T.gray, [2, 3]], ["iR-free", T.violet, [6, 3]], ["cell", T.primary]],
     });
 
+    // ---------- voltage loss breakdown
+    renderVlb(T, r);
+
     // ---------- thermal impedance
     const zp = []; for (let e = -5; e <= 3.0001; e += 0.05) { const t = Math.pow(10, e); zp.push([t, zth(foster, t) * 1e4]); }
     const zMax = zp[zp.length - 1][1];
@@ -755,6 +785,31 @@ function mount(root) {
     if (matrix) renderMatrix();
     if (sens) renderSens();
     if (stepRes) renderStep();
+  }
+
+  function renderVlb(T, r) {
+    const pts = pol.filter((p) => p.vlb && p.i >= 0.04);
+    let cum = pts.map((p) => [p.i, p.V]);
+    const areas = [], legend = [];
+    for (const it of VLB) {
+      const top = cum.map(([x, y], k) => [x, y + pts[k].vlb[it.key]]);
+      areas.push({ top, bot: cum, color: it.color });
+      cum = top;
+    }
+    drawChart(cVlb.cv, {
+      x: { min: 0, max: 1.2, label: "current density (A cm⁻²)" },
+      y: { min: 0.2, max: 1.3, label: "voltage (V)" },
+      areas,
+      series: [{ pts: pts.map((p) => [p.i, p.V]), color: T.text, width: 1.6 }, { pts: pts.map((p) => [p.i, p.vlb.Eref]), color: T.gray, width: 1.2, dash: [2, 3] }],
+      markers: [{ x: state.i, y: r.V, color: T.hot }],
+      legend: [["cell voltage", T.text], ["reference", T.gray, [2, 3]]],
+    });
+    const b = vlb(res), tot = b.Eref - b.V;
+    vlbBox.innerHTML = `<table><thead><tr><th>Loss</th><th>mV</th><th>Share</th><th>Group</th></tr></thead><tbody>` +
+      [...VLB].reverse().map((it) => `<tr><td><span class="fn-sw" style="background:${it.color}"></span>${it.label}</td><td>${(b[it.key] * 1e3).toFixed(1)}</td><td>${((100 * b[it.key]) / tot).toFixed(1)} %</td><td>${it.group}</td></tr>`).join("") +
+      `<tr><td><b>Reference (Nernst, inlet gas, local T)</b></td><td>${(b.Eref * 1e3).toFixed(0)}</td><td></td><td></td></tr>` +
+      `<tr><td><b>Cell voltage</b></td><td>${(b.V * 1e3).toFixed(1)}</td><td></td><td>closure ${(Math.abs(b.check) * 1e6).toFixed(2)} µV</td></tr>` +
+      `</tbody></table><p class="fn-note">Bands in the chart are stacked from the cell voltage upwards in the order of this table, read from the bottom. Each loss is taken segment by segment and averaged with the local current as weight, after the voltage loss breakdown of [13]. The cathode overpotential is split exactly: kinetics at the inlet O₂, the extra ORR current that burns crossover H₂, the O₂ used up along the channel, and the drops across the gas path (R<sub>P</sub>) and the acid film (R<sub>NP</sub>). The Nernst terms give the down-the-channel loss of [13] §9.10; the water term is large because the inlet air is dry.</p>`;
   }
 
   function renderStudy() {
