@@ -99,6 +99,14 @@ Coupling MgH₂ solid-state hydrogen storage with fuel cells and organic Rankine
   style="bare"
 %}
 
+{%
+  include button.html
+  link="reformate-htpem"
+  text="Explore methanol reformate in an HT-PEM fuel cell"
+  icon="fa-solid fa-cube"
+  style="bare"
+%}
+
 ## AI-enabled thermal engineering and microfabrication
 
 Physics-informed neural networks and data-driven methods for heat transfer and fuel cells, supported by microfluidics, lithography and additive manufacturing to make the test surfaces and devices.

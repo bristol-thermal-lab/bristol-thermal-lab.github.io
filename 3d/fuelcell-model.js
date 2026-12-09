@@ -68,6 +68,13 @@ export const DEFAULTS = {
   //           Kjelstrup et al. (2013) report 67 J/(mol K) for the hydrogen electrode in a low-temperature cell
   sigGdl: 1250, // through-plane electronic conductivity of the GDLs, S/m (carbon paper, ~80 mΩ cm)
   thetaCO: 0, // fraction of anode Pt sites blocked by CO (fault studies); HOR needs two free sites, i0a ∝ (1 − θ)²
+  EaCO: 74000, TrefCO: 427, // rise of the apparent HOR activation energy per unit CO coverage (J/mol) and the
+  //              temperature where it cancels (K): fitted to Dhar et al. (1987) poisoning losses at 0.2 A/cm², 130-190 °C;
+  //              Dhar's own Arrhenius plots give a rise of 37 kJ/mol at θ ≈ 0.5, i.e. ~74 kJ/mol per unit coverage.
+  //              Applied to the reformate anode only (thetaCO fault studies keep the plain site-blocking term)
+  anode: null, // dry anode feed mole fractions, e.g. methanol reformate { H2, CO2, CO, H2O, CH4, MeOH }; null = pure H2 at p.
+  //              With a feed given, p_H2 falls along the channel as H2 is used (CO and the rest pass through), and θ_CO
+  //              follows the local CO/H2 ratio and anode temperature (thetaCODhar), overriding thetaCO.
   Lplate: 1.5e-3, kPlate: 20, cPlate: 1.71e6, // m, W/(m K), J/(m³ K)
   kGdl: 0.5, cGdl: 3.6e5,
   Lcl: 20e-6, kCl: 0.27, cCl: 0.9e6,
@@ -297,6 +304,13 @@ function iLim(P, T, pO2) {
   return (4 * F * c) / (rGas(P, T, true) + rFilm(P, T)) / 1e4; // A/cm²
 }
 
+// CO coverage of the anode Pt in hot H3PO4: Temkin isotherms of Dhar et al. (1987, J. Electrochem. Soc. 134, 3021) at
+// 130-190 °C in 100 wt% H3PO4, condensed by Nalbant et al. (2018, IJHE 43, 5939, Eq. 35), T in K: θ = 19.9 exp(−7.69e-3 T) + 0.085 ln(x_CO/x_H2)
+export function thetaCODhar(T, ratio) {
+  if (!(ratio > 0)) return 0;
+  return Math.min(0.99, Math.max(0, 19.9 * Math.exp(-7.69e-3 * T) + 0.085 * Math.log(ratio)));
+}
+
 // local voltage for current density i at local state s (temperatures and partial pressures)
 function localV(P, i, s) {
   const iL = iLim(P, s.Tgc, s.pO2);
@@ -304,13 +318,15 @@ function localV(P, i, s) {
   const pO2cl = s.pO2 * (1 - i / iL);
   const i0 = P.i0ref * Math.exp((-P.EaORR / RG) * (1 / s.Tcc - 1 / 433.15)) * (pO2cl / 0.21);
   const etaC = ((RG * s.Tcc) / (P.alphaC * F)) * Math.log((i + P.iX) / i0);
-  const i0a = P.i0a * (1 - P.thetaCO) ** 2;
+  const thetaCO = s.thetaCO ?? P.thetaCO;
+  const coT = s.thetaCO === undefined ? 1 : Math.exp(((-thetaCO * P.EaCO) / RG) * (1 / s.Tca - 1 / P.TrefCO));
+  const i0a = P.i0a * (1 - thetaCO) ** 2 * coT * ((s.pH2 ?? P.p) / P.p); // first order in H2 (Tafel–Volmer)
   const etaA = ((RG * s.Tca) / F) * Math.asinh(i / (2 * i0a));
   const Rm = (P.Lmem * 100) / sigma(P, s.Tm, s.pH2O); // ohm cm²
   const Rp = rProt(P, s.Tcc), etaPc = etaP((RG * s.Tcc) / (P.alphaC * F), Rp, i, P.iX);
   const E = eRev(s.Tcc, s.pH2, s.pO2, s.pH2O);
   const rg = rGas(P, s.Tgc, true), fGas = rg / (rg + rFilm(P, s.Tgc)); // gas-phase share of the O2 resistance
-  return { V: E - etaC - etaPc - etaA - i * (Rm + P.Rel), E, etaC, etaP: etaPc, Rp, etaA, Rm, iL, pO2cl, fGas };
+  return { V: E - etaC - etaPc - etaA - i * (Rm + P.Rel), E, etaC, etaP: etaPc, Rp, etaA, Rm, iL, pO2cl, fGas, thetaCO };
 }
 
 // root of a monotone function on [a, b] (Illinois variant of regula falsi)
@@ -343,32 +359,43 @@ function electro(P, st, iMean, feedI, ny) {
   const nO2in = (P.lamAir * Itot) / (4 * F);
   const nN2 = (nO2in * 0.79) / 0.21;
   const nH2Oin = ((nO2in + nN2) * P.xH2Oin) / (1 - P.xH2Oin);
+  // anode: reformate feed (P.anode) at the hydrogen stoichiometry; CO and the other species pass through unchanged
+  const an = P.anode, nH2a0 = (P.lamH2 * Itot) / (2 * F);
+  const nOthA = an ? (nH2a0 * (1 - an.H2)) / an.H2 : 0, rCOin = an ? (an.CO || 0) / an.H2 : 0;
+  const nCOa = rCOin * nH2a0;
   // march along the channel for a trial voltage; returns the mean current
   const march = (V, keep) => {
-    let nO2 = nO2in, nH2O = nH2Oin, sum = 0;
+    let nO2 = nO2in, nH2O = nH2Oin, nH2 = nH2a0, sum = 0;
     const seg = keep ? [] : null;
     for (let j = 0; j < ny; j++) {
       const s0 = st[j];
-      const state = (o2, w) => {
+      const state = (o2, w, h = nH2) => {
         const tot = o2 + nN2 + w;
-        return { ...s0, pO2: (P.p * o2) / tot, pH2O: (P.p * w) / tot, pH2: P.p };
+        const st = { ...s0, pO2: (P.p * o2) / tot, pH2O: (P.p * w) / tot, pH2: P.p };
+        if (an) {
+          h = Math.max(h, 1e-12);
+          st.pH2 = (P.p * h) / (h + nOthA);
+          st.thetaCO = thetaCODhar(s0.Tca, nCOa / h);
+        }
+        return st;
       };
       // midpoint composition: predictor from the segment inlet, corrector at the midpoint
       let i = localI(P, V, state(nO2, nH2O));
       for (let k = 0; k < 2; k++) {
         const dn = (i * 1e4 * Aseg) / F;
-        i = localI(P, V, state(Math.max(nO2 - dn / 8, 1e-12), nH2O + dn / 4));
+        i = localI(P, V, state(Math.max(nO2 - dn / 8, 1e-12), nH2O + dn / 4, nH2 - dn / 4));
       }
       const dn = (i * 1e4 * Aseg) / F;
       if (keep) {
-        const s = state(Math.max(nO2 - dn / 8, 1e-12), nH2O + dn / 4);
-        seg.push({ i, ...localV(P, i, s), pO2: s.pO2, pH2O: s.pH2O, Tcc: s.Tcc, Tca: s.Tca, Tm: s.Tm });
+        const s = state(Math.max(nO2 - dn / 8, 1e-12), nH2O + dn / 4, nH2 - dn / 4);
+        seg.push({ i, ...localV(P, i, s), pO2: s.pO2, pH2O: s.pH2O, pH2: s.pH2, Tcc: s.Tcc, Tca: s.Tca, Tm: s.Tm });
       }
       nO2 = Math.max(nO2 - dn / 4, 1e-12);
+      nH2 = Math.max(nH2 - dn / 2, 1e-12);
       nH2O += dn / 2;
       sum += i;
     }
-    return { mean: sum / ny, seg, nO2out: nO2 };
+    return { mean: sum / ny, seg, nO2out: nO2, nH2out: nH2 };
   };
   // outer: find V so the mean current matches (monotone in V)
   const g = (v) => march(v, false).mean - iMean;
@@ -377,7 +404,7 @@ function electro(P, st, iMean, feedI, ny) {
   // as the cell warms): march at V = 0 so the temperatures can update, and flag it
   const V = g0 < 0 ? 0 : illinois(g, 0.0, 1.3, g0, g(1.3), 1e-9 * Math.max(iMean, 1e-3));
   const m = march(V, true);
-  return { V, seg: m.seg, nO2out: m.nO2out, nO2in, unreachable: g0 < 0 };
+  return { V, seg: m.seg, nO2out: m.nO2out, nO2in, nH2in: nH2a0, nH2out: m.nH2out, unreachable: g0 < 0 };
 }
 // heat by layer (W/m²) for one segment
 function segHeat(P, g) {
@@ -423,7 +450,7 @@ export function solve(params, iMean, opts = {}) {
       st[j] = t;
       thermal.push({ T, Tc, q, qTot, parts });
     }
-    res = { V: m.unreachable ? NaN : V, seg: m.seg, thermal, mesh, P, nO2out: m.nO2out, nO2in: m.nO2in, Qtot: Qup };
+    res = { V: m.unreachable ? NaN : V, seg: m.seg, thermal, mesh, P, nO2out: m.nO2out, nO2in: m.nO2in, nH2in: m.nH2in, nH2out: m.nH2out, Qtot: Qup };
     if (dTmax < 1e-5 && it > 0 && !m.unreachable) break;
   }
   // summary
