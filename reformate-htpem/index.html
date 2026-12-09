@@ -1,0 +1,857 @@
+<!DOCTYPE html>
+<html lang="en" data-dark="false">
+  <head>
+<meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+  <!--
+  put your analytics (e.g. Google Analytics) tracking code here
+-->
+
+  <!--
+  put your search engine verification (e.g. Google Search Console) tag here
+-->
+
+  
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<title>Methanol reformate in an HT-PEM fuel cell | Thermal Management &amp; Clean Energy Lab</title>
+
+<link rel="icon" href="/images/icon.png">
+
+<meta name="title" content="Methanol reformate in an HT-PEM fuel cell">
+<meta name="description" content="University of Bristol. Interactive model of a methanol steam reformer feeding a high-temperature PEM fuel cell, with CO poisoning of the anode, hydrogen dilution along the channel and the heat balance of the reformer, cell and burner.">
+
+<meta property="og:title" content="Methanol reformate in an HT-PEM fuel cell">
+<meta property="og:site_title" content="Thermal Management &amp; Clean Energy Lab">
+<meta property="og:description" content="University of Bristol. Interactive model of a methanol steam reformer feeding a high-temperature PEM fuel cell, with CO poisoning of the anode, hydrogen dilution along the channel and the heat balance of the reformer, cell and burner.">
+<meta property="og:url" content="https://thermallab.org">
+<meta property="og:image" content="/images/share.jpg">
+<meta property="og:locale" content="en_US">
+
+<meta property="twitter:title" content="Methanol reformate in an HT-PEM fuel cell">
+<meta property="twitter:description" content="University of Bristol. Interactive model of a methanol steam reformer feeding a high-temperature PEM fuel cell, with CO poisoning of the anode, hydrogen dilution along the channel and the heat balance of the reformer, cell and burner.">
+<meta property="twitter:url" content="https://thermallab.org">
+<meta property="twitter:card" content="summary_large_image">
+<meta property="twitter:image" content="/images/share.jpg">
+
+
+  <meta property="og:type" content="website">
+
+
+<script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    
+      "@type": "WebSite",
+    
+    "name": "Methanol reformate in an HT-PEM fuel cell",
+    "description": "University of Bristol. Interactive model of a methanol steam reformer feeding a high-temperature PEM fuel cell, with CO poisoning of the anode, hydrogen dilution along the channel and the heat balance of the reformer, cell and burner.",
+    "headline": "Methanol reformate in an HT-PEM fuel cell",
+    "publisher": {
+      "@type": "Organization",
+      "logo": { "@type": "ImageObject", "url": "/images/icon.png" }
+    },
+    "url": "https://thermallab.org"
+  }
+</script>
+
+<link rel="alternate" type="application/rss+xml" href="https://thermallab.org/feed.xml">
+
+  <!-- Google Fonts -->
+<!-- automatically get url from fonts used in theme file -->
+
+<link rel="preconnect" href="https://fonts.gstatic.com">
+<link href="https://fonts.googleapis.com/css2?display=swap&&family=Avenir+Next" pro display blinkmacsystemfont inter ui:ital rel="stylesheet">
+
+<!-- Font Awesome icons (load asynchronously due to size) -->
+
+<link href="https://use.fontawesome.com/releases/v6.7.0/css/all.css" rel="stylesheet" media="none" onload="this.removeAttribute('media'); this.onload = null;">
+<noscript>
+  <link href="https://use.fontawesome.com/releases/v6.7.0/css/all.css" rel="stylesheet">
+</noscript>
+
+  <!-- third party styles -->
+<!-- https://stylishthemes.github.io/Syntax-Themes/pygments/ -->
+<link href="https://cdn.jsdelivr.net/gh/StylishThemes/Syntax-Themes/pygments/css-github/pygments-tomorrow-night-eighties.css" rel="stylesheet">
+
+<!-- include all sass in styles folder -->
+
+
+  
+    <link href="/_styles/-theme.css" rel="stylesheet">
+  
+
+  
+    <link href="/_styles/alert.css" rel="stylesheet">
+  
+
+  
+    <link href="/_styles/all.css" rel="stylesheet">
+  
+
+  
+    <link href="/_styles/anchor.css" rel="stylesheet">
+  
+
+  
+    <link href="/_styles/background.css" rel="stylesheet">
+  
+
+  
+    <link href="/_styles/body.css" rel="stylesheet">
+  
+
+  
+    <link href="/_styles/bold.css" rel="stylesheet">
+  
+
+  
+    <link href="/_styles/button.css" rel="stylesheet">
+  
+
+  
+    <link href="/_styles/card.css" rel="stylesheet">
+  
+
+  
+    <link href="/_styles/checkbox.css" rel="stylesheet">
+  
+
+  
+    <link href="/_styles/citation.css" rel="stylesheet">
+  
+
+  
+    <link href="/_styles/code.css" rel="stylesheet">
+  
+
+  
+    <link href="/_styles/cols.css" rel="stylesheet">
+  
+
+  
+    <link href="/_styles/dark-toggle.css" rel="stylesheet">
+  
+
+  
+    <link href="/_styles/details.css" rel="stylesheet">
+  
+
+  
+    <link href="/_styles/feature.css" rel="stylesheet">
+  
+
+  
+    <link href="/_styles/figure.css" rel="stylesheet">
+  
+
+  
+    <link href="/_styles/float.css" rel="stylesheet">
+  
+
+  
+    <link href="/_styles/font.css" rel="stylesheet">
+  
+
+  
+    <link href="/_styles/footer.css" rel="stylesheet">
+  
+
+  
+    <link href="/_styles/form.css" rel="stylesheet">
+  
+
+  
+    <link href="/_styles/grid.css" rel="stylesheet">
+  
+
+  
+    <link href="/_styles/header.css" rel="stylesheet">
+  
+
+  
+    <link href="/_styles/heading.css" rel="stylesheet">
+  
+
+  
+    <link href="/_styles/highlight.css" rel="stylesheet">
+  
+
+  
+    <link href="/_styles/icon.css" rel="stylesheet">
+  
+
+  
+    <link href="/_styles/image.css" rel="stylesheet">
+  
+
+  
+    <link href="/_styles/lab.css" rel="stylesheet">
+  
+
+  
+    <link href="/_styles/link.css" rel="stylesheet">
+  
+
+  
+    <link href="/_styles/list.css" rel="stylesheet">
+  
+
+  
+    <link href="/_styles/main.css" rel="stylesheet">
+  
+
+  
+    <link href="/_styles/paragraph.css" rel="stylesheet">
+  
+
+  
+    <link href="/_styles/portrait.css" rel="stylesheet">
+  
+
+  
+    <link href="/_styles/post-excerpt.css" rel="stylesheet">
+  
+
+  
+    <link href="/_styles/post-info.css" rel="stylesheet">
+  
+
+  
+    <link href="/_styles/post-nav.css" rel="stylesheet">
+  
+
+  
+    <link href="/_styles/quote.css" rel="stylesheet">
+  
+
+  
+    <link href="/_styles/rule.css" rel="stylesheet">
+  
+
+  
+    <link href="/_styles/search-box.css" rel="stylesheet">
+  
+
+  
+    <link href="/_styles/search-info.css" rel="stylesheet">
+  
+
+  
+    <link href="/_styles/section.css" rel="stylesheet">
+  
+
+  
+    <link href="/_styles/table.css" rel="stylesheet">
+  
+
+  
+    <link href="/_styles/tags.css" rel="stylesheet">
+  
+
+  
+    <link href="/_styles/textbox.css" rel="stylesheet">
+  
+
+  
+    <link href="/_styles/tooltip.css" rel="stylesheet">
+  
+
+  
+    <link href="/_styles/util.css" rel="stylesheet">
+  
+
+  
+
+  
+
+  
+
+  
+
+  
+
+  
+
+  
+
+  
+
+  
+
+  
+
+  
+
+  
+
+  
+
+  
+
+  
+
+  
+
+  
+
+  
+
+  
+
+  
+
+  
+
+  
+
+  
+
+  
+
+  
+
+  
+
+  
+
+
+<!-- include all css in styles folder -->
+
+
+
+  <!-- third party scripts -->
+<script src="https://unpkg.com/@popperjs/core@2" defer></script>
+<script src="https://unpkg.com/tippy.js@6" defer></script>
+<script src="https://unpkg.com/mark.js@8" defer></script>
+
+<!-- include all js in scripts folder -->
+
+
+  <script src="/_scripts/anchors.js"></script>
+
+  <script src="/_scripts/dark-mode.js"></script>
+
+  <script src="/_scripts/fetch-tags.js"></script>
+
+  <script src="/_scripts/lab-fx.js"></script>
+
+  <script src="/_scripts/liquid-config.js"></script>
+
+  <script src="/_scripts/liquid-fluid-background.js"></script>
+
+  <script src="/_scripts/search.js"></script>
+
+  <script src="/_scripts/site-search.js"></script>
+
+  <script src="/_scripts/table-wrap.js"></script>
+
+  <script src="/_scripts/thermal-config.js"></script>
+
+  <script src="/_scripts/thermal-field.js"></script>
+
+  <script src="/_scripts/tooltip.js"></script>
+
+  <script src="/_scripts/visit-beacon.js"></script>
+
+
+<script>MathJax={"tex":{"inlineMath":[["$","$"],["\\(","\\)"]],"displayMath":[["$$","$$"],["\\[","\\]"]]},"svg":{"fontCache":"global"}}</script><script src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-mml-chtml.js"></script>
+</head>
+
+  <body>
+    
+
+
+
+
+
+
+
+<header class="background" style="--image: url('/images/background.jpg')" data-dark="true">
+  <a href="/" class="home">
+    
+      <span class="logo">
+        
+          <svg xmlns="http://www.w3.org/2000/svg" viewbox="-40 -60 80 100">
+  <style>
+    .bubble {
+      animation: float 2s ease-out both infinite var(--delay);
+    }
+    @keyframes float {
+      0% {
+        opacity: 0;
+      }
+      50% {
+        transform: translateY(0);
+        opacity: 0;
+      }
+      75% {
+        opacity: 1;
+      }
+      100% {
+        opacity: 0;
+        transform: translateY(-40px);
+      }
+    }
+  </style>
+  <g fill="currentColor" opacity="0.5">
+    <circle class="bubble" cx="0" cy="-10" r="3" style="--delay: 0.1s"></circle>
+    <circle class="bubble" cx="0" cy="-10" r="3" style="--delay: 0.4s"></circle>
+    <circle class="bubble" cx="0" cy="-10" r="3" style="--delay: 1.1s"></circle>
+  </g>
+  <path fill="#38bdf8" d="
+      M 0 -22.5
+      L -19.5 -11.25
+      L -19.5 11.25
+      L 0 22.5
+      L 19.5 11.25
+      L 19.5 -11.25
+      z
+    "></path>
+  <path fill="#bae6fd" d="
+      M 0 -22.5
+      L -19.5 -11.25
+      L 0 0
+      L 19.5 -11.25
+      z
+    "></path>
+  <path fill="none" stroke="currentColor" stroke-width="5" d="
+      M -18 -53
+      L -10 -53
+      L -10 -29.2
+      L -30.3 -17.5
+      L -30.3 17.5
+      L 0 35
+      L 30.3 17.5
+      L 30.3 -17.5
+      L 10 -29.2
+      L 10 -53
+      L 18 -53
+    "></path>
+</svg>
+
+        
+      </span>
+    
+    
+      <span class="title-text" data-tooltip="Home">
+        
+          <span class="title">Thermal Management &amp; Clean Energy Lab</span>
+        
+        
+          <span class="subtitle">University of Bristol</span>
+        
+      </span>
+    
+  </a>
+
+  <input class="nav-toggle" type="checkbox" aria-label="show/hide nav">
+
+  <nav>
+    
+    
+      
+        <a href="/research/" data-tooltip="Our research themes">
+          Research
+        </a>
+      
+    
+      
+        <a href="/projects/" data-tooltip="Funded research projects">
+          Projects
+        </a>
+      
+    
+      
+        <a href="/publications/" data-tooltip="Published works">
+          Publications
+        </a>
+      
+    
+      
+        <a href="/team/" data-tooltip="About our team">
+          Team
+        </a>
+      
+    
+      
+        <a href="/join/" data-tooltip="Opportunities in the group">
+          Join Us
+        </a>
+      
+    
+      
+        <a href="/blog/" data-tooltip="Group news and updates">
+          News
+        </a>
+      
+    
+      
+        <a href="/contact/" data-tooltip="Email, phone and address">
+          Contact
+        </a>
+      
+    
+  </nav>
+</header>
+
+    <main>
+      <!--
+  modify main content of page:
+  - add section breaks
+  - attach section properties
+  - filter out blank sections
+-->
+
+
+
+
+
+
+  
+  
+  
+
+  <section class="background" data-size="page">
+    <h1 id="methanol-reformate-in-an-ht-pem-fuel-cell">
+<i class="icon fa-solid fa-cube"></i>Methanol reformate in an HT-PEM fuel cell</h1>
+
+<p>A methanol steam reformer makes a wet gas of roughly two-thirds hydrogen and one-fifth CO₂, with some steam, a little unconverted methanol and up to a few per cent CO.
+A fuel cell with a phosphoric-acid-doped PBI membrane at 140–200 °C can take this gas directly, without the shift and preferential-oxidation stages a Nafion cell needs, because CO binds much more weakly to platinum when it is hot.
+This page couples the reformer model of the <a href="/methanol-reforming/">methanol-reforming demonstrator</a> to the calibrated cell model of the <a href="/fuelcell/">HT-PEM fuel cell page</a>. It asks how much voltage the reformate costs, how that depends on cell temperature and CO, and whether the cell’s waste heat and the anode off-gas can run the reformer.</p>
+
+<style>
+  #reformate-htpem { margin: 26px 0 10px; }
+  #reformate-htpem:empty::before { content: "Loading the reformer and cell model…"; color: var(--gray); font-family: var(--code); font-size: 12px; }
+  #reformate-htpem .rh-ctl [hidden] { display: none; }
+  #reformate-htpem .rh-grid { display: grid; grid-template-columns: 290px 1fr; gap: 22px; text-align: left; }
+  #reformate-htpem .rh-ctl { display: grid; gap: 6px; align-content: start; font-family: var(--code); font-size: 12px; color: var(--gray); }
+  #reformate-htpem .rh-ctl label { display: grid; }
+  #reformate-htpem .rh-ctl output { float: right; color: var(--text); }
+  #reformate-htpem .rh-ctl input[type="range"] { width: 100%; accent-color: var(--primary); }
+  #reformate-htpem .rh-ctl .rh-chk { display: block; margin-top: 6px; }
+  #reformate-htpem .rh-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  #reformate-htpem .rh-card { background: var(--panel, transparent); border: 1px solid var(--light-gray); border-radius: 8px; padding: 8px 12px; font-family: var(--code); }
+  #reformate-htpem .rh-card span { display: block; font-size: 11px; color: var(--gray); text-transform: uppercase; letter-spacing: 0.5px; }
+  #reformate-htpem .rh-card b { display: block; font-size: 20px; font-weight: normal; color: var(--text); }
+  #reformate-htpem .rh-card small { font-size: 11px; color: var(--gray); }
+  #reformate-htpem .rh-tab { margin-top: 14px; font-family: var(--code); font-size: 12px; width: 100%; }
+  #reformate-htpem .rh-tab th, #reformate-htpem .rh-tab td { text-align: left; padding: 4px 8px; }
+  #reformate-htpem .rh-charts { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-top: 20px; }
+  #reformate-htpem figure { margin: 0; background: var(--panel, transparent); border: 1px solid var(--light-gray); border-radius: 8px; padding: 10px; }
+  #reformate-htpem canvas { width: 100%; height: 270px; display: block; }
+  #reformate-htpem figcaption { font-family: var(--code); font-size: 11px; color: var(--gray); margin-top: 6px; text-align: left; }
+  #reformate-htpem .rh-status { font-family: var(--code); font-size: 12px; color: var(--gray); min-height: 1em; text-align: left; }
+  table th, table td { text-align: left; vertical-align: top; }
+  @media (max-width: 900px) {
+    #reformate-htpem .rh-grid, #reformate-htpem .rh-charts { grid-template-columns: 1fr; }
+    #reformate-htpem .rh-cards { grid-template-columns: 1fr 1fr; }
+  }
+</style>
+
+<div id="reformate-htpem"></div>
+<script type="module" src="/assets/3d/reformate-htpem.js"></script>
+
+<p>Move the sliders to change the reformer and the cell. Tick the clean-up box to cut the CO before the anode and see what a preferential-oxidation stage would gain.
+The curves take a second or two to update, because each point solves the full along-the-channel cell model.</p>
+
+<h2 id="what-the-model-shows">What the model shows</h2>
+
+<ul>
+  <li>At 160 °C and 0.2 A/cm² the default reformate (about 0.6 % CO) costs about 50 mV in all: roughly 30 mV from dilution and hydrogen depletion along the channel, and 20 mV from CO.</li>
+  <li>CO coverage rises along the channel. The outlet, where hydrogen is scarce and the CO/H₂ ratio is highest, is the most poisoned part of the cell.</li>
+  <li>The CO penalty falls steeply with cell temperature: for the same reformate it is about 50 mV at 140 °C, 20 mV at 160 °C and under 10 mV at 180 °C. This steep fall follows Dhar’s measurements, to which the temperature dependence of the anode kinetics is fitted (see below).</li>
+  <li>A hotter reformer converts more methanol but makes more CO. Above the boiling point at the reformer pressure, the cell’s own coolant can evaporate the methanol–water feed, and the anode off-gas alone usually heats the reformer, with heat to spare. A burner surplus means $\lambda_\mathrm{H_2}$ could come down and the efficiency go up.</li>
+</ul>
+
+<h2 id="the-model">The model</h2>
+
+<p><strong>Reformer.</strong> The reformer is the model of the methanol-reforming page. Steam reforming converts a fraction $X$ of the methanol, and the reverse water–gas shift makes CO, proceeding part of the way to its equilibrium (Moe correlation [5]).
+The wet outlet gas goes to the anode as it is, steam and unconverted methanol included. The optional clean-up stage cuts the CO to a set level and books the CO removed as CO₂.</p>
+
+<p><strong>Anode channel.</strong> The hydrogen feed is set by $\lambda_\mathrm{H_2}$ on the hydrogen in the reformate. Along the channel, hydrogen is consumed while CO, CO₂, steam and methanol pass through. The hydrogen partial pressure therefore falls towards the outlet, and the CO/H₂ ratio rises.</p>
+
+<p><strong>CO coverage.</strong> Dhar, Christner and Kush [1] measured CO poisoning of a porous Pt anode in 100 wt% H₃PO₄ and found the CO coverage linear in $\ln([\mathrm{CO}]/[\mathrm{H_2}])$, a Temkin isotherm, falling with temperature: $\theta_\mathrm{CO} = 0.90,\ 0.77,\ 0.66,\ 0.57$ plus $0.083$–$0.091\,\ln([\mathrm{CO}]/[\mathrm{H_2}])$ at 130, 150, 170 and 190 °C.
+Nalbant et al. [6] condensed these isotherms, after Dhar et al. [2], into one expression for 130–190 °C, which reproduces the four intercepts to within 0.01. The model uses it with $T$ in kelvin, evaluated at the local anode catalyst temperature and gas composition and limited to 0–0.99:</p>
+
+<p>$$
+\theta_\mathrm{CO} = 19.9\,\exp!\left(-7.69\times10^{-3}\,T\right) + 0.085\,\ln\frac{x_\mathrm{CO}}{x_\mathrm{H_2}}
+$$</p>
+
+<p>The isotherms were measured for CO/H₂ ratios of roughly 1–8 %. Below about 1 % the expression is an extrapolation.</p>
+
+<p><strong>Anode kinetics.</strong> Hydrogen oxidation by the Tafel–Volmer route needs two free neighbouring Pt sites and is first order in hydrogen. Dhar et al. [1] also found that the apparent activation energy of hydrogen oxidation rises with CO, from 1.8 kcal/mol in pure hydrogen to 10.6 kcal/mol at a CO/H₂ ratio of 8.7 %, where $\theta_\mathrm{CO} \approx 0.5$: about 74 kJ/mol per unit coverage. Both effects enter the anode exchange current density:</p>
+
+<p>$$
+i_{0,a} = i_{0,a}^\mathrm{ref}\,(1-\theta_\mathrm{CO})^2\,\frac{p_\mathrm{H_2}}{p}\,
+\exp!\left[-\frac{\theta_\mathrm{CO}\,E_\mathrm{CO}}{R}\left(\frac{1}{T}-\frac{1}{T_\mathrm{CO}}\right)\right],
+\qquad
+\eta_a = \frac{RT}{F}\,\mathrm{asinh}\frac{i}{2\,i_{0,a}}
+$$</p>
+
+<p>The lower $p_\mathrm{H_2}$ also enters the Nernst potential. Everything else (cathode kinetics, oxygen transport through the acid film, membrane, heat generation and conduction) is the cell model of the fuel-cell page, unchanged.
+With a pure-hydrogen feed the model gives exactly the polarisation curve of that page.</p>
+
+<p><strong>Fit to Dhar’s poisoning losses.</strong> Dhar et al. [1] fitted the anode voltage lost to CO in their half cell as linear in $\ln([\mathrm{CO}]/[\mathrm{H_2}])$ at 130, 150, 170 and 190 °C. $E_\mathrm{CO}$ and $T_\mathrm{CO}$ were fitted to those losses at 0.2 A/cm² and CO/H₂ of 1.3–8 %, with the full cell model run with a large hydrogen excess so that the CO/H₂ ratio stays nearly uniform along the channel, as in a half cell.
+The fit gives $E_\mathrm{CO}$ = 74 kJ/mol, the same as Dhar’s Arrhenius plots imply, and $T_\mathrm{CO}$ = 427 K (154 °C). It cuts the root-mean-square error from 15 mV with site blocking alone to 6 mV.</p>
+
+<table>
+  <thead>
+    <tr>
+      <th>Cell temperature</th>
+      <th>CO/H₂</th>
+      <th>Dhar et al. [1], half cell</th>
+      <th>Site blocking only</th>
+      <th>This model</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>130 °C</td>
+      <td>1.3 %</td>
+      <td>42 mV</td>
+      <td>37 mV</td>
+      <td>57 mV</td>
+    </tr>
+    <tr>
+      <td>130 °C</td>
+      <td>5 %</td>
+      <td>86 mV</td>
+      <td>55 mV</td>
+      <td>79 mV</td>
+    </tr>
+    <tr>
+      <td>150 °C</td>
+      <td>1.3 %</td>
+      <td>16 mV</td>
+      <td>24 mV</td>
+      <td>25 mV</td>
+    </tr>
+    <tr>
+      <td>150 °C</td>
+      <td>5 %</td>
+      <td>37 mV</td>
+      <td>37 mV</td>
+      <td>39 mV</td>
+    </tr>
+    <tr>
+      <td>170 °C</td>
+      <td>1.3 %</td>
+      <td>7 mV</td>
+      <td>16 mV</td>
+      <td>9 mV</td>
+    </tr>
+    <tr>
+      <td>170 °C</td>
+      <td>5 %</td>
+      <td>16 mV</td>
+      <td>26 mV</td>
+      <td>16 mV</td>
+    </tr>
+    <tr>
+      <td>190 °C</td>
+      <td>1.3 %</td>
+      <td>4 mV</td>
+      <td>10 mV</td>
+      <td>2 mV</td>
+    </tr>
+    <tr>
+      <td>190 °C</td>
+      <td>5 %</td>
+      <td>7 mV</td>
+      <td>18 mV</td>
+      <td>4 mV</td>
+    </tr>
+  </tbody>
+</table>
+
+<p>The temperature trend now matches. What remains is a weaker dependence on the CO level than measured: at 130–150 °C the model overstates the loss at low CO and understates it at high CO. Dhar’s losses rise linearly with current density, whereas the Butler–Volmer anode of the model rises more slowly once it is heavily poisoned. Dhar’s electrode was a phosphoric-acid fuel cell anode, not an HT-PEM MEA, so the fit transfers the temperature behaviour, not the absolute anode activity. Outside 130–190 °C both the isotherm and the fit are extrapolated.</p>
+
+<p><strong>Heat balance.</strong> The balance is per mole of liquid methanol at 25 °C, on a lower-heating-value basis:</p>
+
+<table>
+  <thead>
+    <tr>
+      <th>Duty</th>
+      <th>Value</th>
+      <th>Supplied by</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Evaporate the premix</td>
+      <td>37.6 + 44.0 S kJ/mol, plus sensible heat to 10 K below the cell</td>
+      <td>Cell coolant, if the cell runs above the boiling point at the reformer pressure; otherwise the burner</td>
+    </tr>
+    <tr>
+      <td>Superheat to the bed and react</td>
+      <td>49.5 X kJ/mol for reforming, 41.2 kJ/mol per mole of CO from the shift</td>
+      <td>Burner fed with the anode off-gas: unused H₂, CO and methanol slip</td>
+    </tr>
+    <tr>
+      <td>Burner shortfall</td>
+      <td>Covered by burning extra methanol</td>
+      <td>Charged to the system efficiency</td>
+    </tr>
+  </tbody>
+</table>
+
+<p>The system efficiency is the cell’s electrical output divided by the lower heating value of all the methanol used. The power the reformer can support follows from the liquid feed rate, taking volumes of methanol and water as additive.</p>
+
+<h2 id="limits-of-the-model">Limits of the model</h2>
+
+<table>
+  <thead>
+    <tr>
+      <th>Limit</th>
+      <th>Effect</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>$\theta_\mathrm{CO}$ is an equilibrium isotherm</td>
+      <td>No CO electro-oxidation at the anode, no transient CO build-up after a load step, no air bleed. These matter at high current density and in load changes. Bergmann et al. [4] model them dynamically.</td>
+    </tr>
+    <tr>
+      <td>Methanol slip treated as an inert diluent</td>
+      <td>In practice methanol and its oxidation intermediates also adsorb on Pt, and methanol in the anode can harm the membrane-electrode assembly over time.</td>
+    </tr>
+    <tr>
+      <td>Isotherm from half-cell data</td>
+      <td>Measured in 100 % H₃PO₄ on older Pt anodes at CO/H₂ of about 1–8 %. Below that it is extrapolated. Modern alloy catalysts are more tolerant, so the CO penalty here is on the pessimistic side. Outside 130–190 °C the isotherm and the activation-energy fit are extrapolated.</td>
+    </tr>
+    <tr>
+      <td>Anode exchange current density not fitted to reformate data</td>
+      <td>The CO penalty scales with it. Its temperature dependence under CO is fitted to Dhar’s half-cell data, but its absolute value is not; calibration against measured HT-PEM reformate polarisation curves, such as those of Korsgaard et al. [3], is the next step.</td>
+    </tr>
+    <tr>
+      <td>Heat exchangers ideal apart from one efficiency</td>
+      <td>No pinch analysis, no heat losses from the reformer and stack beyond the burner/heat-exchanger efficiency.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h2 id="references">References</h2>
+
+<ol>
+  <li>H. P. Dhar, L. G. Christner and A. K. Kush, “Nature of CO adsorption during H₂ oxidation in relation to modeling for CO poisoning of a fuel cell anode”, <em>J. Electrochem. Soc.</em> 134 (1987) 3021–3026.</li>
+  <li>H. P. Dhar, A. K. Kush, D. N. Patel and L. G. Christner, “Modeling for CO poisoning of a fuel cell anode”, in <em>Electrochemical and Thermal Modeling of Battery, Fuel Cell and Photoenergy Conversion Systems</em>, The Electrochemical Society (1986) 284–297.</li>
+  <li>A. R. Korsgaard, R. Refshauge, M. P. Nielsen, M. Bang and S. K. Kær, “Experimental characterization and modeling of commercial polybenzimidazole-based MEA performance”, <em>J. Power Sources</em> 162 (2006) 239–245.</li>
+  <li>A. Bergmann, D. Gerteisen and T. Kurz, “Modeling of CO poisoning and its dynamics in HTPEM fuel cells”, <em>Fuel Cells</em> 10 (2010) 278–287.</li>
+  <li>J. M. Moe, “Design of water-gas shift reactors”, <em>Chem. Eng. Prog.</em> 58 (1962) 33.</li>
+  <li>Y. Nalbant, C. O. Colpan and Y. Devrim, “Development of a one-dimensional and semi-empirical model for a high temperature proton exchange membrane fuel cell”, <em>Int. J. Hydrogen Energy</em> 43 (2018) 5939–5950, Eq. (35).</li>
+</ol>
+
+<div class="button-wrapper">
+    <a class="button" href="/research" data-style="bare" data-flip="" aria-label="fa-solid fa-arrow-right">
+      <i class="icon fa-solid fa-arrow-right"></i>
+      
+        <span>Our research on hydrogen storage and integrated energy systems</span>
+      
+    </a>
+  </div>
+  </section>
+
+
+    </main>
+    
+
+
+<footer class="background" style="--image: url('/images/background.jpg')" data-dark="true" data-size="wide">
+  <div>
+    <i class="icon fa-regular fa-envelope"></i>
+    <a href="mailto:info@thermallab.org">info@thermallab.org</a>
+  </div>
+
+  <div>
+    
+      
+      
+      
+
+
+
+  <div class="button-wrapper">
+    <a class="button" href="mailto:bo.li@bristol.ac.uk" data-tooltip="Email" data-style="bare" aria-label="Email">
+      <i class="icon fa-solid fa-envelope"></i>
+      
+    </a>
+  </div>
+
+
+    
+      
+      
+      
+
+
+
+  <div class="button-wrapper">
+    <a class="button" href="https://orcid.org/0000-0002-1973-1570" data-tooltip="ORCID" data-style="bare" aria-label="ORCID">
+      <i class="icon fa-brands fa-orcid"></i>
+      
+    </a>
+  </div>
+
+
+    
+      
+      
+      
+
+
+
+  <div class="button-wrapper">
+    <a class="button" href="https://github.com/bristol-thermal-lab" data-tooltip="GitHub" data-style="bare" aria-label="GitHub">
+      <i class="icon fa-brands fa-github"></i>
+      
+    </a>
+  </div>
+
+
+    
+  </div>
+
+  <div>
+    © 2026
+    Thermal Management &amp; Clean Energy Lab
+      |   Built with
+    <a href="https://github.com/greenelab/lab-website-template">
+      Lab Website Template
+    </a>
+  </div>
+
+  <input type="checkbox" class="dark-toggle" data-tooltip="Dark mode" aria-label="toggle dark mode" oninput="onDarkToggleChange(event)">
+</footer>
+
+  </body>
+</html>
