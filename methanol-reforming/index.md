@@ -81,7 +81,7 @@ $$
 $$
 \xi = \eta\,\xi_\mathrm{eq},
 \qquad
-\eta = \min\!\left\{1,\;0.3\,\exp\!\left[\frac{E_\mathrm{CO}}{R}\left(\frac{1}{T_0}-\frac{1}{T}\right)\right]\sqrt{\frac{F_0}{F}}\right\}
+\eta = \min\!\left\lbrace 1,\;0.3\,\exp\!\left[\frac{E_\mathrm{CO}}{R}\left(\frac{1}{T_0}-\frac{1}{T}\right)\right]\sqrt{\frac{F_0}{F}}\right\rbrace
 $$
 
 with $E\_\mathrm{CO} = 120$ kJ mol⁻¹, so CO rises with temperature and with residence time, as it does on copper catalysts. Mole fractions are reported on a wet basis, including unreacted methanol and steam. Copper catalysts make almost no methane, so CH₄ stays below the detection limit.
