@@ -643,7 +643,7 @@ It is small enough to solve in your browser in a few tens of milliseconds, so ev
   <li>
 <strong>Along the channel.</strong> Co-flow hydrogen and air channels are split into segments. All segments share one cell voltage, so the local current density adjusts to the local oxygen partial pressure and temperature, and the gas compositions are marched from inlet to outlet.</li>
   <li>
-<strong>Electrochemistry.</strong> Nernst potential from the local temperature and partial pressures; Tafel oxygen reduction with Arrhenius kinetics (E<sub>a</sub> = 72.4 kJ mol⁻¹) and a small hydrogen crossover current; Butler–Volmer hydrogen oxidation; PBI/H₃PO₄ membrane conductivity with Arrhenius temperature dependence; oxygen transport through the gas diffusion layer (Bruggeman-corrected diffusion) and the acid film over the catalyst; proton transport through the cathode catalyst layer as a transmission line [8]; and the convective boundary layer between the channel gas and the GDL surface, with h<sub>m</sub> = Sh D / D<sub>h</sub> and Sh = 5.39 for laminar flow with uniform wall flux [7] (§6.5.2).</li>
+<strong>Electrochemistry.</strong> Nernst potential from the local temperature and partial pressures; Tafel oxygen reduction with Arrhenius kinetics (E<sub>a</sub> = 72.4 kJ mol⁻¹) and a small hydrogen crossover current; Butler–Volmer hydrogen oxidation; PBI/H₃PO₄ membrane conductivity with Arrhenius temperature dependence; oxygen transport through the gas diffusion layer (Bruggeman-corrected diffusion, with the sideways path from under the channels to under the ribs solved in two dimensions) and the acid film over the catalyst; proton transport through the cathode catalyst layer as a transmission line [8]; and the convective boundary layer between the channel gas and the GDL surface, with h<sub>m</sub> = Sh D / D<sub>h</sub> and Sh = 5.39 for laminar flow with uniform wall flux [7] (§6.5.2).</li>
   <li>
 <strong>Calibration.</strong> The cathode exchange current density, transfer coefficient and electronic resistance are fitted to a Celtec-P1000 MEA at 160 °C with H₂/air stoichiometry 1.2/2.0: 0.95 V at open circuit, 0.648 V at 0.2 A cm⁻² and 0.09 Ω cm² high-frequency resistance [1, 2]. The resulting Tafel slope is about 114 mV per decade.</li>
   <li>
@@ -751,63 +751,63 @@ Both grids converge at the expected second order (observed p ≈ 2).</p>
   <tbody>
     <tr>
       <td>5</td>
-      <td>0.50457</td>
+      <td>0.50456</td>
       <td>167.185</td>
-      <td>0.1850</td>
+      <td>0.1849</td>
       <td>–</td>
       <td>–</td>
       <td>–</td>
     </tr>
     <tr>
       <td>10</td>
-      <td>0.50450</td>
+      <td>0.50449</td>
       <td>167.196</td>
-      <td>0.1905</td>
+      <td>0.1904</td>
       <td>–</td>
       <td>–</td>
       <td>–</td>
     </tr>
     <tr>
       <td>20</td>
-      <td>0.50452</td>
+      <td>0.50450</td>
       <td>167.199</td>
-      <td>0.1924</td>
+      <td>0.1923</td>
       <td>0.001 %</td>
       <td>0.020 %</td>
-      <td>0.646 %</td>
+      <td>0.647 %</td>
     </tr>
     <tr>
       <td><strong>40</strong></td>
-      <td><strong>0.50453</strong></td>
+      <td><strong>0.50451</strong></td>
       <td><strong>167.200</strong></td>
-      <td><strong>0.1930</strong></td>
+      <td><strong>0.1929</strong></td>
       <td><strong>0.004 %</strong></td>
       <td><strong>0.005 %</strong></td>
       <td><strong>0.170 %</strong></td>
     </tr>
     <tr>
       <td>80</td>
-      <td>0.50453</td>
-      <td>167.201</td>
-      <td>0.1931</td>
+      <td>0.50452</td>
+      <td>167.200</td>
+      <td>0.1930</td>
       <td>0.00043 %</td>
       <td>0.001 %</td>
       <td>0.040 %</td>
     </tr>
     <tr>
       <td>160</td>
-      <td>0.50453</td>
+      <td>0.50452</td>
       <td>167.201</td>
-      <td>0.1932</td>
+      <td>0.1931</td>
       <td>0.00009 %</td>
       <td>0.00032 %</td>
       <td>0.010 %</td>
     </tr>
     <tr>
       <td>320</td>
-      <td>0.50453</td>
+      <td>0.50452</td>
       <td>167.201</td>
-      <td>0.1932</td>
+      <td>0.1931</td>
       <td>0.00002 %</td>
       <td>0.00008 %</td>
       <td>0.002 %</td>
@@ -934,9 +934,18 @@ The plate/GDL contact resistance, the coolant heat-transfer coefficient and the 
 </ul>
 
 <p>A measurement of the GDL through-plane conductivity under compression, at operating temperature, would therefore remove the largest thermal uncertainty in the model.
-The second table checks the oxygen supply against the Sherwood-number correlation of [7] (§6.5.2).
-The channel boundary layer is a small part of the oxygen path (about 6 %), next to the GDL (10 %) and the phosphoric acid film over the platinum (over 80 %). It still costs about 2 mV at 0.4 A cm⁻² and about 45 mV at 1 A cm⁻², where the cell approaches its limiting current.
-The cathode exchange current density was refitted so the calibration point is unchanged.</p>
+The second table follows the oxygen from the channel to the platinum. The channel boundary layer uses the Sherwood-number correlation of [7] (§6.5.2).</p>
+
+<p>Oxygen enters the GDL only under the channels, but it is consumed over the whole active area, including under the ribs. It must therefore also diffuse sideways through the GDL.
+This is the same problem as the heat spreading in the GDL with the roles of the faces swapped, so the same two-dimensional finite-volume solver is used.
+The open face is now the channel, coupled through its boundary layer, and the ribs are impermeable. The in-plane diffusivity of the GDL is taken as 1.5 times the through-plane value; this is an assumption.
+Following the split of the oxygen transport resistance in [13] (§9.8.6), the channel, GDL and sideways terms form the pressure-dependent part. The acid film over the platinum is the pressure-independent part.</p>
+
+<p>The sideways path adds about 15 s m⁻¹, as much as the through-plane path of the GDL. The film remains the largest term, at about 73 %.
+Under the middle of a rib the oxygen drop from the channel is about twice that under the middle of the channel. At the limiting current the rib centre still carries about 80 % of the local current of the channel centre, because the film resistance is the same everywhere and limits how far the reaction can shift towards the channel.
+The film resistance was reduced from 120 to 106 s m⁻¹, so the total oxygen resistance at the limiting current stays the same as before, and the cathode exchange current density was refitted. The polarisation curve is unchanged within 3 mV up to 1 A cm⁻².
+The split matters at high current: at 1 A cm⁻² the sideways path costs about 57 mV against the same film. Over an in-plane diffusivity ratio of 1–3, the voltage at 1 A cm⁻² moves by 75 mV.
+The 2-D grid converges at about the expected order (GCI below 0.1 %). Separating the two parts experimentally needs limiting currents at several oxygen fractions and pressures, as in [13].</p>
 
 <div id="fuelcell-sens"></div>
   </section>
@@ -1122,10 +1131,10 @@ Its shape points to the kind of loss:</p>
 
 <h2 id="limits-of-the-model">Limits of the model</h2>
 
-<p>The steady model is one-dimensional through the thickness: it resolves the rib/channel pattern only through the heat-spreading resistance in the GDL, liquid water (there is none at 160 °C) or phosphoric acid migration, and the thermal properties are typical literature values rather than measurements on our cells.
+<p>The steady model is one-dimensional through the thickness. It sees the rib/channel pattern only through two spreading resistances in the GDL, one for heat and one for oxygen. It does not include liquid water (there is none at 160 °C) or phosphoric acid migration, and the thermal properties are typical literature values rather than measurements on our cells.
 The impedance is a small-signal linearisation: it treats the heat sources and the coolant as quasi-static and does not include the inductance of the cables or the test rig.
 The cathode catalyst layer is a linear transmission line with a uniform reaction rate across its thickness. This holds while ν² = R<sub>p</sub> i / b stays below about 1, which with the default R<sub>p</sub> means up to about 1 A cm⁻². Proton transport in the anode catalyst layer is not resolved.
-The in-plane spreading of heat to the ribs is resolved; the matching spreading of oxygen from under the channels to under the ribs, and the different compression of the GDL under the ribs and the channels, are not.
+The spreading of heat and oxygen between channel and rib enters only as resistances. For oxygen the resistance comes from the solution at the limiting current, where the film turns the catalyst layer into a uniform linear sink. Below the limit the true distribution lies between that and uniform current; the two resistances differ by about 2 %. The different compression of the GDL under the ribs and the channels is not included.
 Thermal properties are taken as independent of temperature.
 It is a calibrated engineering model for trends and design studies, not a validated prediction for a specific stack.</p>
 
@@ -1144,6 +1153,7 @@ It is a calibrated engineering model for trends and design studies, not a valida
   <li>S. Kjelstrup, P. J. S. Vie, L. Akyalçın, P. Zefaniya, J. G. Pharoah and O. S. Burheim, “The Seebeck coefficient and the Peltier effect in a polymer electrolyte membrane cell with two hydrogen electrodes”, <em>Electrochimica Acta</em> 99 (2013) 166–175.</li>
   <li>H. Sadeghifar, N. Djilali and M. Bahrami, “Effect of polytetrafluoroethylene (PTFE) and micro porous layer (MPL) on thermal conductivity of fuel cell gas diffusion layers: modeling and experiments”, <em>Journal of Power Sources</em> 248 (2014) 632–641.</li>
   <li>Q. Wang, F. Tang, B. Li, H. Dai, J. P. Zheng, C. Zhang and P. Ming, “Study on the thermal transient of cathode catalyst layer in proton exchange membrane fuel cell under dynamic loading with a two-dimensional model”, <em>Chemical Engineering Journal</em> 433 (2022) 133667.</li>
+  <li>M. Cimenti and J. Stumper, “Voltage loss breakdown in PEM fuel cells”, in J. Jankovic and J. Stumper (eds), <em>PEM Fuel Cells: Characterization and Modeling</em>, De Gruyter, Berlin (2023), ch. 9.</li>
 </ol>
   </section>
 
