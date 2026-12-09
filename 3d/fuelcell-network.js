@@ -3,7 +3,7 @@
 import {
   solve, polarisation, ocv, fosterNetwork, condenseFoster, zth, sourceVector, layerResistances, gci,
   DEFAULTS, CALIBRATION, E_TH,
-  impedance, drt, eisTimes, spreadingGdl, rChannel, stepResponse,
+  impedance, drt, eisTimes, spreadingGdl, rChannel, stepResponse, o2Gdl2D,
 } from "./fuelcell-model.js";
 
 const GRID = { ny: 40, nx: 8 }; // chosen by the grid study below
@@ -445,6 +445,7 @@ function mount(root) {
     { key: "hCool", label: "Coolant heat-transfer coefficient", f: [0.5, 2], fmt: (v) => Math.round(v).toLocaleString("en-GB") + " W m⁻² K⁻¹", src: "assumed" },
     { key: "sigRef", label: "Membrane conductivity (160 °C)", lo: 0.07, hi: 0.13, fmt: (v) => v.toFixed(2) + " S cm⁻¹", src: "doping level [2]" },
     { key: "sigCl", label: "CL proton conductivity", lo: 0.02, hi: 0.08, fmt: (v) => v.toFixed(2) + " S cm⁻¹", src: "assumed" },
+    { key: "gdlDAniso", label: "GDL in-plane / through-plane O₂ diffusivity", lo: 1, hi: 3, fmt: (v) => v.toFixed(1) + "×", src: "assumed; fibres lie in plane" },
     { key: "Sh", label: "Channel Sherwood number", lo: 4.86, hi: 5.39, fmt: (v) => v.toFixed(2), src: "[7] §6.5.2" },
   ];
   const S = {};
@@ -456,6 +457,9 @@ function mount(root) {
     S.torV = chartCard(g, "Cell voltage: change over each property range");
     const tc = card("Property ranges", "fn-wide"); S.table = el("div", "fn-table"); tc.body.appendChild(S.table); sensHost.appendChild(tc.el);
     const mc = card("Oxygen transport from channel to catalyst", "fn-wide"); S.mass = el("div", "fn-table"); mc.body.appendChild(S.mass); sensHost.appendChild(mc.el);
+    const g2 = el("div", "fn-grid"); sensHost.appendChild(g2);
+    S.o2 = chartCard(g2, "Across half a channel pitch: oxygen at the catalyst layer");
+    S.o2r = el("div", "fn-table"); const oc = card("Under-rib oxygen: grid check"); oc.body.appendChild(S.o2r); g2.appendChild(oc.el);
   }
   let sens = null, sTimer = 0, sKey = "";
   function scheduleSens() {
@@ -476,8 +480,10 @@ function mount(root) {
         const P = { ...DEFAULTS, ...params }, T = 433.15;
         const w = (1 - P.fRib) * P.pitch, Dh = (2 * w * P.hCh) / (w + P.hCh);
         const D = (2.2e-5 * Math.pow(T / 293.2, 1.75)) / P.p, Rgdl = P.Lgdl / (Math.pow(P.epsGdl, 1.5) * D), Rch = rChannel(P, T);
-        const i1 = 1.0, v1 = solve(params, i1, { ...GRID, iters: 10 }).V, v1n = solve({ ...params, Sh: 0 }, i1, { ...GRID, iters: 10 }).V;
-        sens = { base, rows, mass: { Dh, D, hm: (P.Sh * D) / Dh, Rch, Rgdl, Rfilm: P.Rfilm, v1, v1n, i1 } };
+        const i1 = 1.0, v1 = solve(params, i1, { ...GRID, iters: 10 }).V, v1n = solve({ ...params, Sh: 1e6 }, i1, { ...GRID, iters: 10 }).V;
+        const o2 = [1, 2, 4].map((mm) => o2Gdl2D(P, mm)), o2g = gci(o2[2].R2D, o2[1].R2D, o2[0].R2D);
+        const v1d = solve({ ...params, spreadO2: false }, i1, { ...GRID, iters: 10 }).V;
+        sens = { base, rows, mass: { Dh, D, hm: (P.Sh * D) / Dh, Rch, Rgdl, Rfilm: P.Rfilm, v1, v1n, v1d, i1, o2: o2[2], o2g, R2D: o2[2].R2D / D, R2Dlim: o2[2].R2Dlim / D } };
         renderSens();
       });
       const step = () => { const j = jobs.shift(); if (j) { j(); setTimeout(step, 0); } };
@@ -498,12 +504,35 @@ function mount(root) {
     S.table.innerHTML = `<table><thead><tr><th>Property</th><th>Model value</th><th>Low – high</th><th>ΔT<sub>CL,max</sub> (K)</th><th>ΔV (mV)</th><th>Range from</th></tr></thead><tbody>` +
       byT.map((x) => `<tr><td>${x.c.label}</td><td>${x.c.fmt(x.v0)}</td><td>${x.c.fmt(x.lo)} – ${x.c.fmt(x.hi)}</td><td>${f2(x.dTlo)} / ${f2(x.dThi)}</td><td>${f2(x.dVlo, 1)} / ${f2(x.dVhi, 1)}</td><td><small>${x.c.src}</small></td></tr>`).join("") +
       `</tbody></table><p class="fn-note">Each property is set to the low and then the high end of its range with everything else at the slider values, at ${state.i.toFixed(2)} A cm⁻². Bars are sorted by their span; the left segment is the low end, the right the high end.</p>`;
-    const tot = mass.Rch + mass.Rgdl + mass.Rfilm;
+    const Rsp = mass.R2D - mass.Rch - mass.Rgdl, tot = mass.R2D + mass.Rfilm, o = mass.o2;
+    const row = (a, R, b) => `<tr><td>${a}</td><td>${R.toFixed(1)}</td><td>${((100 * R) / tot).toFixed(0)} %</td><td>${b}</td></tr>`;
     S.mass.innerHTML = `<table><thead><tr><th>Step</th><th>Resistance (s m⁻¹)</th><th>Share</th><th>Basis</th></tr></thead><tbody>` +
-      `<tr><td>Channel to GDL surface (convective)</td><td>${mass.Rch.toFixed(1)}</td><td>${((100 * mass.Rch) / tot).toFixed(0)} %</td><td>D<sub>h</sub> / (Sh D) over the open channel area: D<sub>h</sub> = ${(mass.Dh * 1e3).toFixed(2)} mm, Sh = ${params.Sh}, h<sub>m</sub> = ${(mass.hm * 100).toFixed(1)} cm s⁻¹ [7]</td></tr>` +
-      `<tr><td>Through the GDL (diffusion)</td><td>${mass.Rgdl.toFixed(1)}</td><td>${((100 * mass.Rgdl) / tot).toFixed(0)} %</td><td>L / (ε<sup>1.5</sup> D), D<sub>O₂–N₂</sub> = ${(mass.D * 1e4).toFixed(2)} cm² s⁻¹ at 160 °C</td></tr>` +
-      `<tr><td>Through the acid film over the Pt</td><td>${mass.Rfilm.toFixed(0)}</td><td>${((100 * mass.Rfilm) / tot).toFixed(0)} %</td><td>effective film resistance</td></tr>` +
-      `</tbody></table><p class="fn-note">At ${mass.i1.toFixed(1)} A cm⁻² the channel boundary layer costs ${((mass.v1n - mass.v1) * 1e3).toFixed(0)} mV (${mass.v1.toFixed(3)} V with it, ${mass.v1n.toFixed(3)} V without). The cathode exchange current density was refitted so the calibration point at 0.2 A cm⁻² is unchanged.</p>`;
+      row("Channel to GDL surface (convective)", mass.Rch, `D<sub>h</sub> / (Sh D) over the open channel area: D<sub>h</sub> = ${(mass.Dh * 1e3).toFixed(2)} mm, Sh = ${params.Sh}, h<sub>m</sub> = ${(mass.hm * 100).toFixed(1)} cm s⁻¹ [7]`) +
+      row("Through the GDL (diffusion)", mass.Rgdl, `L / (ε<sup>1.5</sup> D), D<sub>O₂–N₂</sub> = ${(mass.D * 1e4).toFixed(2)} cm² s⁻¹ at 160 °C`) +
+      row("Sideways in the GDL to under the ribs (2-D)", Rsp, `in-plane diffusivity ${params.gdlDAniso.toFixed(1)} × through-plane; same solver as the heat spreading, ${o.nx} × ${o.ny} volumes, GCI ${(100 * mass.o2g.gci).toFixed(2)} %`) +
+      row("Through the acid film over the Pt", mass.Rfilm, "effective film resistance") +
+      `</tbody></table><p class="fn-note">The first three rows are the pressure-dependent part of the oxygen path (R<sub>P</sub>) and the film is the pressure-independent part (R<sub>NP</sub>) in the split of [13]. ` +
+      `At ${mass.i1.toFixed(1)} A cm⁻² the channel boundary layer costs ${((mass.v1n - mass.v1) * 1e3).toFixed(0)} mV and the walk to under the ribs ${((mass.v1d - mass.v1) * 1e3).toFixed(0)} mV, both against the same film resistance.</p>`;
+    // profile across the half pitch
+    const xs = o.xc.map((x) => x * 1e3), mean = o.drop.reduce((a, v) => a + v, 0) / o.drop.length;
+    const dropN = o.drop.map((v) => v / mean), flux = o.fluxLim;
+    const ymax = Math.ceil(Math.max(...dropN, ...flux) * 2) / 2 + 0.5, xe = o.xOpen * 1e3, xm = (params.pitch / 2) * 1e3;
+    drawChart(S.o2.cv, {
+      x: { min: 0, max: xm, label: "distance from the channel centre (mm)", ticks: niceTicks(0, xm, 6) },
+      y: { min: 0, max: ymax, label: "÷ mean over the pitch" },
+      bands: [{ x0: 0, x1: xe, color: T.band || "rgba(120,160,220,0.12)", label: "" }],
+      hlines: [{ y: 1, color: T.gray }],
+      series: [{ pts: xs.map((x, k) => [x, dropN[k]]), color: T.hot, width: 2.2 }, { pts: xs.map((x, k) => [x, flux[k]]), color: T.primary, width: 2, dash: [6, 3] }],
+      legend: [["O₂ drop from the channel", T.hot], ["current at the limit", T.primary, [6, 3]]],
+    });
+    const fc = flux[0], fr = flux[flux.length - 1];
+    S.o2r.innerHTML = `<table><tbody>` +
+      `<tr><td>2-D resistance, channel + GDL</td><td>${mass.R2D.toFixed(1)} s m⁻¹ (1-D: ${(mass.Rch + mass.Rgdl).toFixed(1)})</td></tr>` +
+      `<tr><td>Same at the limiting current</td><td>${mass.R2Dlim.toFixed(1)} s m⁻¹</td></tr>` +
+      `<tr><td>O₂ drop, rib centre / channel centre</td><td>${(dropN[dropN.length - 1] / dropN[0]).toFixed(2)}</td></tr>` +
+      `<tr><td>Limiting current, rib centre / channel centre</td><td>${(fr / fc).toFixed(2)}</td></tr>` +
+      `<tr><td>Grid (32m × 8m volumes, m = 1, 2, 4)</td><td>GCI ${(100 * mass.o2g.gci).toFixed(2)} %, order ${mass.o2g.p.toFixed(2)}</td></tr>` +
+      `</tbody></table><p class="fn-note">Shaded: under the channel. Red: O₂ drop from the channel to the CL face for uniform current. Dashed: local current at the limiting current. The acid film is the same everywhere, so it caps how far the current can shift towards the channel even at the limiting current.</p>`;
   }
 
   // load-step transient (separate host)

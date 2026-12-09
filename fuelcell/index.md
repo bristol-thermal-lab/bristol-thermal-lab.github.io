@@ -73,7 +73,7 @@ The numbers behind the 3D view come from a steady-state model of one HT-PEM cell
 It is small enough to solve in your browser in a few tens of milliseconds, so everything below is live: change the load, the coolant or the thermal properties and the network, the profiles and the polarisation curve update together.
 
 - **Along the channel.** Co-flow hydrogen and air channels are split into segments. All segments share one cell voltage, so the local current density adjusts to the local oxygen partial pressure and temperature, and the gas compositions are marched from inlet to outlet.
-- **Electrochemistry.** Nernst potential from the local temperature and partial pressures; Tafel oxygen reduction with Arrhenius kinetics (E<sub>a</sub> = 72.4 kJ mol⁻¹) and a small hydrogen crossover current; Butler–Volmer hydrogen oxidation; PBI/H₃PO₄ membrane conductivity with Arrhenius temperature dependence; oxygen transport through the gas diffusion layer (Bruggeman-corrected diffusion) and the acid film over the catalyst; proton transport through the cathode catalyst layer as a transmission line [8]; and the convective boundary layer between the channel gas and the GDL surface, with h<sub>m</sub> = Sh D / D<sub>h</sub> and Sh = 5.39 for laminar flow with uniform wall flux [7] (§6.5.2).
+- **Electrochemistry.** Nernst potential from the local temperature and partial pressures; Tafel oxygen reduction with Arrhenius kinetics (E<sub>a</sub> = 72.4 kJ mol⁻¹) and a small hydrogen crossover current; Butler–Volmer hydrogen oxidation; PBI/H₃PO₄ membrane conductivity with Arrhenius temperature dependence; oxygen transport through the gas diffusion layer (Bruggeman-corrected diffusion, with the sideways path from under the channels to under the ribs solved in two dimensions) and the acid film over the catalyst; proton transport through the cathode catalyst layer as a transmission line [8]; and the convective boundary layer between the channel gas and the GDL surface, with h<sub>m</sub> = Sh D / D<sub>h</sub> and Sh = 5.39 for laminar flow with uniform wall flux [7] (§6.5.2).
 - **Calibration.** The cathode exchange current density, transfer coefficient and electronic resistance are fitted to a Celtec-P1000 MEA at 160 °C with H₂/air stoichiometry 1.2/2.0: 0.95 V at open circuit, 0.648 V at 0.2 A cm⁻² and 0.09 Ω cm² high-frequency resistance [1, 2]. The resulting Tafel slope is about 114 mV per decade.
 - **Cathode catalyst layer.** Protons reach the reaction sites through the acid in the pores, so the layer behaves as a transmission line: a proton resistance R<sub>p</sub> = L<sub>CL</sub>/σ<sub>CL</sub> spread across the thickness, with the charge-transfer resistance and double layer distributed along it [8]. For a uniform interfacial resistance the steady loss is η<sub>p</sub> = 2b ln(sinh ν / ν), with ν² = R<sub>p</sub> i / b and b the Tafel slope per e-fold. This tends to i R<sub>p</sub>/3 at low current and is the exact integral of the transmission line's DC resistance, so the steady model and the impedance below stay consistent. σ<sub>CL</sub> = 0.04 S cm⁻¹ at 160 °C (R<sub>p</sub> ≈ 0.05 Ω cm²) is an assumed value. It costs about 6 mV at 0.4 A cm⁻², and the cathode exchange current density was refitted to keep the calibration point.
 - **Heat sources.** Each heat source is placed in the layer where it is released, following the energy source terms of [7] (Table 3.2):
@@ -144,13 +144,13 @@ Both grids converge at the expected second order (observed p ≈ 2).
 
 | Segments along the channel | Cell voltage (V) | Mean cathode-CL T (°C) | Current non-uniformity σ/ī | GCI voltage | GCI mean T | GCI σ/ī |
 |---|---|---|---|---|---|---|
-| 5 | 0.50457 | 167.185 | 0.1850 | – | – | – |
-| 10 | 0.50450 | 167.196 | 0.1905 | – | – | – |
-| 20 | 0.50452 | 167.199 | 0.1924 | 0.001 % | 0.020 % | 0.646 % |
-| **40** | **0.50453** | **167.200** | **0.1930** | **0.004 %** | **0.005 %** | **0.170 %** |
-| 80 | 0.50453 | 167.201 | 0.1931 | 0.00043 % | 0.001 % | 0.040 % |
-| 160 | 0.50453 | 167.201 | 0.1932 | 0.00009 % | 0.00032 % | 0.010 % |
-| 320 | 0.50453 | 167.201 | 0.1932 | 0.00002 % | 0.00008 % | 0.002 % |
+| 5 | 0.50456 | 167.185 | 0.1849 | – | – | – |
+| 10 | 0.50449 | 167.196 | 0.1904 | – | – | – |
+| 20 | 0.50450 | 167.199 | 0.1923 | 0.001 % | 0.020 % | 0.647 % |
+| **40** | **0.50451** | **167.200** | **0.1929** | **0.004 %** | **0.005 %** | **0.170 %** |
+| 80 | 0.50452 | 167.200 | 0.1930 | 0.00043 % | 0.001 % | 0.040 % |
+| 160 | 0.50452 | 167.201 | 0.1931 | 0.00009 % | 0.00032 % | 0.010 % |
+| 320 | 0.50452 | 167.201 | 0.1931 | 0.00002 % | 0.00008 % | 0.002 % |
 
 | Volumes per layer | Nodes through the cell | Mean cathode-CL rise (K) | Z<sub>th</sub>(0.1 s) (K cm² W⁻¹) | R<sub>th</sub> (K cm² W⁻¹) | GCI rise | GCI Z<sub>th</sub>(0.1 s) | GCI R<sub>th</sub> |
 |---|---|---|---|---|---|---|---|
@@ -179,9 +179,18 @@ At 0.4 A cm⁻²:
 - **Voltage.** The membrane conductivity and the catalyst-layer proton conductivity dominate, as expected, followed by the GDL conductivity through the temperature.
 
 A measurement of the GDL through-plane conductivity under compression, at operating temperature, would therefore remove the largest thermal uncertainty in the model.
-The second table checks the oxygen supply against the Sherwood-number correlation of [7] (§6.5.2).
-The channel boundary layer is a small part of the oxygen path (about 6 %), next to the GDL (10 %) and the phosphoric acid film over the platinum (over 80 %). It still costs about 2 mV at 0.4 A cm⁻² and about 45 mV at 1 A cm⁻², where the cell approaches its limiting current.
-The cathode exchange current density was refitted so the calibration point is unchanged.
+The second table follows the oxygen from the channel to the platinum. The channel boundary layer uses the Sherwood-number correlation of [7] (§6.5.2).
+
+Oxygen enters the GDL only under the channels, but it is consumed over the whole active area, including under the ribs. It must therefore also diffuse sideways through the GDL.
+This is the same problem as the heat spreading in the GDL with the roles of the faces swapped, so the same two-dimensional finite-volume solver is used.
+The open face is now the channel, coupled through its boundary layer, and the ribs are impermeable. The in-plane diffusivity of the GDL is taken as 1.5 times the through-plane value; this is an assumption.
+Following the split of the oxygen transport resistance in [13] (§9.8.6), the channel, GDL and sideways terms form the pressure-dependent part. The acid film over the platinum is the pressure-independent part.
+
+The sideways path adds about 15 s m⁻¹, as much as the through-plane path of the GDL. The film remains the largest term, at about 73 %.
+Under the middle of a rib the oxygen drop from the channel is about twice that under the middle of the channel. At the limiting current the rib centre still carries about 80 % of the local current of the channel centre, because the film resistance is the same everywhere and limits how far the reaction can shift towards the channel.
+The film resistance was reduced from 120 to 106 s m⁻¹, so the total oxygen resistance at the limiting current stays the same as before, and the cathode exchange current density was refitted. The polarisation curve is unchanged within 3 mV up to 1 A cm⁻².
+The split matters at high current: at 1 A cm⁻² the sideways path costs about 57 mV against the same film. Over an in-plane diffusivity ratio of 1–3, the voltage at 1 A cm⁻² moves by 75 mV.
+The 2-D grid converges at about the expected order (GCI below 0.1 %). Separating the two parts experimentally needs limiting currents at several oxygen fractions and pressures, as in [13].
 
 <div id="fuelcell-sens"></div>
 
@@ -279,10 +288,10 @@ The two diagnoses complement each other: the polarisation curve separates ECSA l
 
 ## Limits of the model
 
-The steady model is one-dimensional through the thickness: it resolves the rib/channel pattern only through the heat-spreading resistance in the GDL, liquid water (there is none at 160 °C) or phosphoric acid migration, and the thermal properties are typical literature values rather than measurements on our cells.
+The steady model is one-dimensional through the thickness. It sees the rib/channel pattern only through two spreading resistances in the GDL, one for heat and one for oxygen. It does not include liquid water (there is none at 160 °C) or phosphoric acid migration, and the thermal properties are typical literature values rather than measurements on our cells.
 The impedance is a small-signal linearisation: it treats the heat sources and the coolant as quasi-static and does not include the inductance of the cables or the test rig.
 The cathode catalyst layer is a linear transmission line with a uniform reaction rate across its thickness. This holds while ν² = R<sub>p</sub> i / b stays below about 1, which with the default R<sub>p</sub> means up to about 1 A cm⁻². Proton transport in the anode catalyst layer is not resolved.
-The in-plane spreading of heat to the ribs is resolved; the matching spreading of oxygen from under the channels to under the ribs, and the different compression of the GDL under the ribs and the channels, are not.
+The spreading of heat and oxygen between channel and rib enters only as resistances. For oxygen the resistance comes from the solution at the limiting current, where the film turns the catalyst layer into a uniform linear sink. Below the limit the true distribution lies between that and uniform current; the two resistances differ by about 2 %. The different compression of the GDL under the ribs and the channels is not included.
 Thermal properties are taken as independent of temperature.
 It is a calibrated engineering model for trends and design studies, not a validated prediction for a specific stack.
 
@@ -300,6 +309,7 @@ It is a calibrated engineering model for trends and design studies, not a valida
 10. S. Kjelstrup, P. J. S. Vie, L. Akyalçın, P. Zefaniya, J. G. Pharoah and O. S. Burheim, "The Seebeck coefficient and the Peltier effect in a polymer electrolyte membrane cell with two hydrogen electrodes", *Electrochimica Acta* 99 (2013) 166–175.
 11. H. Sadeghifar, N. Djilali and M. Bahrami, "Effect of polytetrafluoroethylene (PTFE) and micro porous layer (MPL) on thermal conductivity of fuel cell gas diffusion layers: modeling and experiments", *Journal of Power Sources* 248 (2014) 632–641.
 12. Q. Wang, F. Tang, B. Li, H. Dai, J. P. Zheng, C. Zhang and P. Ming, "Study on the thermal transient of cathode catalyst layer in proton exchange membrane fuel cell under dynamic loading with a two-dimensional model", *Chemical Engineering Journal* 433 (2022) 133667.
+13. M. Cimenti and J. Stumper, "Voltage loss breakdown in PEM fuel cells", in J. Jankovic and J. Stumper (eds), *PEM Fuel Cells: Characterization and Modeling*, De Gruyter, Berlin (2023), ch. 9.
 
 {% include section.html %}
 

@@ -8,8 +8,9 @@
 //   eta_c  Tafel ORR kinetics in H3PO4, first order in O2 at the catalyst, Arrhenius exchange current,
 //          with the H2 crossover current adding to the ORR rate (sets the open-circuit voltage)
 //   eta_a  symmetric Butler-Volmer HOR
-//   p_O2 at the catalyst = channel value x (1 - i/i_lim); i_lim from Bruggeman-corrected gas diffusion
-//          through the GDL in series with an effective O2 transport resistance of the H3PO4 film
+//   p_O2 at the catalyst = channel value x (1 - i/i_lim); i_lim from the channel boundary layer (Sherwood) and
+//          Bruggeman-corrected diffusion through the GDL, solved in 2-D over half a channel pitch so that O2 also
+//          spreads sideways to under the ribs (o2Gdl2D), in series with an effective resistance of the H3PO4 film
 //   R_mem  PBI/H3PO4 membrane, Arrhenius conductivity
 //   eta_p  proton transport through the cathode CL (linear transmission line, uniform interfacial resistance):
 //          eta_p = 2 b ln(sinh ν / ν), ν² = R_p (i + i_X) / b, which tends to i R_p / 3 when ν is small;
@@ -39,7 +40,7 @@ export const DEFAULTS = {
   xH2Oin: 0.01, // water mole fraction in the inlet air (ambient air, not humidified)
   area: 50, // active area, cm²
   // electrochemistry (cathode i0 and R_el calibrated, see CALIBRATION)
-  i0ref: 1.687e-5, // cathode exchange current density at 160 °C and p_O2 = 0.21 atm, A/cm² (geometric)
+  i0ref: 1.688e-5, // cathode exchange current density at 160 °C and p_O2 = 0.21 atm, A/cm² (geometric)
   EaORR: 72400, // J/mol, ORR on Pt in H3PO4
   alphaC: 0.754, // cathode transfer coefficient (Tafel slope ~114 mV/dec at 160 °C)
   iX: 0.004, // H2 crossover current, A/cm²
@@ -50,7 +51,7 @@ export const DEFAULTS = {
   Rel: 0.0314, // electronic and contact resistance, ohm cm²
   Lgdl: 300e-6, // m
   epsGdl: 0.6,
-  Rfilm: 120, // s/m, O2 transport resistance of the H3PO4 film in the cathode CL
+  Rfilm: 106, // s/m, O2 transport resistance of the H3PO4 film in the cathode CL
   // thermal
   hCool: 3000, // W/(m² K), referred to the active area, each side
   Ccool: 4.0, // coolant heat-capacity rate per cell, W/K (e.g. ~1.8 g/s of heat-transfer oil)
@@ -73,6 +74,8 @@ export const DEFAULTS = {
   pitch: 2.4e-3, // channel + rib pitch, m (1.2 mm channels and 1.2 mm lands [Vang et al. 2015])
   gdlAniso: 5, // GDL in-plane / through-plane thermal conductivity ratio ("several times higher", Shams & Ghasabehi 2025, §10.3.2; assumed 5)
   spread: true, // resolve heat spreading in the GDL from under the channels to the ribs (2-D, see spreadingGdl)
+  spreadO2: true, // resolve O2 spreading in the GDL from under the channels to under the ribs (2-D, see o2Gdl2D)
+  gdlDAniso: 1.5, // GDL in-plane / through-plane effective diffusivity ratio (assumed)
   Sh: 5.39, // Sherwood number for laminar channel flow, uniform wall flux (Shams & Ghasabehi 2025, §6.5.2)
 };
 
@@ -93,31 +96,35 @@ function layerProps(P) {
   };
 }
 
-// ------------------------------------------------------------------ in-plane heat spreading in the GDL
-// Heat leaves the catalyst layer over the whole area but enters the plate only through the ribs, so it must
-// spread sideways in the GDL. A 2-D finite-volume solve over half a channel pitch (channel centre to rib
-// centre, symmetric sides) with anisotropic conductivity, uniform flux from the CL, the rib contact resistance
-// as a Robin condition and an adiabatic channel gives the total resistance R_2D; the spreading resistance is
-// what the 1-D ladder misses: R_sp = R_2D − L/k_tp − R_c/f_rib (K m²/W, per active area).
-// Grid: 32m × 8m cells; m = 4 is used (GCI below 0.5 % for anisotropy ratios 1–10, see the page).
-const spCache = new Map();
-export function spreadingGdl(P, m = 4) {
-  const kTP = P.kGdl, kIP = P.kGdl * P.gdlAniso, L = P.Lgdl, Rc = P.RcTh, fRib = P.fRib;
-  const key = [kTP, kIP, L, Rc, fRib, P.pitch, m].join();
-  if (spCache.has(key)) return spCache.get(key);
-  const P2 = P.pitch / 2, xr = (1 - fRib) * P2; // channel half-width, then the rib half-width
+// ------------------------------------------------------------------ in-plane spreading in the GDL (heat and O2)
+// Heat leaves the catalyst layer over the whole area but enters the plate only through the ribs, and oxygen enters
+// the GDL only under the channels but is consumed over the whole area, so both must spread sideways in the GDL.
+// One 2-D finite-volume solver serves both: half a channel pitch (channel centre to rib centre, symmetric sides),
+// anisotropic conductivity (or diffusivity), a Robin condition on the open part of the top face (the rib contact for
+// heat, the channel boundary layer for O2) and no flux on the rest. With a uniform flux from the CL side it returns
+// the total resistance R_2D = mean CL-side potential / flux; with a Robin sink on the CL side (o.gBot) it returns
+// R_2D = 1 / mean flux for a unit potential at the open face, minus the sink resistance.
+// Grid: 32m × 8m cells; m = 4 is used (GCI below 0.5 %, see the page).
+export function solve2D(o, m = 4) {
+  const { L, kTP, kIP, P2, xOpen0, xOpen1, gOpen } = o; // open part of the top face: xOpen0 ≤ x ≤ xOpen1, conductance gOpen per area
   const nx = 32 * m, ny = 8 * m, dx = P2 / nx, dy = L / ny, N = nx * ny;
   const gx = (kIP * dy) / dx, gy = (kTP * dx) / dy;
-  const gTop = new Float64Array(nx);
-  for (let i = 0; i < nx; i++) { const a = i * dx, ov = Math.max(0, Math.min(a + dx, P2) - Math.max(a, xr)) / dx; gTop[i] = (ov * dx) / (dy / (2 * kTP) + Rc); }
+  const gTop = new Float64Array(nx), gB = new Float64Array(nx);
+  for (let i = 0; i < nx; i++) {
+    const a = i * dx, ov = Math.max(0, Math.min(a + dx, xOpen1) - Math.max(a, xOpen0)) / dx;
+    gTop[i] = (ov * dx) / (dy / (2 * kTP) + 1 / gOpen);
+    if (o.gBot) gB[i] = dx / (dy / (2 * kTP) + 1 / o.gBot);
+  }
   const diag = new Float64Array(N);
-  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) diag[j * nx + i] = (i > 0 ? gx : 0) + (i < nx - 1 ? gx : 0) + (j > 0 ? gy : 0) + (j < ny - 1 ? gy : 0) + (j === ny - 1 ? gTop[i] : 0);
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) diag[j * nx + i] = (i > 0 ? gx : 0) + (i < nx - 1 ? gx : 0) + (j > 0 ? gy : 0) + (j < ny - 1 ? gy : 0) + (j === ny - 1 ? gTop[i] : 0) + (j === 0 ? gB[i] : 0);
   const Av = (x, y) => { for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const k = j * nx + i; let v = diag[k] * x[k]; if (i > 0) v -= gx * x[k - 1]; if (i < nx - 1) v -= gx * x[k + 1]; if (j > 0) v -= gy * x[k - nx]; if (j < ny - 1) v -= gy * x[k + nx]; y[k] = v; } };
-  const b = new Float64Array(N); for (let i = 0; i < nx; i++) b[i] = dx; // unit flux into the bottom (CL side) faces
+  const b = new Float64Array(N);
+  if (o.gBot) for (let i = 0; i < nx; i++) b[(ny - 1) * nx + i] = gTop[i]; // unit potential behind the open face
+  else for (let i = 0; i < nx; i++) b[i] = dx; // unit flux into the CL-side faces
   const x = new Float64Array(N), r = Float64Array.from(b), z = new Float64Array(N), p = new Float64Array(N), Ap = new Float64Array(N);
   for (let k = 0; k < N; k++) { z[k] = r[k] / diag[k]; p[k] = z[k]; }
-  let rz = 0; for (let k = 0; k < N; k++) rz += r[k] * z[k];
-  const bn = Math.sqrt(nx) * dx;
+  let rz = 0, bn = 0; for (let k = 0; k < N; k++) { rz += r[k] * z[k]; bn += b[k] * b[k]; }
+  bn = Math.sqrt(bn);
   for (let it = 0; it < 20000; it++) { // Jacobi-preconditioned conjugate gradients
     Av(p, Ap); let pAp = 0; for (let k = 0; k < N; k++) pAp += p[k] * Ap[k];
     const al = rz / pAp; let rn = 0;
@@ -126,12 +133,39 @@ export function spreadingGdl(P, m = 4) {
     let rz2 = 0; for (let k = 0; k < N; k++) { z[k] = r[k] / diag[k]; rz2 += r[k] * z[k]; }
     const be = rz2 / rz; rz = rz2; for (let k = 0; k < N; k++) p[k] = z[k] + be * p[k];
   }
-  let Tb = 0; for (let i = 0; i < nx; i++) Tb += (x[i] + dy / (2 * kTP)) * dx;
-  Tb /= P2;
-  const out = { R2D: Tb, Rsp: Math.max(0, Tb - L / kTP - Rc / fRib), nx, ny };
-  if (spCache.size > 200) spCache.clear();
-  spCache.set(key, out);
-  return out;
+  const xc = Array.from({ length: nx }, (_, i) => (i + 0.5) * dx);
+  if (o.gBot) { // local flux into the CL face, per area
+    const fl = Array.from({ length: nx }, (_, i) => (gB[i] * x[i]) / dx), Nm = fl.reduce((a, v) => a + v, 0) / nx;
+    return { R2D: 1 / Nm - 1 / o.gBot, nx, ny, xc, prof: fl.map((v) => v / Nm) };
+  }
+  const bot = Array.from({ length: nx }, (_, i) => x[i] + dy / (2 * kTP)); // CL-face potential for a unit flux
+  return { R2D: bot.reduce((a, v) => a + v, 0) / nx, nx, ny, xc, prof: bot };
+}
+const spCache = new Map();
+const cached = (key, f) => { if (spCache.has(key)) return spCache.get(key); if (spCache.size > 300) spCache.clear(); const v = f(); spCache.set(key, v); return v; };
+// heat: open face = ribs (contact resistance R_c), K m²/W per active area; R_sp = R_2D − L/k_tp − R_c/f_rib
+export function spreadingGdl(P, m = 4) {
+  const kTP = P.kGdl, L = P.Lgdl, Rc = P.RcTh, fRib = P.fRib, P2 = P.pitch / 2;
+  return cached(["h", kTP, P.gdlAniso, L, Rc, fRib, P.pitch, m].join(), () => {
+    const r = solve2D({ L, kTP, kIP: kTP * P.gdlAniso, P2, xOpen0: (1 - fRib) * P2, xOpen1: P2, gOpen: 1 / Rc }, m);
+    return { R2D: r.R2D, Rsp: Math.max(0, r.R2D - L / kTP - Rc / fRib), nx: r.nx, ny: r.ny };
+  });
+}
+// O2: open face = channel (boundary layer h_m = Sh D / D_h), GDL effective diffusivity ε^1.5 D through-plane and
+// gdlDAniso times that in-plane. All conductances scale with the binary diffusivity D, so the solve is done once for
+// D = 1 and scaled: R(T) = R̂ / D(T). Returns s/m per active area for D = 1 m²/s: the 2-D channel+GDL resistance (uniform
+// consumption, and with the acid-film resistance as a Robin sink), and its 1-D counterpart.
+export function o2Gdl2D(P, m = 4) {
+  return cached(["o", P.p, P.Lgdl, P.epsGdl, P.gdlDAniso, P.fRib, P.pitch, P.hCh, P.Sh, P.Rfilm, m].join(), () => {
+    const P2 = P.pitch / 2, w = (1 - P.fRib) * P.pitch, Dh = (2 * w * P.hCh) / (w + P.hCh), kTP = Math.pow(P.epsGdl, 1.5);
+    const base = { L: P.Lgdl, kTP, kIP: kTP * P.gdlDAniso, P2, xOpen0: 0, xOpen1: (1 - P.fRib) * P2, gOpen: P.Sh / Dh };
+    const Dref = dO2(443.15, P.p); // the acid-film sink is put in D = 1 units at 170 °C; its weak T dependence is ignored
+    const uni = solve2D(base, m), lim = solve2D({ ...base, gBot: 1 / (P.Rfilm * Dref) }, m);
+    const R1D = P.Lgdl / kTP + Dh / P.Sh / (1 - P.fRib);
+    // profiles across the half pitch (x from the channel centre): O2 drop at the CL face for uniform consumption
+    // (s/m at D = 1) and the local O2 flux at the limiting current relative to its mean
+    return { R2D: uni.R2D, R2Dlim: lim.R2D, R1D, nx: uni.nx, ny: uni.ny, xc: uni.xc, drop: uni.prof, fluxLim: lim.prof, xOpen: (1 - P.fRib) * P2 };
+  });
 }
 const rSpread = (P) => (P.spread ? spreadingGdl(P).Rsp : 0);
 
@@ -241,9 +275,13 @@ export function rChannel(P, T) {
   return Dh / (P.Sh * dO2(T, P.p)) / (1 - P.fRib);
 }
 const rGdlO2 = (P, T) => P.Lgdl / (Math.pow(P.epsGdl, 1.5) * dO2(T, P.p));
+// channel boundary layer plus GDL, s/m: 2-D with O2 spreading from under the channels to under the ribs, or 1-D
+const rGas = (P, T, lim) => (P.spreadO2 && P.Sh ? (lim ? o2Gdl2D(P).R2Dlim : o2Gdl2D(P).R2D) / dO2(T, P.p) : rChannel(P, T) + rGdlO2(P, T));
+// At the limiting current the O2 at the Pt is zero everywhere, so the film acts as a uniform linear sink and the
+// consumption shifts towards the channel: the 2-D solve with that Robin sink (R2Dlim) is exact there.
 function iLim(P, T, pO2) {
   const c = (pO2 * 101325) / (RG * T); // mol/m³
-  return (4 * F * c) / (rChannel(P, T) + rGdlO2(P, T) + P.Rfilm) / 1e4; // A/cm²
+  return (4 * F * c) / (rGas(P, T, true) + P.Rfilm) / 1e4; // A/cm²
 }
 
 // local voltage for current density i at local state s (temperatures and partial pressures)
@@ -725,7 +763,7 @@ function linearise(res) {
       // q_clC contains −E i and +η_c i, with ∂E/∂x_O2 = Ep p, ∂η_c/∂x_O2 = βp p, ∂E/∂x_H2O = Ew p
       Sx: sourceVector(mesh, { clC: -1e4 * i * P.p * (Ep - betaP), contactA: 0, contactC: 0 }), Sw: sourceVector(mesh, { clC: -1e4 * i * P.p * Ew, contactA: 0, contactC: 0 }),
       nIn, xIn: xPrev, xOut, wIn: wPrev, wOut, r, kr, Ng: (P.p * 101325 * Aseg * P.hCh * (1 - P.fRib)) / (RG * Tgc), tauD: (P.epsGdl * P.Lgdl ** 2) / (Math.pow(P.epsGdl, 1.5) * dO2(Tgc, P.p)),
-      wGdl: (rChannel(P, Tgc) + rGdlO2(P, Tgc)) / (rChannel(P, Tgc) + rGdlO2(P, Tgc) + P.Rfilm) }; // channel boundary layer lumped with the GDL Warburg
+      wGdl: rGas(P, Tgc) / (rGas(P, Tgc) + P.Rfilm) }; // channel boundary layer lumped with the GDL Warburg
     nIn += r; xPrev = xOut; wPrev = wOut;
     return out;
   });
