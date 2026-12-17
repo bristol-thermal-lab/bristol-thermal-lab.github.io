@@ -207,6 +207,10 @@ tr.tot:last-child td{border-bottom:0}
   <div class="row"><label>Coolant inlet</label><input id="Ti" type="range" min="20" max="50" step="1" value="45"><output id="Tio"></output></div>
   <div class="row"><label>Flow rate</label><input id="Fl" type="range" min="0.8" max="5.0" step="0.1" value="2.0"><output id="Flo"></output></div>
   <div class="row"><label>Diamond k</label><input id="kd" type="range" min="500" max="2200" step="50" value="1500"><output id="kdo"></output></div>
+  <h2>Model uncertainty</h2>
+  <div class="row"><label>Convection h</label><input id="hm" type="range" min="0.7" max="1.2" step="0.01" value="1.0"><output id="hmo"></output></div>
+  <div class="row"><label>Zoning effect</label><input id="ze" type="range" min="0" max="1" step="0.05" value="1.0"><output id="zeo"></output></div>
+  <div class="note">h multiplier on the Shah &amp; London closure (calibration against measured MMC data gave 0.9–1.0). Zoning effect scales the assumed flow steering: 0% = uniform plate, 100% = design intent.</div>
 
   <table id="res"></table>
   <div class="eval-card" id="evalSummary">Evaluating the cold plate…</div>
@@ -908,7 +912,7 @@ function makeSolver(cfg) {
 
   return { nx, nz, nc, reg, dieId, hbmId, inCH, zoneType, cx, cz, solve };
 
-  function solve(arch, cpMode, p, T0) {
+  function solve(arch, cpMode, p, T0, Tf0) {
     const wp = waterProps(p.Tin + 6);
     const Qm3s = p.flow / 60000;
     const mcpTot = Qm3s * wp.rho * wp.cp; // total heat-capacity rate, W/K
@@ -927,7 +931,9 @@ function makeSolver(cfg) {
     const Lseg = Lch / nSeg;
     const Leff = isMMC ? Lseg * 0.86 : Lseg;
     const { Po, NuFd } = rectDuctCorrelations(wc, hf);
-    const geom = { wc, tf, hf, pitch, Dh, Lseg, Leff, Po, NuFd, impBoost: isMMC ? 1.12 : 1.0 };
+    // h multiplier (default 1.0). Earlier versions applied a fixed 1.12 'MMC turn' enhancement; a calibration of the same
+    // Shah & London + developing-flow closure against measured MMC data (van Erp 2020 via Zhang & Guo 2022) gave 0.9-1.0.
+    const geom = { wc, tf, hf, pitch, Dh, Lseg, Leff, Po, NuFd, impBoost: p.hMul ?? 1.0 };
 
     // split the chamber into nSeg paths along x; list each path's grid columns from inlet to outlet
     const chCols = [];
@@ -974,7 +980,9 @@ function makeSolver(cfg) {
           const fDie = nDie / nTot;
           const fHbm = nHbm / nTot;
           // die zone fully open, HBM zone partly open, mold border almost closed (small leakage)
-          w = 0.04 + 0.96 * fDie + 0.24 * fHbm;
+          // zoning effectiveness e: 1 = full design intent, 0 = no better than a uniform plate
+          const e = p.zoneEff ?? 1.0;
+          w = (1 - e) + e * (0.04 + 0.96 * fDie + 0.24 * fHbm);
         }
         flowW[s * nR + rIdx] = w;
         wSum += w;
@@ -1127,6 +1135,7 @@ function makeSolver(cfg) {
 
     // 5. coolant temperature along each channel (exact exponential update, stable at any flow)
     const Tf = new Float64Array(nc).fill(p.Tin);
+    if (Tf0 && Tf0.length === nc) for (let c = 0; c < nc; c++) if (inCH[c] && isFinite(Tf0[c])) Tf[c] = Tf0[c];
     const TfNew = new Float64Array(nc).fill(p.Tin);
     let tfMax = p.Tin, tfOutMean = p.Tin;
 
@@ -1183,8 +1192,12 @@ function makeSolver(cfg) {
       }
     };
 
-    let iters = 0;
-    for (let outer = 0; outer < 6; outer++) {
+    // Outer loop: conduction solve, then coolant march. Until v2 (Dec 2026) this ran a fixed 6 outer iterations with
+    // relaxation 0.65, which stopped with only ~82% of the heat in the coolant (hottest junction ~2 K and HBM ~4 K low).
+    // It now runs until the coolant energy balance closes to 0.3% (and at least 4 iterations), up to 60.
+    const Qsrc = q.reduce((a, v) => a + v, 0);
+    let iters = 0, outerDone = 0, eBal = 0;
+    for (let outer = 0; outer < 60; outer++) {
       for (let n = 0; n < N; n++) {
         const g = gC[n];
         b[n] = q[n] + (g ? g * Tf[n - top] : 0);
@@ -1224,7 +1237,10 @@ function makeSolver(cfg) {
         rz = rz2;
         for (let n = 0; n < N; n++) pp[n] = z[n] + be * pp[n];
       }
-      updateFluid(x, outer === 0 ? 0.75 : 0.65);
+      updateFluid(x, 1.0);
+      outerDone = outer + 1;
+      eBal = mcpTot * (tfOutMean - p.Tin) / Qsrc;
+      if (outer >= 3 && Math.abs(1 - eBal) < 0.003) break;
     }
 
     // 7. temperature fields and key results
@@ -1253,7 +1269,7 @@ function makeSolver(cfg) {
       dPch, dPman, dPport, dPtot, pumpW,
       dieFlowShare, hbmFlowShare,
       Lseg: Lseg * 1e3, Dh: Dh * 1e6,
-      iters, N
+      iters, N, outer: outerDone, eBal
     };
   }
 }
@@ -1303,7 +1319,7 @@ function buildPowerMap(SOL, p) {
 
 /* ==================== 10. Temperature maps and solve scheduling ==================== */
 const SOL = makeSolver({ dx: 6e-4 });
-const TP = { P: 2300, peak: 770, Tin: 45, flow: 2.0, kd: 1500, map: 'off' };
+const TP = { P: 2300, peak: 770, Tin: 45, flow: 2.0, kd: 1500, hMul: 1.0, zoneEff: 1.0, map: 'off' };
 const RES = {}; // key: `${arch}_${cpMode}`
 let solveTok = 0;
 const clipZ = new THREE.Plane(new THREE.Vector3(0, 0, -1), 1e9);
@@ -1359,7 +1375,7 @@ function paintMap(pl, vals, mask, lo, hi) {
 function getSolverParams() {
   const p = {
     P: TP.P, Phbm: 30, peak: TP.peak, Tin: TP.Tin, flow: TP.flow, kd: TP.kd,
-    M: S.M, Rb: 2e-7, Rt1: 2e-6, Rt2: 3e-6
+    M: S.M, Rb: 2e-7, Rt1: 2e-6, Rt2: 3e-6, hMul: TP.hMul, zoneEff: TP.zoneEff
   };
   p.qmap = buildPowerMap(SOL, p);
   return p;
@@ -1389,7 +1405,7 @@ function runSolve() {
       const key = `${a}_${cm}`;
       const t0 = performance.now();
       const prev = RES[key] ? RES[key].x : null;
-      const res = SOL.solve(a, cm, p, prev);
+      const res = SOL.solve(a, cm, p, prev, RES[key] ? RES[key].Tf : null);
       res.ms = performance.now() - t0;
       res.p = p;
       RES[key] = res;
@@ -1456,7 +1472,7 @@ function renderResults() {
       `• Long 41 mm channels limit h<sub>eff</sub> to <b>${(r.heff / 1000).toFixed(0)} kW/m²K</b>, and water warmed by the compute dies flows on over the outer HBM4, which runs warmer (<b>${r.hmax.toFixed(1)} °C</b>).`;
   }
   $('#evalSummary').innerHTML = evalHtml;
-  $('#solnote').textContent = `${(r.N / 1000).toFixed(0)}k nodes on a 0.6 mm grid, PCG ${r.iters} iterations, ${r.ms.toFixed(0)} ms. Bottom (substrate) side adiabatic.`;
+  $('#solnote').textContent = `${(r.N / 1000).toFixed(0)}k nodes on a 0.6 mm grid, PCG ${r.iters} iterations in ${r.outer} coolant passes (energy balance ${(r.eBal * 100).toFixed(1)}%), ${r.ms.toFixed(0)} ms. Bottom (substrate) side adiabatic.`;
 }
 
 function showMap() {
@@ -1832,7 +1848,9 @@ const TPin = {
   pk: ['peak', v => v + ' W/cm²'],
   Ti: ['Tin', v => v + ' °C'],
   Fl: ['flow', v => v.toFixed(1) + ' L/min'],
-  kd: ['kd', v => v + ' W/mK']
+  kd: ['kd', v => v + ' W/mK'],
+  hm: ['hMul', v => '×' + v.toFixed(2)],
+  ze: ['zoneEff', v => (v * 100).toFixed(0) + '%']
 };
 let deb = null;
 for (const id in TPin) {

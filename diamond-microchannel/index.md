@@ -43,7 +43,7 @@ The field buttons at the bottom switch between temperature, velocity, pressure, 
 | Coolant | Water, 50 % ethylene glycol–water or HFE-7100; mean channel velocity; inlet temperature | Reynolds number and flow regime, coolant temperature rise, pumping power |
 | Geometry | Sink material (diamond, SiC, Cu, AlN, Si); channel count, width and depth; base thickness | Fin efficiency, area enhancement, spreading length $\lambda = \sqrt{k\_s t / U}$ |
 | Heat | GPU + HBM, two dies in series along the flow, single hotspot, uniform, or your own hotspots placed by clicking the model | How upstream dies pre-heat the coolant for downstream ones |
-| Package | Die material (Si, SiC, GaN, β-Ga₂O₃) and thickness; TIM type or resistance | The thermal budget bar: which layer sets the junction temperature |
+| Package | Die material (Si, SiC, GaN, β-Ga₂O₃) and thickness; TIM type or resistance, including a grown or surface-activated-bonded die-to-diamond interface | The thermal budget bar: which layer sets the junction temperature |
 | Optimise | Pressure-drop limit and allowable junction temperature | A 110-design sweep of channel count × depth, each a full conjugate solve, plotted against pumping power |
 
 ## The model
@@ -62,7 +62,7 @@ $$
 
 The die conducts sideways only within its own footprint, so separate dies do not share heat through the die layer. HBM stacks use an effective through-stack conductivity of 60 W m⁻¹ K⁻¹ over 720 µm.
 
-**Coolant.** Each row of cells owns its share of channels. The fluid temperature is marched from inlet to outlet by an energy balance, so channels under a hotspot run hotter than their neighbours. The planes and the coolant are relaxed together by successive over-relaxation until the largest change per sweep is below 4 × 10⁻⁴ K.
+**Coolant.** Each row of cells owns its share of channels. The fluid temperature is marched from inlet to outlet by an energy balance, so channels under a hotspot run hotter than their neighbours. The planes and the coolant are relaxed together by successive over-relaxation until the largest change per sweep is below 1 × 10⁻⁴ K, at which point the heat carried off by the coolant matches the heat generated to within about 0.3 %.
 
 **Thermal budget.** At the hottest junction cell the rise above the inlet is split into the coolant temperature rise, convection plus base conduction, the TIM and the die. The TIM and die shares are divided in proportion to their 1D resistances.
 
@@ -145,3 +145,7 @@ The leakage model is deliberately simple: linear in voltage and exponential in t
 ## Limits
 
 This is a reduced-order model for exploring trends. It assumes single-phase flow with constant fluid properties, equal flow in every channel, no conduction along the fluid, and no heat loss from the outside of the package. The warning for onset of nucleate boiling compares the wall temperature with the saturation temperature at 1 atm; it does not model boiling. The drawing exaggerates the vertical scale by about three times. Check final designs with a full 3D conjugate CFD model and with measurements.
+
+**Update, December 2026.** The iterative solver used to stop at a change of 2 × 10⁻³ K per sweep, which left about 4 % of the heat unaccounted for and read the default junction about 1 K low. The tolerance is now 1 × 10⁻⁴ K, and the default result of 71.2 °C agrees with the RC network below. The interface resistance can now go down to 0.00005 K·cm²/W (5 m²K/GW), with a GROWN / SAB preset of 0.0003 K·cm²/W. This range covers GaN grown on, or surface-activated-bonded to, diamond: measured values span about 2–40 m²K/GW, and weak van der Waals bonds reach about 220 m²K/GW.
+
+The Shah & London closure with a developing-flow term has been checked against measured data for an embedded manifold microchannel device ([van Erp et al. 2020](https://doi.org/10.1038/s41586-020-2666-1), via the unit-cell model of [Zhang & Guo 2022](https://doi.org/10.1016/j.ijheatmasstransfer.2021.122476)). The best-fit multiplier on h was 0.9–1.0. In that manifold geometry the hotspot also saw coolant close to the outlet temperature. That effect belongs to manifold flow and does not apply to the straight channels modelled here, where the coolant temperature is marched cell by cell.

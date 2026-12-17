@@ -163,10 +163,10 @@ input[type=range]::-moz-range-thumb{width:12px;height:12px;border-radius:50%;bac
 <div class="seg" data-key="die"><button data-v="si">Si</button><button data-v="sic">SiC</button><button data-v="gan">GaN</button><button data-v="ga2o3">β-Ga₂O₃</button></div>
 <div class="row"><div class="t"><span>Die thickness (junction → backside)</span><output data-for="td"></output></div><input type="range" data-key="td" min="50" max="800" step="10"/></div>
 <div class="h"><span>THERMAL INTERFACE</span><strong>R″<sub>TIM</sub></strong></div>
-<div class="seg" data-key="tim"><button data-v="dbond">DIRECT BOND</button><button data-v="solder">In SOLDER</button><button data-v="lm">LIQ. METAL</button><button data-v="pcm">PCM</button><button data-v="grease">GREASE</button><button data-v="pad">GAP PAD</button></div>
-<div class="row"><div class="t"><span>TIM resistance (log scale)</span><output data-for="lR"></output></div><input type="range" data-key="lR" min="-2.7" max="0" step="0.01"/></div>
+<div class="seg" data-key="tim"><button data-v="grown">GROWN / SAB</button><button data-v="dbond">DIRECT BOND</button><button data-v="solder">In SOLDER</button><button data-v="lm">LIQ. METAL</button><button data-v="pcm">PCM</button><button data-v="grease">GREASE</button><button data-v="pad">GAP PAD</button></div>
+<div class="row"><div class="t"><span>TIM or interface resistance (log scale)</span><output data-for="lR"></output></div><input type="range" data-key="lR" min="-4.3" max="0" step="0.01"/></div>
 <div class="ro" id="roPkg"></div>
-<p class="note">Junction layer: the die conducts sideways (k<sub>d</sub>·t<sub>d</sub>) and couples to the sink top through g = 1/(t<sub>d</sub>/k<sub>d</sub> + R″<sub>TIM</sub>). Heat is generated at the junction under the cold plate (back-side cooled flip-chip). HBM stacks use an effective through-stack k of 60 W/m·K over 720 µm. Separate dies do not conduct to each other.</p>
+<p class="note">Junction layer: the die conducts sideways (k<sub>d</sub>·t<sub>d</sub>) and couples to the sink top through g = 1/(t<sub>d</sub>/k<sub>d</sub> + R″<sub>TIM</sub>). Heat is generated at the junction under the cold plate (back-side cooled flip-chip). HBM stacks use an effective through-stack k of 60 W/m·K over 720 µm. Separate dies do not conduct to each other. For a die grown on or bonded straight to diamond, use GROWN / SAB: measured GaN–diamond interfaces span about 0.00002–0.0004 K·cm²/W (2–40 m²K/GW), and weakly bonded ones reach 0.002 K·cm²/W.</p>
 </div>
 
 <div class="pane" id="p-opt">
@@ -274,7 +274,7 @@ const PRESETS={
  custom:{r:[{x:0,y:0,w:12,h:7,f:1,t:'DIE'}],g:[]}
 };
 const DIES={si:{n:'Si',k:130},sic:{n:'SiC',k:370},gan:{n:'GaN',k:130},ga2o3:{n:'β-Ga₂O₃',k:15}};
-const TIMS={dbond:{n:'Direct bond',R:.003},solder:{n:'Indium solder',R:.02},lm:{n:'Liquid metal',R:.035},pcm:{n:'Phase-change',R:.08},grease:{n:'Grease',R:.15},pad:{n:'Gap pad',R:.5}};
+const TIMS={grown:{n:'Grown / SAB interface',R:.0003},dbond:{n:'Direct bond',R:.003},solder:{n:'Indium solder',R:.02},lm:{n:'Liquid metal',R:.035},pcm:{n:'Phase-change',R:.08},grease:{n:'Grease',R:.15},pad:{n:'Gap pad',R:.5}};
 const HBMK=60,HBMT=720; // effective through-stack k (W/m·K) and height (µm) of an 8-high HBM stack
 const DEF={fluid:'water',u:1.0,Tin:25,mat:'diamond',N:30,wc:200,Hc:400,tb:300,preset:'gpu',q:120,hs:3,spots:[],dpLim:50,Tlim:105,die:'si',td:300,tim:'solder',lR:Math.log10(.02)};
 let S=structuredClone(DEF);
@@ -337,7 +337,7 @@ class Field{
  march(){const{nx,ny,T,Tf,uA,mc}=this,r=uA/(2*mc);let out=0;
   for(let j=0;j<ny;j++){let Tc=this.Tin;for(let i=0;i<nx;i++){const k=j*nx+i;const tf=(Tc+r*T[k])/(1+r);Tf[k]=tf;Tc=2*tf-Tc}out+=Tc}this.Tout=out/ny}
  step(n){let d=0;for(let s=0;s<n;s++){d=this.sweep();if(s%3===2)this.march()}this.march();this.res=d;return d}
- solve(){for(let it=0;it<5000;it+=6){if(this.step(6)<2e-3&&it>30)break}}
+ solve(){for(let it=0;it<20000;it+=6){if(this.step(6)<1e-4&&it>30)break}} // v2: 1e-4 K (was 2e-3, which left ~4% of the heat unaccounted)
  stats(){const{nx,ny,T,Tf,Tj}=this;let mx=-1e9,ms=-1e9,km=0;for(let k=0;k<T.length;k++){if(Tj[k]>mx){mx=Tj[k];km=k}if(T[k]>ms)ms=T[k]}
   const pw=new Float32Array(nx),pm=new Float32Array(nx),pf=new Float32Array(nx),pj=new Float32Array(nx);
   for(let i=0;i<nx;i++){let a=-1e9,b=0,c=0,e=-1e9;for(let j=0;j<ny;j++){const k=j*nx+i;if(T[k]>a)a=T[k];if(Tj[k]>e)e=Tj[k];b+=T[k];c+=Tf[k]}pw[i]=a;pm[i]=b/ny;pf[i]=c/ny;pj[i]=e}
@@ -488,7 +488,7 @@ function cmap(t,o){t=Math.min(1,Math.max(0,t))*4;const i=Math.min(3,t|0),f=t-i,a
 const css3=t=>{const c=cmap(t,[0,0,0]);return`rgb(${c.map(v=>v*255|0)})`};
 
 /* ================= UI binding ================= */
-const FMT={td:v=>v+' µm',lR:v=>(10**v<.01?(10**v).toFixed(3):(10**v).toFixed(2))+' K·cm²/W',u:v=>(+v).toFixed(2)+' m/s',Tin:v=>v+' °C',N:v=>v+'',wc:v=>v+' µm',Hc:v=>v+' µm',tb:v=>v+' µm',q:v=>v+' W/cm²',hs:v=>(+v).toFixed(1)+'×',dpLim:v=>v+' kPa',Tlim:v=>v+' °C'};
+const FMT={td:v=>v+' µm',lR:v=>(10**v<.01?(10**v).toPrecision(2):(10**v).toFixed(2))+' K·cm²/W',u:v=>(+v).toFixed(2)+' m/s',Tin:v=>v+' °C',N:v=>v+'',wc:v=>v+' µm',Hc:v=>v+' µm',tb:v=>v+' µm',q:v=>v+' W/cm²',hs:v=>(+v).toFixed(1)+'×',dpLim:v=>v+' kPa',Tlim:v=>v+' °C'};
 const fill=el=>el.style.setProperty('--p',((el.value-el.min)/(el.max-el.min)*100)+'%');
 function syncUI(){
  $$('input[data-key]').forEach(el=>{const k=el.dataset.key;if(k==='wc')el.max=Math.floor((Wy*1000/S.N-30)/5)*5;el.value=S[k];fill(el);$(`output[data-for="${k}"]`).textContent=FMT[k](S[k])});
@@ -655,7 +655,7 @@ function applyDesign(r){S.N=r.N;S.Hc=r.Hc;S.wc=r.wc;onParam('N');onParam('Hc');t
 $('#snap').addEventListener('click',()=>{render();const url=renderer.domElement.toDataURL('image/png');$('#snapImg').src=url;$('#modal').classList.add('on')});
 $('#modal').addEventListener('click',()=>$('#modal').classList.remove('on'));
 $('#copyRep').addEventListener('click',async()=>{const r=[`Diamond microchannel lab report`,`Fluid ${H.F.n}, u ${S.u} m/s, Tin ${S.Tin} °C; substrate ${MATS[S.mat].n} (k ${H.ks})`,`N ${S.N}, wc ${(H.wc*1e6).toFixed(0)} µm, Hc ${S.Hc} µm, tb ${S.tb} µm; map ${S.preset}, q ${S.q} W/cm², hotspot ×${S.hs}`,
- `Die ${DIES[S.die].n} ${S.td} µm; TIM R'' ${(10**S.lR).toFixed(3)} K·cm²/W`,`Q ${field.Q.toFixed(1)} W; Tj,max ${ST.Tmax.toFixed(2)} °C; Tsink,max ${ST.Ts.toFixed(2)} °C; outlet ${field.Tout.toFixed(2)} °C; Rth j-inlet ${((ST.Tmax-S.Tin)/field.Q).toFixed(4)} K/W`,`Re ${H.Re.toFixed(0)} (${H.reg}); Nu ${H.Nu.toFixed(2)}; h ${H.h.toFixed(0)} W/m²K; fin eta ${(H.eta*100).toFixed(1)}%; dp ${(H.dp/1000).toFixed(2)} kPa; Ppump ${(H.Pp*1000).toFixed(1)} mW`,
+ `Die ${DIES[S.die].n} ${S.td} µm; TIM R'' ${(10**S.lR).toPrecision(3)} K·cm²/W`,`Q ${field.Q.toFixed(1)} W; Tj,max ${ST.Tmax.toFixed(2)} °C; Tsink,max ${ST.Ts.toFixed(2)} °C; outlet ${field.Tout.toFixed(2)} °C; Rth j-inlet ${((ST.Tmax-S.Tin)/field.Q).toFixed(4)} K/W`,`Re ${H.Re.toFixed(0)} (${H.reg}); Nu ${H.Nu.toFixed(2)}; h ${H.h.toFixed(0)} W/m²K; fin eta ${(H.eta*100).toFixed(1)}%; dp ${(H.dp/1000).toFixed(2)} kPa; Ppump ${(H.Pp*1000).toFixed(1)} mW`,
  ``,`x_mm,Tj_max,Twall_max,Twall_mean,Tfluid_mean`,...Array.from({length:NX},(_,i)=>`${((i+.5)*Lx/NX).toFixed(3)},${ST.pj[i].toFixed(3)},${ST.pw[i].toFixed(3)},${ST.pm[i].toFixed(3)},${ST.pf[i].toFixed(3)}`)].join('\n');
  try{await navigator.clipboard.writeText(r);toast('REPORT + PROFILE CSV COPIED')}catch(e){toast('CLIPBOARD BLOCKED BY BROWSER')}});
 $('#resetAll').addEventListener('click',()=>{S=structuredClone(DEF);geomDirty=true;qf=qFn(S);field.setQ(qf);field.setDie(dieFn(S));buildChips();onParam('u');goView('iso');toast('DEFAULTS RESTORED')});
@@ -671,10 +671,10 @@ let paused=false;addEventListener('message',e=>{if(e.data&&typeof e.data.twinVis
 function animate(){if(paused)return;requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime;fr++;
  if(geomDirty){geomDirty=false;buildSink()}
  // solver: work until converged, then idle
- if(field.res>4e-4){field.step(MOB?18:30);ST=field.stats();idle=0}else idle++;
+ if(field.res>1e-4){field.step(MOB?18:30);ST=field.stats();idle=0}else idle++;
  disp.lo=S.Tin;disp.hi+=(Math.max(ST.Tmax,S.Tin+8)-disp.hi)*.12;
  if(idle<90||fr%10===0)updTex();
- if(fr%6===0){updKPI();drawProfile();const busy=field.res>4e-4;const sl=$('#slv');sl.textContent=busy?'SOLVER ITERATING':'SOLVER CONVERGED';sl.classList.toggle('busy',busy);$('#sinfo').textContent=`${NX}×${NY} CELLS · RES ${field.res.toExponential(1)} K · ${fps} FPS`}
+ if(fr%6===0){updKPI();drawProfile();const busy=field.res>1e-4;const sl=$('#slv');sl.textContent=busy?'SOLVER ITERATING':'SOLVER CONVERGED';sl.classList.toggle('busy',busy);$('#sinfo').textContent=`${NX}×${NY} CELLS · RES ${field.res.toExponential(1)} K · ${fps} FPS`}
  fpsN++;fpsT+=dt;if(fpsT>1){fps=Math.round(fpsN/fpsT);fpsN=0;fpsT=0}
  U0.uTime.value=t;
  // explode tween
