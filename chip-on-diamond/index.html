@@ -575,7 +575,8 @@ The model solves conduction through the whole package together with the coolant 
 </script>
 
 <p>The default case is 2.3 kW with hotspots peaking at 770 W/cm², water entering at 45 °C and 2 L/min, a 1500 W/(m·K) diamond spreader and a zoned MMC cold plate with eight inlet manifolds.
-Under these conditions the hottest junction sits at about 92 °C and the HBM at about 66 °C.</p>
+Under these conditions the hottest junction sits at about 95 °C and the HBM at about 71 °C.
+The zoning assumption is the largest model uncertainty: with half the assumed flow steering the hottest junction rises to about 100 °C, while a ±10 % change in the heat transfer coefficient moves it by about 1 K.</p>
 
 <h2 id="what-you-can-change">What you can change</h2>
 
@@ -606,6 +607,10 @@ Under these conditions the hottest junction sits at about 92 °C and the HBM at 
       <td>GPU power, hotspot peak flux, coolant inlet temperature, flow rate, diamond conductivity</td>
     </tr>
     <tr>
+      <td>Model uncertainty</td>
+      <td>Multiplier on the channel heat transfer coefficient (0.7–1.2, default 1.0); zoning effect from 0 % (as uniform) to 100 % (design intent)</td>
+    </tr>
+    <tr>
       <td>Maps</td>
       <td>Junction (die front side and HBM), spreader, cold-plate base, coolant in the channels</td>
     </tr>
@@ -624,14 +629,14 @@ Under these conditions the hottest junction sits at about 92 °C and the HBM at 
   <li>
 <strong>Conduction.</strong> A finite-volume model on a 0.6 mm grid over the 84 × 54 mm cold plate, with one or more layers through the die, spreader or lid and the copper base (about 50 000 to 76 000 nodes). Bond, TIM1 and TIM2 enter as interface resistances; HBM has a lower through-stack conductivity to account for its bond lines. Heat is generated in the die front side, so the junction temperature includes the rise across the die from the active layer to the node.</li>
   <li>
-<strong>Coolant.</strong> Each flow path carries its share of the water from inlet to outlet manifold. The local channel heat transfer coefficient comes from Shah &amp; London laminar correlations for rectangular ducts with a developing-flow correction and fin efficiency; the coolant temperature is marched along every channel and coupled to the conduction solution by outer iterations.</li>
+<strong>Coolant.</strong> Each flow path carries its share of the water from inlet to outlet manifold. The local channel heat transfer coefficient comes from Shah &amp; London laminar correlations for rectangular ducts with a developing-flow correction and fin efficiency; the coolant temperature is marched along every channel and coupled to the conduction solution by outer iterations, which run until the heat carried away by the coolant matches the heat generated to within 0.3 %. A multiplier on h (default 1.0) lets you test the closure: when we fitted the same Shah &amp; London closure, with a developing-flow term, to measured data for an embedded manifold microchannel device (<a href="https://doi.org/10.1038/s41586-020-2666-1">van Erp et al. 2020</a>, as modelled by <a href="https://doi.org/10.1016/j.ijheatmasstransfer.2021.122476">Zhang &amp; Guo 2022</a>), the best-fit multiplier was 0.9–1.0.</li>
   <li>
 <strong>Pressure drop.</strong> Channel friction with an apparent friction factor for developing flow, plus manifold, turning and fitting losses, giving the total pressure drop and pumping power.</li>
   <li>
 <strong>Power map.</strong> Six Gaussian hotspots per die on a background that is lower along the PHY edge facing the HBM, plus 30 W per HBM stack. The total is split so that the dies carry the remainder of the GPU power.</li>
 </ul>
 
-<p>The solver is a Jacobi-preconditioned conjugate gradient that runs in your browser in well under a second, and it solves the alternative package and cold plate as well so that the results table can compare them.</p>
+<p>The solver is a Jacobi-preconditioned conjugate gradient that runs in your browser in a second or two per design, and it solves the alternative package and cold plate as well so that the results table can compare them.</p>
 
 <h2 id="limits">Limits</h2>
 
@@ -639,6 +644,8 @@ Under these conditions the hottest junction sits at about 92 °C and the HBM at 
 The package facts (two reticle-size compute dies joined by NV-HBI, 8 × HBM4 12-high, CoWoS-L) follow public reports on NVIDIA Rubin; the substrate and interposer outlines, the HBM footprint, all layer thicknesses and the power map are typical or assumed values.
 The substrate side is adiabatic, the coolant is single-phase water, manifold flow shares come from a zoning rule rather than a CFD solution of the manifold, and the diamond is treated as uniform without its fine-grained nucleation layer.
 A design based on these results should be checked with 3D conjugate heat transfer CFD and measurements.</p>
+
+<p><strong>Update, December 2026.</strong> Earlier versions stopped the coolant coupling after a fixed six iterations, before the energy balance had closed: only about 82 % of the heat had reached the coolant, so the hottest junction read about 2 K low and the HBM about 4 K low. The coupling now iterates to convergence. The fixed 1.12 enhancement for the manifold turn has also been replaced by the adjustable multiplier, which defaults to 1.0. Together these raise the default results from 92 °C to 95 °C (junction) and from 66 °C to 71 °C (HBM).</p>
 
 <h2 id="sources">Sources</h2>
 
@@ -648,6 +655,8 @@ A design based on these results should be checked with 3D conjugate heat transfe
   <li>
 <a href="https://notebookcheck.net/Frore-says-diamonds-are-AI-s-best-friend.1422203.0.html">Frore LiquidJet Diamond cold plates, demonstrated with a 2,300 W Rubin GPU</a> (Notebookcheck)</li>
   <li>R. K. Shah and A. L. London, <em>Laminar Flow Forced Convection in Ducts</em>, Academic Press, 1978.</li>
+  <li>R. van Erp et al., <a href="https://doi.org/10.1038/s41586-020-2666-1">Co-designing electronics with microfluidics for more sustainable cooling</a>, <em>Nature</em> 585, 211–216, 2020.</li>
+  <li>H. Zhang and Z. Guo, <a href="https://doi.org/10.1016/j.ijheatmasstransfer.2021.122476">Near-junction microfluidic cooling for GaN HEMT with capped diamond heat spreader</a>, <em>Int. J. Heat Mass Transfer</em> 186, 122476, 2022.</li>
 </ul>
 
 <p>See also our <a href="/diamond-microchannel/">diamond microchannel heat sink</a> with its thermal RC network and electro-thermal model.</p>
