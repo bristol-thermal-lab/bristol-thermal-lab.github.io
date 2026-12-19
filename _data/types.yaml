@@ -22,6 +22,10 @@ visiting-phd:
   icon: fa-solid fa-plane-arrival
   description: Visiting PhD Student
 
+alumni:
+  icon: fa-solid fa-user-graduate
+  description: Alumnus
+
 undergrad:
   icon: fa-solid fa-user-graduate
   description: Undergraduate Student

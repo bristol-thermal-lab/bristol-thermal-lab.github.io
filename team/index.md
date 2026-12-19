@@ -27,4 +27,10 @@ Our group brings together postdoctoral researchers, research fellows and PhD stu
 
 {% include section.html %}
 
+## Alumni
+
+{% include list.html data="members" component="portrait" filter="role == 'alumni'" %}
+
+{% include section.html %}
+
 Interested in joining us? See [opportunities](../join/).
