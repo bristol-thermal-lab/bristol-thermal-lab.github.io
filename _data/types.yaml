@@ -22,6 +22,10 @@ visiting-phd:
   icon: fa-solid fa-plane-arrival
   description: Visiting PhD Student
 
+mres:
+  icon: fa-solid fa-flask
+  description: Master by Research Student
+
 alumni:
   icon: fa-solid fa-user-graduate
   description: Alumnus

@@ -27,6 +27,12 @@ Our group brings together postdoctoral researchers, research fellows and PhD stu
 
 {% include section.html %}
 
+## Master by Research students
+
+{% include list.html data="members" component="portrait" filter="role == 'mres'" %}
+
+{% include section.html %}
+
 ## Alumni
 
 {% include list.html data="members" component="portrait" filter="role == 'alumni'" %}
