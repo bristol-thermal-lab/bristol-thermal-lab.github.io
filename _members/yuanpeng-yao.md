@@ -1,6 +1,6 @@
 ---
 name: Dr Yuanpeng Yao
-image: images/fallback.svg
+image: images/yuanpeng-yao.jpg
 role: postdoc
 affiliation: University of Bristol
 ---
