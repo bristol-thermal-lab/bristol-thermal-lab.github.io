@@ -1,6 +1,6 @@
 ---
 name: Dr Bo Li
-image: images/fallback.svg
+image: images/bo-li.jpg
 role: principal-investigator
 affiliation: University of Bristol
 description: Lecturer in Energy Engineering
