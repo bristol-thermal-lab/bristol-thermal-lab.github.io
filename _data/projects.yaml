@@ -14,7 +14,7 @@
   image: images/feature-hydrogen.svg
   subtitle: PI Dr Hongnan (Nancy) Zhang, Co-I · Apr 2026 – Jan 2027 · HyRes SPRINT
   group: active
-  description: Fibre-optic temperature sensing inside MgH₂ hydrogen storage beds during operation.
+  description: "Fibre-optic temperature sensing inside MgH₂ hydrogen storage beds during operation. Related model: [MgH₂ – fuel cell – ORC digital twin](/mgh2-twin/)."
   tags:
     - hydrogen storage
     - sensing
@@ -23,7 +23,7 @@
   image: images/feature-hydrogen.svg
   subtitle: PI · Jan 2026 – Dec 2027 · EPSRC Impact Acceleration Account
   group: active
-  description: Optical-fibre temperature sensing to improve the thermal management and reliability of hydrogen energy systems.
+  description: "Optical-fibre temperature sensing to improve the thermal management and reliability of hydrogen energy systems. Related model: [fibre-optic sensing in a methanol reformer](/methanol-reforming/)."
   tags:
     - hydrogen
     - sensing
@@ -33,7 +33,7 @@
   subtitle: PI · Mar 2025 – Feb 2027 · ZeroAvia
   group: active
   link: https://research-information.bris.ac.uk/en/projects/fuelcell-material-characterization-and-development-with-zeroavia/
-  description: Characterising and developing fuel cell materials with ZeroAvia for hydrogen-electric aviation.
+  description: "Characterising and developing fuel cell materials with ZeroAvia for hydrogen-electric aviation. Related model: [HT-PEM fuel cell](/fuelcell/)."
   tags:
     - fuel cells
     - aviation
@@ -42,16 +42,34 @@
   image: images/feature-hydrogen.svg
   subtitle: PI · May 2024 – Sep 2027 · ATI Programme, project 10097017
   group: active
-  description: Advanced fuel cell and membrane technology for zero-emission aircraft propulsion.
+  description: "Advanced fuel cell and membrane technology for zero-emission aircraft propulsion. Related model: [HT-PEM fuel cell](/fuelcell/)."
   tags:
     - fuel cells
     - aviation
+
+- title: "CMDC7: Ultra-light multi-fuel HT-PEM power system for maritime and port logistics decarbonisation"
+  image: images/feature-hydrogen.svg
+  subtitle: PI, with Dr Hongnan (Nancy) Zhang · Apr 2027 – Mar 2028 · Innovate UK Clean Maritime Demonstration Competition, project 9456465
+  group: upcoming
+  description: "Feasibility study of a lightweight, multi-fuel HT-PEM fuel cell power system for vessels and port logistics. Related models: [HT-PEM fuel cell](/fuelcell/) and [methanol reformate in an HT-PEM cell](/reformate-htpem/)."
+  tags:
+    - maritime
+    - fuel cells
+
+- title: TRIG Maritime Decarbonisation
+  image: images/feature-hydrogen.svg
+  subtitle: PI, with Dr Hongnan (Nancy) Zhang · Feb 2027 – Jun 2027
+  group: upcoming
+  description: Maritime decarbonisation project.
+  tags:
+    - maritime
+    - decarbonisation
 
 - title: Design and fabrication of diamond microchannel cooling structures for high heat flux chip thermal management
   image: images/feature-thermal.svg
   subtitle: PI Dr Hongnan (Nancy) Zhang; Co-Is Dr Bo Li, Prof Martin Kuball, Dr James Pomeroy
   group: upcoming
-  description: Diamond microchannel heat sinks for cooling high-heat-flux semiconductor chips, with Bristol's School of Physics.
+  description: "Diamond microchannel heat sinks for cooling high-heat-flux semiconductor chips, with Bristol's School of Physics. Related models: [diamond microchannel heat sink](/diamond-microchannel/) and [chip-on-diamond cooling](/chip-on-diamond/)."
   tags:
     - microchannel cooling
     - power electronics
@@ -88,7 +106,7 @@
   image: images/feature-boiling.svg
   subtitle: PI · Apr 2019 – Oct 2021 · The Royal Society
   group: finished
-  description: Manufacturing and optimising ultra-thin micro heat pipes for compact electronics cooling.
+  description: "Manufacturing and optimising ultra-thin micro heat pipes for compact electronics cooling. Related model: [heat pipe operating limits](/heat-pipe/)."
   tags:
     - heat pipes
     - two-phase cooling

@@ -43,6 +43,8 @@ Microchannel flow boiling, pool boiling on engineered surfaces and vapour chambe
 
 Thermal solutions for 2.5D/3D-stacked AI hardware (GPU + HBM) and pump-driven two-phase liquid cooling at data-centre scale.
 
+Related [projects](/projects/): diamond microchannel cooling structures for high heat flux chips, with Bristol's School of Physics.
+
 {%
   include button.html
   link="ai-chip-vapour-chamber"
@@ -71,6 +73,8 @@ Thermal solutions for 2.5D/3D-stacked AI hardware (GPU + HBM) and pump-driven tw
 
 HT-PEMFC component and MEA research, including phosphoric acid migration and multi-scale modelling, aimed at fuel-cell propulsion for zero-emission flight.
 
+Related [projects](/projects/): AFCAD, fuel cell materials with ZeroAvia, the Horizon Europe Cluster 5 consortium, and CMDC7 multi-fuel HT-PEM power for maritime and port logistics.
+
 {%
   include button.html
   link="fuelcell"
@@ -90,6 +94,8 @@ HT-PEMFC component and MEA research, including phosphoric acid migration and mul
 ## Hydrogen storage and integrated energy systems
 
 Coupling MgH₂ solid-state hydrogen storage with fuel cells and organic Rankine cycles to recover heat and improve system efficiency.
+
+Related [projects](/projects/): HyRes SPRINT fibre-optic monitoring of MgH₂ storage, and the EPSRC IAA project on optical-fibre thermal management for hydrogen systems.
 
 {%
   include button.html
