@@ -56,14 +56,15 @@
     - maritime
     - fuel cells
 
-- title: TRIG Maritime Decarbonisation
+- title: "TRIG Maritime Decarbonisation: air-cooled methanol-reforming HT-PEM fuel cell module for small marine craft"
   image: images/feature-hydrogen.svg
-  subtitle: PI, with Dr Hongnan (Nancy) Zhang · Feb 2027 – Jun 2027
+  subtitle: PI, with Dr Hongnan (Nancy) Zhang · Feb 2027 – Jun 2027 · Department for Transport TRIG 2026 (Cohort 19, Maritime Decarbonisation), delivered by Connected Places Catapult
   group: upcoming
-  description: Maritime decarbonisation project.
+  description: "A validated, coupled multiphysics simulation framework for an air-cooled, methanol-reforming HT-PEM fuel cell power module for small marine craft. It tackles thermal integration of the endothermic reformer with the stack when air is the only coolant, and safe cold start, taking the module from TRL 3 to TRL 4. Related models: [fibre-optic sensing in a methanol reformer](/methanol-reforming/) and [methanol reformate in an HT-PEM cell](/reformate-htpem/)."
   tags:
     - maritime
-    - decarbonisation
+    - fuel cells
+    - methanol reforming
 
 - title: Design and fabrication of diamond microchannel cooling structures for high heat flux chip thermal management
   image: images/feature-thermal.svg

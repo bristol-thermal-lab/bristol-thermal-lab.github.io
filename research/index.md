@@ -95,7 +95,7 @@ Related [projects](/projects/): AFCAD, fuel cell materials with ZeroAvia, the Ho
 
 Coupling MgH₂ solid-state hydrogen storage with fuel cells and organic Rankine cycles to recover heat and improve system efficiency.
 
-Related [projects](/projects/): HyRes SPRINT fibre-optic monitoring of MgH₂ storage, and the EPSRC IAA project on optical-fibre thermal management for hydrogen systems.
+Related [projects](/projects/): HyRes SPRINT fibre-optic monitoring of MgH₂ storage, the EPSRC IAA project on optical-fibre thermal management for hydrogen systems, and the DfT TRIG project on an air-cooled methanol-reforming HT-PEM module for small marine craft.
 
 {%
   include button.html
