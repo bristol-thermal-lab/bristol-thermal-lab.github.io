@@ -47,6 +47,16 @@
     - fuel cells
     - aviation
 
+- title: "MSCA Postdoctoral Fellowship: Fuel cell thermal regulation via embedded optical fibre sensing and heating"
+  image: images/feature-hydrogen.svg
+  subtitle: Host supervisor · Fellow Dr Yue Feng · May 2027 – Apr 2029 · Horizon Europe MSCA Postdoctoral Fellowship, project 101276887
+  group: upcoming
+  description: "A single optical fibre that combines quasi-distributed temperature sensing (tilted fibre Bragg gratings) with localised radiative heating, embedded in a hydrogen fuel cell stack. Targets: temperature spread within ±1 °C, cold-start time cut by more than half, and at least 50% longer stack life under accelerated ageing, raising the technology from TRL 3 to TRL 5. With the University of Kent (microwave-photonics signal processing). Related model: [HT-PEM fuel cell](/fuelcell/)."
+  tags:
+    - fuel cells
+    - optical fibre sensing
+    - thermal management
+
 - title: "CMDC7: Ultra-light multi-fuel HT-PEM power system for maritime and port logistics decarbonisation"
   image: images/feature-hydrogen.svg
   subtitle: PI, with Dr Hongnan (Nancy) Zhang · Apr 2027 – Mar 2028 · Innovate UK Clean Maritime Demonstration Competition, project 9456465

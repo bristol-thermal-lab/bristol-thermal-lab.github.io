@@ -73,7 +73,7 @@ Related [projects](/projects/): diamond microchannel cooling structures for high
 
 HT-PEMFC component and MEA research, including phosphoric acid migration and multi-scale modelling, aimed at fuel-cell propulsion for zero-emission flight.
 
-Related [projects](/projects/): AFCAD, fuel cell materials with ZeroAvia, the Horizon Europe Cluster 5 consortium, and CMDC7 multi-fuel HT-PEM power for maritime and port logistics.
+Related [projects](/projects/): AFCAD, fuel cell materials with ZeroAvia, the Horizon Europe Cluster 5 consortium, CMDC7 multi-fuel HT-PEM power for maritime and port logistics, and an MSCA Postdoctoral Fellowship on optical-fibre sensing and heating for fuel cell thermal regulation.
 
 {%
   include button.html
