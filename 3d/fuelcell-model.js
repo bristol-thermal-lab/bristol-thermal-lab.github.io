@@ -484,6 +484,40 @@ export function acidLoss(res) { // saturated upper bound, µg/(m² s)
   return (1e6 * M_PA * exhaust(res.iMean, P.lamH2, P.lamAir) * pvAcid(res.TccMax + 273.15)) / P.p;
 }
 
+// ------------------------------------------------------------------ ageing over thousands of hours
+// Three measured mechanisms, each a function of time t (h), feed the cell model or its voltage:
+//  1. Platinum growth. dS/dt = −K S^m with S ∝ 1/d gives d^n = d0^n + A t, n = m − 1. Pt on graphitised carbon in hot H3PO4
+//     follows m = 11-13 with 21 kcal/mol (Bett et al., in Stonehart & Hochmuth, NASA survey, 1981), hence n = 11 and 88 kJ/mol;
+//     n = 3 is classical ripening. A is set by the cathode of Oono et al.: 4.6 to 7.9 nm in 17,800 h at 150 °C, 0.2 A/cm².
+//     The exchange current density falls with the area, i0 ∝ d0/d.
+//  2. Acid loss: `ACID_FIELD` times the saturated-exhaust loss, from an inventory m0. The membrane conductivity falls as
+//     (m/m0)^0.7, set by the resistance rise of a cell of Søndergaard et al. (2018); at about half the inventory their cells
+//     turned to rapid decay, which is taken as the end of life (KNEE).
+//  3. Losses that no mechanism here resolves (carbon corrosion, catalyst-layer thinning): a constant rate `rest`, V/h.
+// Start-stops add a fixed loss per cycle. MEA "aged" = the cell of Oono et al.; "best" = the slowest decay reported
+// (Pingitore et al., 0.69 µV/h over 17,500 h at 160 °C), with its whole loss put on platinum.
+export const ACID_FIELD = 0.185, KNEE = 0.5;
+export const AGE = { d0: 4.6, d1: 7.9, t1: 17800, T1: 425.2, Ea: 88000, sigExp: 0.7, aged: { f: { 11: 1, 3: 1 }, rest: 2.53e-6 }, best: { f: { 11: 0.0205, 3: 0.1525 }, rest: 0 } };
+export function ptSize(t, T, n, f) { // nm, T in K (cathode catalyst layer)
+  const r = f * Math.exp((-AGE.Ea / RG) * (1 / T - 1 / AGE.T1));
+  return Math.pow(Math.pow(AGE.d0, n) + (r * (Math.pow(AGE.d1, n) - Math.pow(AGE.d0, n)) * t) / AGE.t1, 1 / n);
+}
+// voltage of the aged cell. o: { mea, n, m0 (mg/cm²), cyc (per 1000 h), dVc (V per cycle), opts }
+export function ageing(params, i, times, o = {}) {
+  const P = { ...DEFAULTS, ...params }, mea = AGE[o.mea || "aged"], n = o.n || 11, opts = o.opts || { ny: 20, nx: 4, iters: 8 };
+  const r0 = solve(P, i, opts); if (!(r0.V > 0)) return null;
+  const loss = ACID_FIELD * acidLoss(r0), m0 = (o.m0 || 36) * 1e7, tKnee = ((1 - KNEE) * m0) / loss / 3600; // µg/m², h
+  const T = r0.TccMean + 273.15;
+  const at = (t) => {
+    const d = ptSize(t, T, n, mea.f[n]), a = 1 - (loss * 3600 * t) / m0;
+    const pt = solve({ ...P, i0ref: (P.i0ref * AGE.d0) / d }, i, opts).V;
+    const all = a >= KNEE - 1e-9 ? solve({ ...P, i0ref: (P.i0ref * AGE.d0) / d, sigRef: P.sigRef * Math.pow(a, AGE.sigExp) }, i, opts).V : NaN;
+    const rest = mea.rest * t, cyc = ((o.cyc || 0) * (o.dVc || 0) * t) / 1000;
+    return { t, d, acid: a, dPt: r0.V - pt, dAcid: pt - all, dRest: rest, dCyc: cyc, V: all - rest - cyc };
+  };
+  return { V0: r0.V, loss, tKnee, T, pts: times.map(at) };
+}
+
 // root of a monotone function on [a, b] (Illinois variant of regula falsi)
 function illinois(f, a, b, fa, fb, tol, maxIt = 80) {
   let side = 0;

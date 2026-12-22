@@ -96,43 +96,43 @@ It is small enough to solve in your browser in a few tens of milliseconds, so ev
 - **Thermal impedance.** Solving the eigenproblem of the discretised network gives the exact Foster form of the transient thermal impedance of the cathode catalyst layer, Z<sub>th</sub>(t) = Σ R<sub>i</sub>(1 − e<sup>−t/τ<sub>i</sub></sup>): how fast the hottest layer heats up after a step in load, and which layers set each time scale.
 
 <style>
-  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step, #fuelcell-rib, #fuelcell-flow, #fuelcell-temp) { margin: 24px 0 8px; font-size: 15px; }
-  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step, #fuelcell-rib, #fuelcell-flow, #fuelcell-temp):empty::before { content: "Loading the cell model…"; color: var(--gray); font-family: var(--code); font-size: 12px; }
-  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step, #fuelcell-rib, #fuelcell-flow, #fuelcell-temp) .fn-ui { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px 22px; align-items: center; padding: 14px 16px; border: 1px solid var(--light-gray); border-radius: 10px; background: var(--panel); }
-  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step, #fuelcell-rib, #fuelcell-flow, #fuelcell-temp) .fn-ctl { display: grid; grid-template-columns: 1fr; gap: 2px; font-family: var(--code); font-size: 12px; color: var(--gray); }
-  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step, #fuelcell-rib, #fuelcell-flow, #fuelcell-temp) .fn-ctl span { display: flex; justify-content: space-between; }
-  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step, #fuelcell-rib, #fuelcell-flow, #fuelcell-temp) .fn-ctl input { width: 100%; accent-color: var(--primary); }
-  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step, #fuelcell-rib, #fuelcell-flow, #fuelcell-temp) .fn-ctl b { color: var(--text); font-weight: 500; }
-  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step, #fuelcell-rib, #fuelcell-flow, #fuelcell-temp) .fn-btn { justify-self: start; font-family: var(--code); font-size: 12px; color: var(--text); background: transparent; border: 1px solid var(--light-gray); border-radius: 6px; padding: 6px 12px; cursor: pointer; }
-  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step, #fuelcell-rib, #fuelcell-flow, #fuelcell-temp) .fn-readout { display: flex; flex-wrap: wrap; gap: 8px 24px; margin: 14px 2px; font-family: var(--code); }
-  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step, #fuelcell-rib, #fuelcell-flow, #fuelcell-temp) .fn-readout span { display: grid; }
-  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step, #fuelcell-rib, #fuelcell-flow, #fuelcell-temp) .fn-readout em { font-style: normal; font-size: 11px; color: var(--gray); }
-  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step, #fuelcell-rib, #fuelcell-flow, #fuelcell-temp) .fn-readout b { font-size: 16px; font-weight: 500; color: var(--text); }
-  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step, #fuelcell-rib, #fuelcell-flow, #fuelcell-temp) .fn-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 16px; margin: 16px 0; }
-  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step, #fuelcell-rib, #fuelcell-flow, #fuelcell-temp) .fn-card { border: 1px solid var(--light-gray); border-radius: 10px; padding: 12px 14px; background: color-mix(in srgb, var(--background-alt) 45%, transparent); min-width: 0; }
-  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step, #fuelcell-rib, #fuelcell-flow, #fuelcell-temp) .fn-grid .fn-grid .fn-card { background: transparent; }
-  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step, #fuelcell-rib, #fuelcell-flow, #fuelcell-temp) .fn-wide { margin: 16px 0; }
-  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step, #fuelcell-rib, #fuelcell-flow, #fuelcell-temp) .fn-h { margin: 0 0 8px; font-size: 13px; font-family: var(--code); font-weight: 500; letter-spacing: 0.3px; color: var(--text); }
-  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step, #fuelcell-rib, #fuelcell-flow, #fuelcell-temp) .fn-cv { display: block; width: 100%; height: 280px; }
-  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step, #fuelcell-rib, #fuelcell-flow, #fuelcell-temp) .fn-cv-s { height: 260px; }
-  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step, #fuelcell-rib, #fuelcell-flow, #fuelcell-temp) .fn-svg { overflow-x: auto; }
-  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step, #fuelcell-rib, #fuelcell-flow, #fuelcell-temp) .fn-svg svg { display: block; width: 100%; min-width: 640px; height: auto; }
-  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step, #fuelcell-rib, #fuelcell-flow, #fuelcell-temp) .fn-table { overflow-x: auto; }
-  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step, #fuelcell-rib, #fuelcell-flow, #fuelcell-temp) table { width: 100%; border-collapse: collapse; margin: 10px 0 4px; font-family: var(--code); font-size: 12px; }
-  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step, #fuelcell-rib, #fuelcell-flow, #fuelcell-temp) th, :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step, #fuelcell-rib, #fuelcell-flow, #fuelcell-temp) td { text-align: left; padding: 4px 8px; border-bottom: 1px solid var(--light-gray); }
-  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step, #fuelcell-rib, #fuelcell-flow, #fuelcell-temp) th { color: var(--gray); font-weight: 500; }
-  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step, #fuelcell-rib, #fuelcell-flow, #fuelcell-temp) td small { color: var(--gray); }
-  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step, #fuelcell-rib, #fuelcell-flow, #fuelcell-temp) tr.fn-pick td { background: color-mix(in srgb, var(--primary) 18%, transparent); font-weight: 600; }
-  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step, #fuelcell-rib, #fuelcell-flow, #fuelcell-temp) .fn-note { font-size: 13px; color: var(--gray); margin: 6px 0 0; }
-  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step, #fuelcell-rib, #fuelcell-flow, #fuelcell-temp) .fn-sw { display: inline-block; width: 10px; height: 10px; margin-right: 6px; border-radius: 2px; vertical-align: -1px; opacity: 0.8; }
-  :is(#fuelcell-faults, #fuelcell-flow) .fn-seg { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; }
-  :is(#fuelcell-faults, #fuelcell-flow) .fn-chip { font-family: var(--code); font-size: 12px; color: var(--gray); background: transparent; border: 1px solid var(--light-gray); border-radius: 14px; padding: 5px 11px; cursor: pointer; }
-  :is(#fuelcell-faults, #fuelcell-flow) .fn-chip:hover { color: var(--text); }
-  :is(#fuelcell-faults, #fuelcell-flow) .fn-chip[aria-pressed="true"] { color: var(--text); background: color-mix(in srgb, var(--primary) 22%, transparent); border-color: var(--primary); }
+  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step, #fuelcell-rib, #fuelcell-flow, #fuelcell-temp, #fuelcell-age) { margin: 24px 0 8px; font-size: 15px; }
+  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step, #fuelcell-rib, #fuelcell-flow, #fuelcell-temp, #fuelcell-age):empty::before { content: "Loading the cell model…"; color: var(--gray); font-family: var(--code); font-size: 12px; }
+  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step, #fuelcell-rib, #fuelcell-flow, #fuelcell-temp, #fuelcell-age) .fn-ui { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px 22px; align-items: center; padding: 14px 16px; border: 1px solid var(--light-gray); border-radius: 10px; background: var(--panel); }
+  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step, #fuelcell-rib, #fuelcell-flow, #fuelcell-temp, #fuelcell-age) .fn-ctl { display: grid; grid-template-columns: 1fr; gap: 2px; font-family: var(--code); font-size: 12px; color: var(--gray); }
+  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step, #fuelcell-rib, #fuelcell-flow, #fuelcell-temp, #fuelcell-age) .fn-ctl span { display: flex; justify-content: space-between; }
+  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step, #fuelcell-rib, #fuelcell-flow, #fuelcell-temp, #fuelcell-age) .fn-ctl input { width: 100%; accent-color: var(--primary); }
+  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step, #fuelcell-rib, #fuelcell-flow, #fuelcell-temp, #fuelcell-age) .fn-ctl b { color: var(--text); font-weight: 500; }
+  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step, #fuelcell-rib, #fuelcell-flow, #fuelcell-temp, #fuelcell-age) .fn-btn { justify-self: start; font-family: var(--code); font-size: 12px; color: var(--text); background: transparent; border: 1px solid var(--light-gray); border-radius: 6px; padding: 6px 12px; cursor: pointer; }
+  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step, #fuelcell-rib, #fuelcell-flow, #fuelcell-temp, #fuelcell-age) .fn-readout { display: flex; flex-wrap: wrap; gap: 8px 24px; margin: 14px 2px; font-family: var(--code); }
+  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step, #fuelcell-rib, #fuelcell-flow, #fuelcell-temp, #fuelcell-age) .fn-readout span { display: grid; }
+  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step, #fuelcell-rib, #fuelcell-flow, #fuelcell-temp, #fuelcell-age) .fn-readout em { font-style: normal; font-size: 11px; color: var(--gray); }
+  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step, #fuelcell-rib, #fuelcell-flow, #fuelcell-temp, #fuelcell-age) .fn-readout b { font-size: 16px; font-weight: 500; color: var(--text); }
+  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step, #fuelcell-rib, #fuelcell-flow, #fuelcell-temp, #fuelcell-age) .fn-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 16px; margin: 16px 0; }
+  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step, #fuelcell-rib, #fuelcell-flow, #fuelcell-temp, #fuelcell-age) .fn-card { border: 1px solid var(--light-gray); border-radius: 10px; padding: 12px 14px; background: color-mix(in srgb, var(--background-alt) 45%, transparent); min-width: 0; }
+  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step, #fuelcell-rib, #fuelcell-flow, #fuelcell-temp, #fuelcell-age) .fn-grid .fn-grid .fn-card { background: transparent; }
+  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step, #fuelcell-rib, #fuelcell-flow, #fuelcell-temp, #fuelcell-age) .fn-wide { margin: 16px 0; }
+  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step, #fuelcell-rib, #fuelcell-flow, #fuelcell-temp, #fuelcell-age) .fn-h { margin: 0 0 8px; font-size: 13px; font-family: var(--code); font-weight: 500; letter-spacing: 0.3px; color: var(--text); }
+  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step, #fuelcell-rib, #fuelcell-flow, #fuelcell-temp, #fuelcell-age) .fn-cv { display: block; width: 100%; height: 280px; }
+  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step, #fuelcell-rib, #fuelcell-flow, #fuelcell-temp, #fuelcell-age) .fn-cv-s { height: 260px; }
+  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step, #fuelcell-rib, #fuelcell-flow, #fuelcell-temp, #fuelcell-age) .fn-svg { overflow-x: auto; }
+  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step, #fuelcell-rib, #fuelcell-flow, #fuelcell-temp, #fuelcell-age) .fn-svg svg { display: block; width: 100%; min-width: 640px; height: auto; }
+  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step, #fuelcell-rib, #fuelcell-flow, #fuelcell-temp, #fuelcell-age) .fn-table { overflow-x: auto; }
+  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step, #fuelcell-rib, #fuelcell-flow, #fuelcell-temp, #fuelcell-age) table { width: 100%; border-collapse: collapse; margin: 10px 0 4px; font-family: var(--code); font-size: 12px; }
+  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step, #fuelcell-rib, #fuelcell-flow, #fuelcell-temp, #fuelcell-age) th, :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step, #fuelcell-rib, #fuelcell-flow, #fuelcell-temp, #fuelcell-age) td { text-align: left; padding: 4px 8px; border-bottom: 1px solid var(--light-gray); }
+  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step, #fuelcell-rib, #fuelcell-flow, #fuelcell-temp, #fuelcell-age) th { color: var(--gray); font-weight: 500; }
+  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step, #fuelcell-rib, #fuelcell-flow, #fuelcell-temp, #fuelcell-age) td small { color: var(--gray); }
+  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step, #fuelcell-rib, #fuelcell-flow, #fuelcell-temp, #fuelcell-age) tr.fn-pick td { background: color-mix(in srgb, var(--primary) 18%, transparent); font-weight: 600; }
+  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step, #fuelcell-rib, #fuelcell-flow, #fuelcell-temp, #fuelcell-age) .fn-note { font-size: 13px; color: var(--gray); margin: 6px 0 0; }
+  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step, #fuelcell-rib, #fuelcell-flow, #fuelcell-temp, #fuelcell-age) .fn-sw { display: inline-block; width: 10px; height: 10px; margin-right: 6px; border-radius: 2px; vertical-align: -1px; opacity: 0.8; }
+  :is(#fuelcell-faults, #fuelcell-flow, #fuelcell-age) .fn-seg { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; }
+  :is(#fuelcell-faults, #fuelcell-flow, #fuelcell-age) .fn-chip { font-family: var(--code); font-size: 12px; color: var(--gray); background: transparent; border: 1px solid var(--light-gray); border-radius: 14px; padding: 5px 11px; cursor: pointer; }
+  :is(#fuelcell-faults, #fuelcell-flow, #fuelcell-age) .fn-chip:hover { color: var(--text); }
+  :is(#fuelcell-faults, #fuelcell-flow, #fuelcell-age) .fn-chip[aria-pressed="true"] { color: var(--text); background: color-mix(in srgb, var(--primary) 22%, transparent); border-color: var(--primary); }
   #fuelcell-faults td.fn-mid { background: color-mix(in srgb, #d9a275 18%, transparent); }
   #fuelcell-faults td.fn-hi { background: color-mix(in srgb, #c0755f 30%, transparent); font-weight: 600; }
   #fuelcell-faults:empty::before { content: "Loading the fault study…"; color: var(--gray); font-family: var(--code); font-size: 12px; }
-  @media (max-width: 700px) { :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step, #fuelcell-rib, #fuelcell-flow, #fuelcell-temp) .fn-grid { grid-template-columns: 1fr; } :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step, #fuelcell-rib, #fuelcell-flow, #fuelcell-temp) .fn-cv { height: 240px; } }
+  @media (max-width: 700px) { :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step, #fuelcell-rib, #fuelcell-flow, #fuelcell-temp, #fuelcell-age) .fn-grid { grid-template-columns: 1fr; } :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step, #fuelcell-rib, #fuelcell-flow, #fuelcell-temp, #fuelcell-age) .fn-cv { height: 240px; } }
 </style>
 
 <div id="fuelcell-network"></div>
@@ -257,9 +257,42 @@ A hotter cell gives a higher voltage and loses its phosphoric acid faster. This 
 - **Acid life.** This is the time to evaporate an inventory of 36 mg cm⁻². Measured losses are lower than the saturated bound: under 1 µg m⁻² s⁻¹ at 150–160 °C [20], against 3.6 for saturated exhaust. The second curve scales the bound by 0.185, which reproduces the estimate in [20] of 50,000 h at 160 °C and 0.6 A cm⁻². That estimate takes the cell at 160 °C throughout; our hottest catalyst layer runs above the coolant inlet at 0.6 A cm⁻², which brings the scaled life down to about 30,000 h.
 - **The trade.** At 0.6 A cm⁻², going from 160 to 180 °C gains 36 mV and cuts the acid life by a factor of 2.9. Measured losses rose by 2.0–2.5 times over the same step [21].
 
-A cell fails well before the last of its acid is gone, so read these as relative lifetimes. Washing-out of acid by liquid water in cold starts, acid migration, and Pt and carbon degradation are not included. The absolute voltage is calibrated at 160 °C, so its values far from that temperature are less certain.
+A cell fails well before the last of its acid is gone, so read these as relative lifetimes; the next block takes half the inventory as the end. Washing-out of acid by liquid water in cold starts, acid migration, and Pt and carbon degradation are not included. The absolute voltage is calibrated at 160 °C, so its values far from that temperature are less certain.
 
 <div id="fuelcell-temp"></div>
+
+{% include section.html %}
+
+## Decay over thousands of hours
+
+This block puts the slow losses together and follows the cell voltage for up to 40,000 h of operation at constant current.
+
+- **Platinum growth.** Particles grow as dⁿ − d<sub>0</sub>ⁿ ∝ t, and the exchange current density falls with the surface area, as d<sub>0</sub>/d. Platinum on graphitised carbon in hot phosphoric acid lost area with an order of 11–13 and an activation energy of 88 kJ mol⁻¹ [29], which gives n ≈ 11: fast growth in the first thousand hours, then very slow. The second pair of buttons switches to classical ripening, n = 3.
+- **Acid loss.** The acid evaporates at the scaled rate of the previous block. The membrane conductivity falls as the acid left to the power 0.7, set by the resistance rise of a cell of Søndergaard et al. [27]. Those cells turned to rapid decay with about half of the doping acid left, so the model stops there.
+- **Start-stops.** Each one costs a fixed voltage: 200 µV without protection [28], or 26 µV in a stack that purged the anode with inert gas and used up the oxygen at the cathode at each stop ([21], Table 1; steady decay included). A nitrogen purge alone is not enough: a cell purged with nitrogen and left to cool to 25 °C every night lost about 600 µV per cycle, steady decay included [21]. Both are values at 0.2–0.25 A cm⁻². The damage is mainly to oxygen transport [28], so the loss at higher current will be larger.
+- **Unresolved losses.** The other losses, such as carbon corrosion and thinning of the catalyst layer, are lumped into one constant rate.
+
+The curves show two cells, because published steady decay rates differ by a factor of about six:
+- **Aged as in the 17,800 h test.** Oono et al. [25] ran cells at 150 °C and 0.2 A cm⁻². The cathode platinum grew from 4.6 to 7.9 nm and the voltage fell by about 4 µV h⁻¹ (as reviewed in [21]), or some 71 mV. The size change leaves 58 % of the area, the figure quoted in [20] (§8.6) for 17,800 h at 150 °C. In the model it costs 26 mV, against the 24 mV estimated there. **Platinum growth therefore explains little more than a third of the measured loss.** The remaining 45 mV set the unresolved rate, 2.5 µV h⁻¹. Part of it may belong to the membrane, which failed in this series after 14,000 h [30].
+- **Best reported.** Pingitore et al. [26] lost only 0.69 µV h⁻¹ over 17,500 h at 160 °C. The whole loss is put on platinum here, which then keeps 78 % of its area.
+
+At 0.4 A cm⁻² and 160 °C, with 10 stops per 1000 h protected in that way, the cell loses 16–59 mV in 10,000 h. A cell aged as in the long test passes 10 % loss after about 9,500 h; the best one does not reach it before half the acid is gone, at about 28,000 h. That point comes at 65,000 h at 0.2 A cm⁻² and at 5,200 h at 180 °C and 0.6 A cm⁻². With 40 unprotected stops per 1000 h the stops become the largest loss: 80 mV in 10,000 h.
+
+Against tests that did not set the two curves. Where a test also supplied a constant, the table says so:
+
+| Test | Measured | Model, best to aged |
+|---|---|---|
+| Steady, 160 °C, 0.2 A cm⁻², 6000 h [28] | about 30 mV | 8–40 mV |
+| Same with 240 unprotected stops [28] (the loss per stop comes from this test) | about 66 mV | 56–88 mV |
+| 157 daily stops, 180 °C, 0.2 A cm⁻², 4000 h ([21], Table 1) | about 76 mV | 43–71 mV |
+| Thin m-PBI membrane, 160 °C, 0.6 A cm⁻² [27]: turn to rapid decay (the half-inventory limit comes from this study) | 4200 h | 2500–3100 h |
+| Same cell: loss up to the turn (the conductivity law comes from its resistance) | 50 mV | 63–87 mV |
+| Reformate, 160 °C, 0.4 A cm⁻², 12,000 h [31] | about 112 mV | 15–63 mV |
+
+The model covers the steady and start-stop tests in hydrogen within its band or close to it. It underrates the reformate test by nearly half even at the upper end, so fuel impurities or the higher load do harm that is missing here. For [27] the inventory is our estimate from the 40 µm membrane and its doping level (15.7 mg cm⁻²), with stoichiometries of 2 for hydrogen and 4–5 for air.
+Treat the band as the spread between cells, not as a confidence interval. Load cycling, long periods at open circuit, liquid water, membrane failure and changes of the decay rate with cell voltage are not included.
+
+<div id="fuelcell-age"></div>
 
 {% include section.html %}
 
@@ -393,6 +426,13 @@ It is a calibrated engineering model for trends and design studies, not a valida
 22. S. Cho, S. Oh, H. Cho and S. Jang, "GDL-free high-temperature PEM fuel cells enabled by an MWCNT sheet–integrated catalyst-coated membrane and a rib-free 3D porous flow field", *Chemical Engineering Journal* 545 (2026) 179790.
 23. Z. Fu, W. Dou, J. Xiang, Y. Xing, Y. Li and H. Li, "Post-mortem analysis of a commercial 10-cell high-temperature proton exchange membrane fuel cell stack aged under realistic operating conditions", *Journal of Power Sources* 693 (2026) 241151.
 24. Y. Wu, X. Lu, J. I. S. Cho, L. Rasha, M. Whiteley, T. P. Neville, R. Ziesche, N. Kardjilov, H. Markötter, I. Manke, X. Zhang, P. R. Shearing and D. J. L. Brett, "Multi-length scale characterization of compression on metal foam flow-field based fuel cells using X-ray computed tomography and neutron radiography", *Energy Conversion and Management* 230 (2021) 113785.
+25. Y. Oono, A. Sounai and M. Hori, "Long-term cell degradation mechanism in high-temperature proton exchange membrane fuel cells", *Journal of Power Sources* 210 (2012) 366–373.
+26. A. T. Pingitore, F. Huang, G. Qian and B. C. Benicewicz, "Durable high polymer content m/p-polybenzimidazole membranes for extended lifetime electrochemical devices", *ACS Applied Energy Materials* 2 (2019) 1720–1726, as reported in [20].
+27. T. Søndergaard, L. N. Cleemann, H. Becker, T. Steenberg, H. A. Hjuler, L. Seerup, Q. Li and J. O. Jensen, "Long-term durability of PBI-based HT-PEM fuel cells: effect of operating parameters", *Journal of the Electrochemical Society* 165 (2018) F3053–F3062.
+28. T. J. Schmidt and J. Baurmeister, "Properties of high-temperature PEFC Celtec-P 1000 MEAs in start/stop operation mode", *Journal of Power Sources* 176 (2008) 428–434.
+29. P. Stonehart and J. Hochmuth, *Survey on Aging of Electrodes and Electrocatalysts in Phosphoric Acid Fuel Cells*, NASA contract DEN 3-176 (1981), citing Bett et al. for platinum on graphitised carbon.
+30. J. Zhang, D. Aili, S. Lu, Q. Li and S. P. Jiang, "Advancement toward polymer electrolyte membrane fuel cells at elevated temperatures", *Research* 2020 (2020) 9089405.
+31. H. A. Hjuler et al., "Durability studies on PBI based high temperature PEMFC", *ECS Transactions* 104 (8) (2021) 403–413.
 
 {% include section.html %}
 

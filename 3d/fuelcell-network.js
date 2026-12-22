@@ -3,7 +3,7 @@
 import {
   solve, polarisation, ocv, fosterNetwork, condenseFoster, zth, sourceVector, layerResistances, gci,
   DEFAULTS, CALIBRATION, E_TH,
-  impedance, drt, eisTimes, spreadingGdl, rChannel, stepResponse, o2Gdl2D, vlb, ribChannel, acidLoss, foamAt, pressureDrop,
+  impedance, drt, eisTimes, spreadingGdl, rChannel, stepResponse, o2Gdl2D, vlb, ribChannel, acidLoss, foamAt, pressureDrop, ageing, ACID_FIELD,
 } from "./fuelcell-model.js";
 
 const GRID = { ny: 40, nx: 8 }; // chosen by the grid study below
@@ -649,7 +649,7 @@ function mount(root) {
     const g = el("div", "fn-grid"); tempHost.appendChild(g);
     Q.V = chartCard(g, "Cell voltage against coolant inlet temperature"); Q.L = chartCard(g, "Hours to evaporate the acid inventory");
   }
-  const INV = 360, FIELD = 0.185; // g/m² acid inventory [20]; share of the saturated loss that reproduces the 50,000 h estimate of [20]
+  const INV = 360, FIELD = ACID_FIELD; // g/m² acid inventory [20]; share of the saturated loss that reproduces the 50,000 h estimate of [20]
   const hours = (loss) => (INV * 1e6) / loss / 3600;
   let tmp = null, tTimer = 0, tKey = "";
   function scheduleTemp() {
@@ -757,6 +757,79 @@ function mount(root) {
       rows.map(([n, f]) => `<tr><td>${n}</td>${sets.map((P, k) => `<td style="white-space:nowrap">${f(P, now[k])}</td>`).join("")}</tr>`).join("") + `</tbody></table>`;
   }
 
+  // decay over thousands of hours (separate host)
+  const ageHost = document.getElementById("fuelcell-age"), Y = {};
+  const ag = { cyc: 10, m0: 36, dVc: "purge", n: 11 };
+  const agDV = { none: 200e-6, purge: 26e-6 }; // V per start-stop at 0.2 A/cm²: Schmidt & Baurmeister 2008; stack with inert anode purge and cathode oxygen consumption, 15 min on / 10 min off, in [21]
+  if (ageHost) {
+    ageHost.innerHTML = "";
+    const u = el("div", "fn-ui"); addSlider(controls[0], u); addSlider(controls[1], u);
+    for (const [k, lab, min, max, step, fmt] of [
+      ["cyc", "Start-stops per 1000 h", 0, 80, 1, (v) => String(v)],
+      ["m0", "Acid inventory", 10, 40, 1, (v) => v + " mg cm⁻²"],
+    ]) {
+      const l = el("label", "fn-ctl");
+      l.innerHTML = `<span>${lab}</span><input type="range" min="${min}" max="${max}" step="${step}" value="${ag[k]}" aria-label="${lab}"><b></b>`;
+      const inp = l.querySelector("input"), out = l.querySelector("b"), show = () => { out.textContent = fmt(ag[k]); };
+      inp.addEventListener("input", () => { ag[k] = parseFloat(inp.value); show(); scheduleAge(); });
+      show(); u.appendChild(l);
+    }
+    for (const [key, opts] of [["dVc", [["purge", "Anode purged and cathode oxygen used up at each stop (26 µV)"], ["none", "Stops without protection (200 µV)"]]], ["n", [[11, "Pt growth as measured in hot acid (d¹¹ ∝ t)"], [3, "Classical ripening (d³ ∝ t)"]]]]) {
+      const seg = el("div"); seg.style.cssText = "grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px";
+      for (const [v, lab] of opts) {
+        const b = el("button", "fn-chip", lab); b.type = "button"; b.setAttribute("aria-pressed", ag[key] === v);
+        b.addEventListener("click", () => { ag[key] = v; [...seg.children].forEach((x, j) => x.setAttribute("aria-pressed", opts[j][0] === v)); scheduleAge(); });
+        seg.appendChild(b);
+      }
+      u.appendChild(seg);
+    }
+    ageHost.appendChild(u);
+    Y.readout = el("div", "fn-readout"); ageHost.appendChild(Y.readout);
+    const g = el("div", "fn-grid"); ageHost.appendChild(g);
+    Y.V = chartCard(g, "Cell voltage over time"); Y.loss = chartCard(g, "What the loss is made of, aged as in the 17,800 h test");
+    Y.state = chartCard(g, "Platinum size and acid left");
+    const c = card("Milestones"); Y.table = el("div", "fn-table"); c.body.appendChild(Y.table); g.appendChild(c.el);
+  }
+  let age = null, aTimer = 0, aKey = "", aRun = 0;
+  function scheduleAge() {
+    if (!ageHost || !near.get(ageHost)) return;
+    const key = JSON.stringify(params) + state.i + JSON.stringify(ag);
+    if (key === aKey) return;
+    clearTimeout(aTimer); waiting.age = true; busy(Y.readout);
+    const run = ++aRun;
+    aTimer = setTimeout(() => {
+      const o = { n: ag.n, m0: ag.m0, cyc: ag.cyc, dVc: agDV[ag.dVc] }, first = ageing(params, state.i, [], o), res = {}, END = 40000;
+      const done = () => { aKey = key; age = first && { ...res, tKnee: first.tKnee, V0: first.V0, END }; waiting.age = false; renderAge(); };
+      if (!first) return done();
+      const stop = Math.min(END, first.tKnee), t = [0, 500, 1500, 3000, 6000, 10000, 15000, 20000, 30000, END].filter((x) => x < stop * 0.97).concat(stop);
+      const jobs = ["aged", "best"], next = () => { if (run !== aRun) return; const m = jobs.shift(); if (!m) return done(); res[m] = ageing(params, state.i, t, { ...o, mea: m }).pts; setTimeout(next, 0); };
+      next();
+    }, 250);
+  }
+  function renderAge() {
+    if (!ageHost || waiting.age || !aKey) return;
+    if (!age) { Y.readout.innerHTML = `<span><em>Status</em><b>beyond the limiting current</b></span>`; Y.table.innerHTML = ""; return; }
+    const T = theme(), { aged, best, tKnee, V0, END } = age, stop = aged[aged.length - 1].t, cut = tKnee < END, kh = (t) => t / 1000;
+    const lerp = (pts, t, f) => { if (t > stop) return null; const k = Math.max(1, pts.findIndex((q) => q.t >= t)), a = pts[k - 1], b = pts[k], x = (t - a.t) / (b.t - a.t); return f(a) + x * (f(b) - f(a)); };
+    const cross = (pts) => { const k = pts.findIndex((q) => q.V < 0.9 * V0); if (k < 1) return null; const a = pts[k - 1], b = pts[k]; return a.t + ((a.V - 0.9 * V0) / (a.V - b.V)) * (b.t - a.t); };
+    const h = (t) => (Math.round(t / 100) * 100).toLocaleString("en-GB"), ten = (pts) => { const t = cross(pts); return t ? h(t) + " h" : "after " + h(stop) + " h"; };
+    const at = (t) => { const a = lerp(aged, t, (q) => q.V), b = lerp(best, t, (q) => q.V); return a === null ? "past the turn" : `${a.toFixed(3)}–${b.toFixed(3)} V`; };
+    Y.readout.innerHTML = [["Fresh cell", V0.toFixed(3) + " V"], ["After 10,000 h", at(10000)], ["10 % loss, aged as tested", ten(aged)], ["10 % loss, best reported", ten(best)], ["Acid half gone (rapid decay)", h(tKnee) + " h"]].map(([k, v]) => `<span><em>${k}</em><b>${v}</b></span>`).join("");
+    const x = { min: 0, max: END / 1000, label: "operating time (1000 h)" }, turn = cut ? [{ x: kh(tKnee), color: T.gray, label: "acid half gone" }] : [];
+    const lo = aged.map((q) => [kh(q.t), q.V]), hi = best.map((q) => [kh(q.t), q.V]), vm = Math.min(...lo.map((q) => q[1]));
+    drawChart(Y.V.cv, { x, y: { min: Math.floor((vm - 0.01) * 20) / 20, max: Math.ceil((V0 + 0.02) * 20) / 20, label: "V" }, areas: [{ top: hi, bot: lo, color: T.warm, alpha: 0.18 }], hlines: [{ y: 0.9 * V0, color: T.gray, dash: [4, 3] }], vlines: turn,
+      series: [{ pts: hi, color: T.primary, width: 2 }, { pts: lo, color: T.hot, width: 2 }], legend: [["best reported", T.primary], ["aged as in the 17,800 h test", T.hot], ["10 % loss", T.gray, [4, 3]]] });
+    const L = [["Pt growth", "dPt", T.hot], ["acid loss", "dAcid", T.primary], ["unresolved", "dRest", T.gray], ["start-stops", "dCyc", T.warm]], mx = Math.max(10, ...aged.flatMap((q) => L.map((l) => q[l[1]] * 1e3)));
+    drawChart(Y.loss.cv, { x, y: { min: 0, max: mx * 1.2, label: "mV lost" }, vlines: turn, series: L.map(([, k, c]) => ({ pts: aged.map((q) => [kh(q.t), q[k] * 1e3]), color: c, width: 2 })), legend: L.map(([n, , c]) => [n, c]) });
+    const dm = Math.max(10, Math.ceil(aged[aged.length - 1].d + 0.5));
+    drawChart(Y.state.cv, { x, y: { min: 4, max: dm, label: "Pt size (nm)" }, y2: { min: 0, max: 100, label: "acid left (%)" }, vlines: turn, series: [{ pts: aged.map((q) => [kh(q.t), q.d]), color: T.hot, width: 2 }, { pts: best.map((q) => [kh(q.t), q.d]), color: T.primary, width: 2 }, { pts: aged.map((q) => [kh(q.t), 100 * q.acid]), color: T.gray, width: 2, dash: [5, 3], y2: true }],
+      legend: [["Pt, as tested", T.hot], ["Pt, best", T.primary], ["acid", T.gray, [5, 3]]] });
+    const ts = [1000, 5000, 10000, 20000, 40000];
+    Y.table.innerHTML = `<table><thead><tr><th style="white-space:nowrap">Hours</th><th>As tested (V)</th><th>Best (V)</th><th>Pt area, as tested</th><th>Acid left</th></tr></thead><tbody>` +
+      ts.map((t) => { const f = (p, g) => { const v = lerp(p, t, g); return v === null ? "—" : v; }, n = (v, d, k = 1, un = "") => (v === "—" ? v : (v * k).toFixed(d) + un); return `<tr><td style="white-space:nowrap">${t.toLocaleString("en-GB")}</td><td style="white-space:nowrap">${n(f(aged, (q) => q.V), 3)}</td><td style="white-space:nowrap">${n(f(best, (q) => q.V), 3)}</td><td style="white-space:nowrap">${n(f(aged, (q) => aged[0].d / q.d), 0, 100, " %")}</td><td style="white-space:nowrap">${n(f(aged, (q) => q.acid), 0, 100, " %")}</td></tr>`; }).join("") +
+      `</tbody></table><p class="fn-note">A dash marks times after half the acid is gone, where measured cells decay rapidly and the model stops.</p>`;
+  }
+
   // load-step transient (separate host)
   const stepHost = document.getElementById("fuelcell-step");
   const stepState = { from: 0.2, to: 0.6 };
@@ -857,6 +930,7 @@ function mount(root) {
     scheduleRib();
     scheduleTemp();
     scheduleFlow();
+    scheduleAge();
   }
 
   function render() {
@@ -986,6 +1060,7 @@ function mount(root) {
     renderRib();
     renderTemp();
     renderFlow();
+    renderAge();
   }
 
   function renderVlb(T, r) {
@@ -1186,6 +1261,7 @@ function mount(root) {
   whenNear(stepHost, () => scheduleStep(false));
   whenNear(tempHost, scheduleTemp);
   whenNear(flowHost, scheduleFlow);
+  whenNear(ageHost, scheduleAge);
   new ResizeObserver(() => render()).observe(root);
   new MutationObserver(() => render()).observe(document.documentElement, { attributes: true, attributeFilter: ["data-dark", "class", "style"] });
   // start the grid study once the section is near the viewport
