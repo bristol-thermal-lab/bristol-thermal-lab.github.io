@@ -96,35 +96,35 @@ It is small enough to solve in your browser in a few tens of milliseconds, so ev
 - **Thermal impedance.** Solving the eigenproblem of the discretised network gives the exact Foster form of the transient thermal impedance of the cathode catalyst layer, Z<sub>th</sub>(t) = Σ R<sub>i</sub>(1 − e<sup>−t/τ<sub>i</sub></sup>): how fast the hottest layer heats up after a step in load, and which layers set each time scale.
 
 <style>
-  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step) { margin: 24px 0 8px; font-size: 15px; }
-  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step):empty::before { content: "Loading the cell model…"; color: var(--gray); font-family: var(--code); font-size: 12px; }
-  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step) .fn-ui { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px 22px; align-items: center; padding: 14px 16px; border: 1px solid var(--light-gray); border-radius: 10px; background: var(--panel); }
-  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step) .fn-ctl { display: grid; grid-template-columns: 1fr; gap: 2px; font-family: var(--code); font-size: 12px; color: var(--gray); }
-  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step) .fn-ctl span { display: flex; justify-content: space-between; }
-  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step) .fn-ctl input { width: 100%; accent-color: var(--primary); }
-  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step) .fn-ctl b { color: var(--text); font-weight: 500; }
-  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step) .fn-btn { justify-self: start; font-family: var(--code); font-size: 12px; color: var(--text); background: transparent; border: 1px solid var(--light-gray); border-radius: 6px; padding: 6px 12px; cursor: pointer; }
-  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step) .fn-readout { display: flex; flex-wrap: wrap; gap: 8px 24px; margin: 14px 2px; font-family: var(--code); }
-  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step) .fn-readout span { display: grid; }
-  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step) .fn-readout em { font-style: normal; font-size: 11px; color: var(--gray); }
-  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step) .fn-readout b { font-size: 16px; font-weight: 500; color: var(--text); }
-  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step) .fn-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 16px; margin: 16px 0; }
-  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step) .fn-card { border: 1px solid var(--light-gray); border-radius: 10px; padding: 12px 14px; background: color-mix(in srgb, var(--background-alt) 45%, transparent); min-width: 0; }
-  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step) .fn-grid .fn-grid .fn-card { background: transparent; }
-  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step) .fn-wide { margin: 16px 0; }
-  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step) .fn-h { margin: 0 0 8px; font-size: 13px; font-family: var(--code); font-weight: 500; letter-spacing: 0.3px; color: var(--text); }
-  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step) .fn-cv { display: block; width: 100%; height: 280px; }
-  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step) .fn-cv-s { height: 260px; }
-  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step) .fn-svg { overflow-x: auto; }
-  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step) .fn-svg svg { display: block; width: 100%; min-width: 640px; height: auto; }
-  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step) .fn-table { overflow-x: auto; }
-  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step) table { width: 100%; border-collapse: collapse; margin: 10px 0 4px; font-family: var(--code); font-size: 12px; }
-  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step) th, :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step) td { text-align: left; padding: 4px 8px; border-bottom: 1px solid var(--light-gray); }
-  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step) th { color: var(--gray); font-weight: 500; }
-  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step) td small { color: var(--gray); }
-  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step) tr.fn-pick td { background: color-mix(in srgb, var(--primary) 18%, transparent); font-weight: 600; }
-  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step) .fn-note { font-size: 13px; color: var(--gray); margin: 6px 0 0; }
-  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step) .fn-sw { display: inline-block; width: 10px; height: 10px; margin-right: 6px; border-radius: 2px; vertical-align: -1px; opacity: 0.8; }
+  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step, #fuelcell-rib, #fuelcell-temp) { margin: 24px 0 8px; font-size: 15px; }
+  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step, #fuelcell-rib, #fuelcell-temp):empty::before { content: "Loading the cell model…"; color: var(--gray); font-family: var(--code); font-size: 12px; }
+  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step, #fuelcell-rib, #fuelcell-temp) .fn-ui { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px 22px; align-items: center; padding: 14px 16px; border: 1px solid var(--light-gray); border-radius: 10px; background: var(--panel); }
+  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step, #fuelcell-rib, #fuelcell-temp) .fn-ctl { display: grid; grid-template-columns: 1fr; gap: 2px; font-family: var(--code); font-size: 12px; color: var(--gray); }
+  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step, #fuelcell-rib, #fuelcell-temp) .fn-ctl span { display: flex; justify-content: space-between; }
+  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step, #fuelcell-rib, #fuelcell-temp) .fn-ctl input { width: 100%; accent-color: var(--primary); }
+  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step, #fuelcell-rib, #fuelcell-temp) .fn-ctl b { color: var(--text); font-weight: 500; }
+  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step, #fuelcell-rib, #fuelcell-temp) .fn-btn { justify-self: start; font-family: var(--code); font-size: 12px; color: var(--text); background: transparent; border: 1px solid var(--light-gray); border-radius: 6px; padding: 6px 12px; cursor: pointer; }
+  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step, #fuelcell-rib, #fuelcell-temp) .fn-readout { display: flex; flex-wrap: wrap; gap: 8px 24px; margin: 14px 2px; font-family: var(--code); }
+  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step, #fuelcell-rib, #fuelcell-temp) .fn-readout span { display: grid; }
+  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step, #fuelcell-rib, #fuelcell-temp) .fn-readout em { font-style: normal; font-size: 11px; color: var(--gray); }
+  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step, #fuelcell-rib, #fuelcell-temp) .fn-readout b { font-size: 16px; font-weight: 500; color: var(--text); }
+  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step, #fuelcell-rib, #fuelcell-temp) .fn-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 16px; margin: 16px 0; }
+  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step, #fuelcell-rib, #fuelcell-temp) .fn-card { border: 1px solid var(--light-gray); border-radius: 10px; padding: 12px 14px; background: color-mix(in srgb, var(--background-alt) 45%, transparent); min-width: 0; }
+  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step, #fuelcell-rib, #fuelcell-temp) .fn-grid .fn-grid .fn-card { background: transparent; }
+  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step, #fuelcell-rib, #fuelcell-temp) .fn-wide { margin: 16px 0; }
+  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step, #fuelcell-rib, #fuelcell-temp) .fn-h { margin: 0 0 8px; font-size: 13px; font-family: var(--code); font-weight: 500; letter-spacing: 0.3px; color: var(--text); }
+  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step, #fuelcell-rib, #fuelcell-temp) .fn-cv { display: block; width: 100%; height: 280px; }
+  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step, #fuelcell-rib, #fuelcell-temp) .fn-cv-s { height: 260px; }
+  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step, #fuelcell-rib, #fuelcell-temp) .fn-svg { overflow-x: auto; }
+  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step, #fuelcell-rib, #fuelcell-temp) .fn-svg svg { display: block; width: 100%; min-width: 640px; height: auto; }
+  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step, #fuelcell-rib, #fuelcell-temp) .fn-table { overflow-x: auto; }
+  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step, #fuelcell-rib, #fuelcell-temp) table { width: 100%; border-collapse: collapse; margin: 10px 0 4px; font-family: var(--code); font-size: 12px; }
+  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step, #fuelcell-rib, #fuelcell-temp) th, :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step, #fuelcell-rib, #fuelcell-temp) td { text-align: left; padding: 4px 8px; border-bottom: 1px solid var(--light-gray); }
+  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step, #fuelcell-rib, #fuelcell-temp) th { color: var(--gray); font-weight: 500; }
+  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step, #fuelcell-rib, #fuelcell-temp) td small { color: var(--gray); }
+  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step, #fuelcell-rib, #fuelcell-temp) tr.fn-pick td { background: color-mix(in srgb, var(--primary) 18%, transparent); font-weight: 600; }
+  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step, #fuelcell-rib, #fuelcell-temp) .fn-note { font-size: 13px; color: var(--gray); margin: 6px 0 0; }
+  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step, #fuelcell-rib, #fuelcell-temp) .fn-sw { display: inline-block; width: 10px; height: 10px; margin-right: 6px; border-radius: 2px; vertical-align: -1px; opacity: 0.8; }
   #fuelcell-faults .fn-seg { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; }
   #fuelcell-faults .fn-chip { font-family: var(--code); font-size: 12px; color: var(--gray); background: transparent; border: 1px solid var(--light-gray); border-radius: 14px; padding: 5px 11px; cursor: pointer; }
   #fuelcell-faults .fn-chip:hover { color: var(--text); }
@@ -132,7 +132,7 @@ It is small enough to solve in your browser in a few tens of milliseconds, so ev
   #fuelcell-faults td.fn-mid { background: color-mix(in srgb, #d9a275 18%, transparent); }
   #fuelcell-faults td.fn-hi { background: color-mix(in srgb, #c0755f 30%, transparent); font-weight: 600; }
   #fuelcell-faults:empty::before { content: "Loading the fault study…"; color: var(--gray); font-family: var(--code); font-size: 12px; }
-  @media (max-width: 700px) { :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step) .fn-grid { grid-template-columns: 1fr; } :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step) .fn-cv { height: 240px; } }
+  @media (max-width: 700px) { :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step, #fuelcell-rib, #fuelcell-temp) .fn-grid { grid-template-columns: 1fr; } :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step, #fuelcell-rib, #fuelcell-temp) .fn-cv { height: 240px; } }
 </style>
 
 <div id="fuelcell-network"></div>
@@ -202,6 +202,41 @@ The 2-D grid converges at about the expected order (GCI below 0.1 %). Separating
 
 {% include section.html %}
 
+## Under the channel and under the rib
+
+The cell model carries the rib effect as a resistance, which gives the right voltage but not where the current flows. This block resolves it. At three positions along the cell the current density is solved point by point across half a channel pitch, with the local oxygen, the local temperature and the reaction rate all coupled.
+
+- **Method.** The two-dimensional GDL solver is run once for a unit flux through each column of the catalyst layer, for oxygen and for heat. Superposing these responses gives the oxygen and temperature under any current profile. The profile that puts every point at one cell voltage is then found by Newton iteration, with the mean current fixed by the cell model.
+- **At moderate load the ribs barely matter.** At 0.4 A cm⁻² the rib centre carries 5 % less current than the channel centre, although the oxygen has further to go. With Tafel kinetics the current follows the oxygen at the platinum, and at this load more than half of the channel value still reaches it.
+- **Near the limiting current they do.** The gap grows to 12 % at 0.8 A cm⁻² and 19 % at 1 A cm⁻². With the default geometry it cannot go much beyond 20 %, because the acid film has the same resistance everywhere.
+- **Heat adds to the effect.** The catalyst layer under the channel is further from the cooled ribs and runs 0.4 K hotter at 0.4 A cm⁻², 1.7 K at 1 A cm⁻². The warmer side reacts faster, which accounts for about a tenth of the current gap.
+- **Finer is better than wider.** At 0.8 A cm⁻² a 1.2 mm pitch closes the gap to 2 % and gains 11 mV; a 4 mm pitch opens it to 34 % and costs 19 mV. The pressure drop and the ohmic contact, which favour wider channels and ribs, are not included.
+- **Compression.** Squeezing the GDL under the ribs closes its pores. A strain of 20 %, the nominal value of a commercial stack [23], costs 5 mV at 0.8 A cm⁻². The default is zero, as calibrated.
+
+Checks:
+- **Against the resistance model.** The two voltages agree to within about 0.5 mV up to 0.6 A cm⁻² and 3 mV at 1 A cm⁻², so the simpler model is sound for the voltage.
+- **Grid.** The page uses 32 columns; 128 columns change the ratio of rib to channel current by 0.1 % (GCI on the finest grid 0.013 %).
+- **Against a measurement.** Cho et al. [22] measured the pressure-dependent oxygen resistance of an HT-PEM cell with 1 mm channels at 160 °C and 250 kPa: 113 s m⁻¹. For that geometry, with our default GDL properties and nothing fitted, the solver gives 89 s m⁻¹, assuming ribs as wide as the channels. It has no microporous layer, which would add to it. Their pressure-independent part, 20 s m⁻¹, is far below the 130 s m⁻¹ of our film. Their electrode uses a phosphonated ionomer, while ours is calibrated to one flooded with free acid, so the film term does not carry over between electrode types.
+
+<div id="fuelcell-rib"></div>
+
+{% include section.html %}
+
+## Operating temperature and acid life
+
+A hotter cell gives a higher voltage and loses its phosphoric acid faster. This block puts the two side by side.
+
+- **Voltage.** The model gains 12–15 mV for every 10 K at 0.2–0.3 A cm⁻². Oono et al., as reviewed in [19] (§4.2.2), measured about 10 mV per 10 K between 140 and 200 °C.
+- **Acid loss.** Evaporation dominates the loss of acid from the cell [20] (§8.6). As an upper bound, both exhaust streams are taken to leave saturated with acid vapour at the hottest catalyst-layer temperature. The vapour pressure is an Arrhenius line through 0.66 µbar at 160 °C and 3.5 µbar at 190 °C, set by the loss rates in [21]. That review prints the rates in mg m⁻² s⁻¹; its own vapour pressures give µg, which is used here.
+- **Acid life.** This is the time to evaporate an inventory of 36 mg cm⁻². Measured losses are lower than the saturated bound: under 1 µg m⁻² s⁻¹ at 150–160 °C [20], against 3.6 for saturated exhaust. The second curve scales the bound by 0.185, which reproduces the estimate in [20] of 50,000 h at 160 °C and 0.6 A cm⁻². That estimate takes the cell at 160 °C throughout; our hottest catalyst layer runs above the coolant inlet at 0.6 A cm⁻², which brings the scaled life down to about 30,000 h.
+- **The trade.** At 0.6 A cm⁻², going from 160 to 180 °C gains 36 mV and cuts the acid life by a factor of 2.9. Measured losses rose by 2.0–2.5 times over the same step [21].
+
+A cell fails well before the last of its acid is gone, so read these as relative lifetimes. Washing-out of acid by liquid water in cold starts, acid migration, and Pt and carbon degradation are not included. The absolute voltage is calibrated at 160 °C, so its values far from that temperature are less certain.
+
+<div id="fuelcell-temp"></div>
+
+{% include section.html %}
+
 ## Load-step transient
 
 Wang et al. [12] found in a two-dimensional PEMFC model that the cathode catalyst layer overshoots its final temperature after a step in load, and that the overshoot shrinks at higher temperature and with wider channels relative to the ribs [7] (§10.9.4).
@@ -263,6 +298,9 @@ Every fault is a change of model parameters scaled by a severity from 0 to 1:
 - **Coolant flow loss and degraded plate/GDL thermal contact:** these two thermal faults are not in the review, but the thermal network makes them visible.
 
 The parameter changes are illustrative and not fitted to aged cells. What the model gives is the direction and relative size of each fingerprint.
+Two published ageing studies show how far real cells go on these scales:
+- **Acid loss.** A commercial 10-cell stack aged by start–stop cycles and long standby lost 28–29 % of the mass of its electrode assemblies, attributed mainly to acid, and its ohmic resistance rose by 94 % [23]. In the model that is the top of the severity scale (HFR up 98 %).
+- **ECSA loss.** After 17,800 h at 150 °C, 58 % of the platinum area was left, for an estimated loss of 24 mV [20] (§8.6). The model gives 27 mV for the same area loss, at a severity of about 50 %.
 
 <div id="fuelcell-faults"></div>
 
@@ -298,7 +336,7 @@ The two diagnoses complement each other: the polarisation curve separates ECSA l
 The steady model is one-dimensional through the thickness. It sees the rib/channel pattern only through two spreading resistances in the GDL, one for heat and one for oxygen. It does not include liquid water (there is none at 160 °C) or phosphoric acid migration, and the thermal properties are typical literature values rather than measurements on our cells.
 The impedance is a small-signal linearisation: it treats the heat sources and the coolant as quasi-static and does not include the inductance of the cables or the test rig.
 The cathode catalyst layer is a linear transmission line with a uniform reaction rate across its thickness. This holds while ν² = R<sub>p</sub> i / b stays below about 1, which with the default R<sub>p</sub> means up to about 1 A cm⁻². Proton transport in the anode catalyst layer is not resolved.
-The spreading of heat and oxygen between channel and rib enters only as resistances. For oxygen the resistance comes from the solution at the limiting current, where the film turns the catalyst layer into a uniform linear sink. Below the limit the true distribution lies between that and uniform current; the two resistances differ by about 2 %. The different compression of the GDL under the ribs and the channels is not included.
+In the cell model, the impedance and the load step, the spreading of heat and oxygen between channel and rib enters only as resistances. For oxygen the resistance comes from the solution at the limiting current; the point-by-point solution above shows that this costs at most about 3 mV up to 1 A cm⁻². That solution takes the heat as leaving equally through both GDLs, neglects conduction along the membrane, and leaves out the sideways flow of electrons to the ribs, which costs 1–2 mV or less at 1 A cm⁻² in a GDL that conducts at least five times better in-plane. Compression under the ribs changes only the oxygen diffusivity. Acid pushed out from under the ribs, which [22] suspects, is not modelled.
 Thermal properties are taken as independent of temperature.
 The water-vapour term in the membrane conductivity is extrapolated: the data behind it start at 5 % RH, while the cell runs between 0.2 and 3 %. The membrane is taken to see the cathode-channel humidity, an upper bound, because the anode gas is dry. The proton conductivity of the acid in the catalyst layer keeps the plain Arrhenius form. Siegel et al. found that an Arrhenius membrane conductivity fitted near 150–160 °C overpredicts it at higher temperatures [19] (§4.2.1), so results above about 170 °C carry more uncertainty.
 It is a calibrated engineering model for trends and design studies, not a validated prediction for a specific stack.
@@ -324,6 +362,10 @@ It is a calibrated engineering model for trends and design studies, not a valida
 17. B. R. Scharifker, P. Zelenay and J. O'M. Bockris, "The kinetics of oxygen reduction in molten phosphoric acid at high temperatures", *J. Electrochem. Soc.* 134 (1987) 2714–2725.
 18. K. Klinedinst, J. A. S. Bett, J. Macdonald and P. Stonehart, "Oxygen solubility and diffusivity in hot concentrated H₃PO₄", *J. Electroanal. Chem.* 57 (1974) 281–289.
 19. S. Pasupathi et al., *Recent Advances in High-Temperature PEM Fuel Cells*, Academic Press (2016), ch. 4, "HT-PEMFC modeling and design".
+20. S. P. Jiang and Q. Li, *Introduction to Fuel Cells: Electrochemistry and Materials*, Springer, Singapore (2022), ch. 8.
+21. N. Seselj, L. N. Cleemann, T. Torres and K. Azizi, "Advancing HT-PEM fuel cell technology: durability and performance under start–stop conditions", *Journal of Materials Chemistry A* 13 (2025) 40500–40536.
+22. S. Cho, S. Oh, H. Cho and S. Jang, "GDL-free high-temperature PEM fuel cells enabled by an MWCNT sheet–integrated catalyst-coated membrane and a rib-free 3D porous flow field", *Chemical Engineering Journal* 545 (2026) 179790.
+23. Z. Fu, W. Dou, J. Xiang, Y. Xing, Y. Li and H. Li, "Post-mortem analysis of a commercial 10-cell high-temperature proton exchange membrane fuel cell stack aged under realistic operating conditions", *Journal of Power Sources* 693 (2026) 241151.
 
 {% include section.html %}
 

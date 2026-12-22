@@ -86,6 +86,7 @@ export const DEFAULTS = {
   spread: true, // resolve heat spreading in the GDL from under the channels to the ribs (2-D, see spreadingGdl)
   spreadO2: true, // resolve O2 spreading in the GDL from under the channels to under the ribs (2-D, see o2Gdl2D)
   gdlDAniso: 1.5, // GDL in-plane / through-plane effective diffusivity ratio (assumed)
+  ribStrain: 0, // compressive strain of the GDL under the ribs (0 = uncompressed, as calibrated); lowers the O2 diffusivity there
   Sh: 5.39, // Sherwood number for laminar channel flow, uniform wall flux (Shams & Ghasabehi 2026, §6.5.2)
 };
 
@@ -115,22 +116,28 @@ function layerProps(P) {
 // the total resistance R_2D = mean CL-side potential / flux; with a Robin sink on the CL side (o.gBot) it returns
 // R_2D = 1 / mean flux for a unit potential at the open face, minus the sink resistance.
 // Grid: 32m × 8m cells; m = 4 is used (GCI below 0.5 %, see the page).
+// Optional: o.fTP and o.fIP multiply kTP and kIP under the ribs (x > o.xRib), for a compressed GDL; o.flux replaces the
+// uniform unit flux at the CL face by a given profile (one value per column).
 export function solve2D(o, m = 4) {
   const { L, kTP, kIP, P2, xOpen0, xOpen1, gOpen } = o; // open part of the top face: xOpen0 ≤ x ≤ xOpen1, conductance gOpen per area
   const nx = 32 * m, ny = 8 * m, dx = P2 / nx, dy = L / ny, N = nx * ny;
-  const gx = (kIP * dy) / dx, gy = (kTP * dx) / dy;
+  const rib = (i) => o.xRib !== undefined && (i + 0.5) * dx > o.xRib;
+  const kT = Float64Array.from({ length: nx }, (_, i) => kTP * (rib(i) ? o.fTP : 1));
+  const kI = Float64Array.from({ length: nx }, (_, i) => kIP * (rib(i) ? o.fIP : 1));
+  const gx = Float64Array.from({ length: nx }, (_, i) => (i < nx - 1 ? (((2 * kI[i] * kI[i + 1]) / (kI[i] + kI[i + 1])) * dy) / dx : 0)); // to column i + 1
+  const gy = kT.map((k) => (k * dx) / dy);
   const gTop = new Float64Array(nx), gB = new Float64Array(nx);
   for (let i = 0; i < nx; i++) {
     const a = i * dx, ov = Math.max(0, Math.min(a + dx, xOpen1) - Math.max(a, xOpen0)) / dx;
-    gTop[i] = (ov * dx) / (dy / (2 * kTP) + 1 / gOpen);
-    if (o.gBot) gB[i] = dx / (dy / (2 * kTP) + 1 / o.gBot);
+    gTop[i] = (ov * dx) / (dy / (2 * kT[i]) + 1 / gOpen);
+    if (o.gBot) gB[i] = dx / (dy / (2 * kT[i]) + 1 / o.gBot);
   }
   const diag = new Float64Array(N);
-  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) diag[j * nx + i] = (i > 0 ? gx : 0) + (i < nx - 1 ? gx : 0) + (j > 0 ? gy : 0) + (j < ny - 1 ? gy : 0) + (j === ny - 1 ? gTop[i] : 0) + (j === 0 ? gB[i] : 0);
-  const Av = (x, y) => { for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const k = j * nx + i; let v = diag[k] * x[k]; if (i > 0) v -= gx * x[k - 1]; if (i < nx - 1) v -= gx * x[k + 1]; if (j > 0) v -= gy * x[k - nx]; if (j < ny - 1) v -= gy * x[k + nx]; y[k] = v; } };
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) diag[j * nx + i] = (i > 0 ? gx[i - 1] : 0) + gx[i] + (j > 0 ? gy[i] : 0) + (j < ny - 1 ? gy[i] : 0) + (j === ny - 1 ? gTop[i] : 0) + (j === 0 ? gB[i] : 0);
+  const Av = (x, y) => { for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const k = j * nx + i; let v = diag[k] * x[k]; if (i > 0) v -= gx[i - 1] * x[k - 1]; if (i < nx - 1) v -= gx[i] * x[k + 1]; if (j > 0) v -= gy[i] * x[k - nx]; if (j < ny - 1) v -= gy[i] * x[k + nx]; y[k] = v; } };
   const b = new Float64Array(N);
   if (o.gBot) for (let i = 0; i < nx; i++) b[(ny - 1) * nx + i] = gTop[i]; // unit potential behind the open face
-  else for (let i = 0; i < nx; i++) b[i] = dx; // unit flux into the CL-side faces
+  else for (let i = 0; i < nx; i++) b[i] = o.flux ? dx * o.flux[i] : dx; // flux into the CL-side faces, unit by default
   const x = new Float64Array(N), r = Float64Array.from(b), z = new Float64Array(N), p = new Float64Array(N), Ap = new Float64Array(N);
   for (let k = 0; k < N; k++) { z[k] = r[k] / diag[k]; p[k] = z[k]; }
   let rz = 0, bn = 0; for (let k = 0; k < N; k++) { rz += r[k] * z[k]; bn += b[k] * b[k]; }
@@ -148,7 +155,7 @@ export function solve2D(o, m = 4) {
     const fl = Array.from({ length: nx }, (_, i) => (gB[i] * x[i]) / dx), Nm = fl.reduce((a, v) => a + v, 0) / nx;
     return { R2D: 1 / Nm - 1 / o.gBot, nx, ny, xc, prof: fl.map((v) => v / Nm) };
   }
-  const bot = Array.from({ length: nx }, (_, i) => x[i] + dy / (2 * kTP)); // CL-face potential for a unit flux
+  const bot = Array.from({ length: nx }, (_, i) => x[i] + ((o.flux ? o.flux[i] : 1) * dy) / (2 * kT[i])); // CL-face potential
   return { R2D: bot.reduce((a, v) => a + v, 0) / nx, nx, ny, xc, prof: bot };
 }
 const spCache = new Map();
@@ -165,19 +172,40 @@ export function spreadingGdl(P, m = 4) {
 // gdlDAniso times that in-plane. All conductances scale with the binary diffusivity D, so the solve is done once for
 // D = 1 and scaled: R(T) = R̂ / D(T). Returns s/m per active area for D = 1 m²/s: the 2-D channel+GDL resistance (uniform
 // consumption, and with the acid-film resistance as a Robin sink), and its 1-D counterpart.
+function o2Domain(P) {
+  const P2 = P.pitch / 2, w = (1 - P.fRib) * P.pitch, Dh = (2 * w * P.hCh) / (w + P.hCh), kTP = Math.pow(P.epsGdl, 1.5);
+  return { L: P.Lgdl, kTP, kIP: kTP * P.gdlDAniso, P2, xOpen0: 0, xOpen1: (1 - P.fRib) * P2, gOpen: P.Sh / Dh, ...ribFactors(P) };
+}
+// GDL squeezed under the ribs by the strain s with an incompressible solid: porosity (ε − s)/(1 − s), Bruggeman
+// diffusivity, thickness L(1 − s). The solver keeps the thickness L, so the thinner layer enters as a through-plane
+// factor f/(1 − s) and an in-plane factor f (1 − s), which conserves both resistances.
+function ribFactors(P) {
+  const s = P.ribStrain;
+  if (!(s > 0)) return {};
+  const f = Math.pow((P.epsGdl - s) / (1 - s) / P.epsGdl, 1.5);
+  return { xRib: ((1 - P.fRib) * P.pitch) / 2, fTP: f / (1 - s), fIP: f * (1 - s) };
+}
 export function o2Gdl2D(P, m = 4) {
-  return cached(["o", P.p, P.Lgdl, P.epsGdl, P.gdlDAniso, P.fRib, P.pitch, P.hCh, P.Sh, P.Rfilm, P.EaFilm, m].join(), () => {
-    const P2 = P.pitch / 2, w = (1 - P.fRib) * P.pitch, Dh = (2 * w * P.hCh) / (w + P.hCh), kTP = Math.pow(P.epsGdl, 1.5);
-    const base = { L: P.Lgdl, kTP, kIP: kTP * P.gdlDAniso, P2, xOpen0: 0, xOpen1: (1 - P.fRib) * P2, gOpen: P.Sh / Dh };
+  return cached(["o", P.p, P.Lgdl, P.epsGdl, P.gdlDAniso, P.fRib, P.pitch, P.hCh, P.Sh, P.Rfilm, P.EaFilm, P.ribStrain, m].join(), () => {
+    const w = (1 - P.fRib) * P.pitch, Dh = (2 * w * P.hCh) / (w + P.hCh), kTP = Math.pow(P.epsGdl, 1.5), base = o2Domain(P);
     const Dref = dO2(443.15, P.p); // the acid-film sink is put in D = 1 units at 170 °C; its weak T dependence is ignored
     const uni = solve2D(base, m), lim = solve2D({ ...base, gBot: 1 / (rFilm(P, 443.15) * Dref) }, m);
     const R1D = P.Lgdl / kTP + Dh / P.Sh / (1 - P.fRib);
     // profiles across the half pitch (x from the channel centre): O2 drop at the CL face for uniform consumption
     // (s/m at D = 1) and the local O2 flux at the limiting current relative to its mean
-    return { R2D: uni.R2D, R2Dlim: lim.R2D, R1D, nx: uni.nx, ny: uni.ny, xc: uni.xc, drop: uni.prof, fluxLim: lim.prof, xOpen: (1 - P.fRib) * P2 };
+    return { R2D: uni.R2D, R2Dlim: lim.R2D, R1D, nx: uni.nx, ny: uni.ny, xc: uni.xc, drop: uni.prof, fluxLim: lim.prof, xOpen: base.xOpen1 };
   });
 }
 const rSpread = (P) => (P.spread ? spreadingGdl(P).Rsp : 0);
+// influence matrix of the same 2-D problem: G[k][j] = CL-face potential in column k for a unit flux through column j
+// alone (per area). Any flux profile follows by superposition, so the local current can be solved with full coupling.
+function influence(key, dom, m) {
+  return cached(["G", key, m].join(), () => {
+    const nx = 32 * m, cols = [];
+    for (let j = 0; j < nx; j++) { const flux = new Float64Array(nx); flux[j] = 1; cols.push(solve2D({ ...dom, flux }, m).prof); }
+    return { nx, G: Array.from({ length: nx }, (_, k) => Float64Array.from({ length: nx }, (_, j) => cols[j][k])) };
+  });
+}
 
 // ------------------------------------------------------------------ thermal mesh (through-plane)
 export function buildMesh(P, nx) {
@@ -327,6 +355,93 @@ function localV(P, i, s) {
   const E = eRev(s.Tcc, s.pH2, s.pO2, s.pH2O);
   const rg = rGas(P, s.Tgc, true), fGas = rg / (rg + rFilm(P, s.Tgc)); // gas-phase share of the O2 resistance
   return { V: E - etaC - etaPc - etaA - i * (Rm + P.Rel), E, etaC, etaP: etaPc, Rp, etaA, Rm, iL, pO2cl, fGas, thetaCO };
+}
+
+// ------------------------------------------------------------------ local current under the channel and under the rib
+// One along-channel segment of a converged solve(), resolved across half a channel pitch. The current density i(x)
+// shares one cell voltage and follows the local O2 and temperature, which in turn depend on i(x):
+//   c(x) = c_channel − ∫ G_O2(x, x') i(x') / 4F dx'      T(x) = T_segment + (θ − mean θ),  θ = ∫ G_heat(x, x') q(x')/2 dx'
+// G_O2 and G_heat are influence matrices of the 2-D GDL problem solved by solve2D; the heat q leaves equally through the
+// two GDLs. The acid film adds R_film i/4F at each x. Newton iteration in i(x) and V with ∫ i = segment current; the
+// temperature profile is updated between Newton sweeps.
+export function ribChannel(res, j, opts = {}) {
+  const { P } = res, g = res.seg[j], m = opts.m ?? 2, T0 = res.thermal[j].T;
+  const Tgc = mean(T0, res.mesh.idx.gdlC), D = dO2(Tgc, P.p);
+  const o = influence(["o", P.Lgdl, P.epsGdl, P.gdlDAniso, P.fRib, P.pitch, P.hCh, P.Sh, P.ribStrain].join(), o2Domain(P), m);
+  const P2 = P.pitch / 2, nx = o.nx, xc = Array.from({ length: nx }, (_, k) => ((k + 0.5) * P2) / nx);
+  const h = opts.heat === false ? null : influence(["h", P.kGdl, P.gdlAniso, P.Lgdl, P.RcTh, P.fRib, P.pitch].join(),
+    { L: P.Lgdl, kTP: P.kGdl, kIP: P.kGdl * P.gdlAniso, P2, xOpen0: (1 - P.fRib) * P2, xOpen1: P2, gOpen: 1 / P.RcTh }, m);
+  const c0 = (g.pO2 * 101325) / (RG * Tgc), kF = 1e4 / (4 * F); // mol/m³; A/cm² → mol/(m² s) of O2
+  const dT = new Float64Array(nx);
+  // local voltage at current i and O2 concentration c at the GDL/CL interface
+  const Vloc = (i, c, dt) => {
+    const Tc = g.Tcc + dt, Ta = g.Tca + dt, Tm = g.Tm + dt, bC = (RG * Tc) / (P.alphaC * F);
+    const pcl = ((c - rFilm(P, Tgc + dt) * i * kF) * RG * Tgc) / 101325;
+    if (!(pcl > 0)) return NaN;
+    const i0 = P.i0ref * Math.exp((-P.EaORR / RG) * (1 / Tc - 1 / 433.15)) * (pcl / 0.21), th = g.thetaCO ?? 0;
+    const coT = P.anode ? Math.exp(((-th * P.EaCO) / RG) * (1 / Ta - 1 / P.TrefCO)) : 1;
+    const i0a = P.i0a * (1 - th) ** 2 * coT * (g.pH2 / P.p);
+    return eRev(Tc, g.pH2, g.pO2, g.pH2O) - bC * Math.log((i + P.iX) / i0) - etaP(bC, rProt(P, Tc), i, P.iX)
+      - ((RG * Ta) / F) * Math.asinh(i / (2 * i0a)) - i * ((P.Lmem * 100) / sigma(P, Tm, g.pH2O) + P.Rel);
+  };
+  const face = (i, k) => { let s = 0; const r = o.G[k]; for (let q = 0; q < nx; q++) s += r[q] * i[q]; return c0 - (s * kF) / D; };
+  // start from the distribution at the limiting current, which is feasible at any lower current
+  const lim = o2Gdl2D(P, m).fluxLim;
+  let i = Float64Array.from(lim, (v) => v * g.i), V = g.V, it = 0, err = 1;
+  for (; it < 60; it++) {
+    const A = [], b = [];
+    for (let k = 0; k < nx; k++) {
+      const c = face(i, k), v = Vloc(i[k], c, dT[k]), di = 1e-6 * g.i, dc = 1e-6 * c0;
+      const vi = (Vloc(i[k] + di, c, dT[k]) - Vloc(i[k] - di, c, dT[k])) / (2 * di), vc = (Vloc(i[k], c + dc, dT[k]) - Vloc(i[k], c - dc, dT[k])) / (2 * dc);
+      const row = new Float64Array(nx + 1);
+      for (let q = 0; q < nx; q++) row[q] = (-vc * o.G[k][q] * kF) / D;
+      row[k] += vi; row[nx] = -1; A.push(row); b.push(V - v);
+    }
+    const last = new Float64Array(nx + 1).fill(1 / nx); last[nx] = 0; A.push(last); b.push(g.i - i.reduce((a, v) => a + v, 0) / nx);
+    const dx = solveReal(A, b);
+    let s = 1, nw;
+    for (;;) { // shorten the step until every O2 concentration at the Pt stays positive
+      nw = i.map((v, k) => v + s * dx[k]);
+      if (s < 1e-6 || nw.every((v, k) => v > 0 && Number.isFinite(Vloc(v, face(nw, k), dT[k])))) break;
+      s /= 2;
+    }
+    i = nw; V += s * dx[nx];
+    err = Math.max(...dx.slice(0, nx).map(Math.abs)) / g.i;
+    let dTc = 0;
+    if (h) { // heat released locally, (E_th − V_electrode losses) i with the crossover heat uniform: only deviations matter
+      const q = i.map((v) => ((E_TH - V) * v * 1e4) / 2), th = h.G.map((r) => r.reduce((a, w, n) => a + w * q[n], 0)), tm = th.reduce((a, v) => a + v, 0) / nx;
+      th.forEach((v, k) => { dTc = Math.max(dTc, Math.abs(v - tm - dT[k])); dT[k] = v - tm; });
+    }
+    if (s === 1 && err < 1e-9 && dTc < 1e-7) break;
+  }
+  const c = xc.map((_, k) => face(i, k)), pcl = c.map((v, k) => ((v - rFilm(P, Tgc + dT[k]) * i[k] * kF) * RG * Tgc) / 101325);
+  const nCh = Math.round(nx * (1 - P.fRib)), av = (f, a, b) => { let s = 0; for (let k = a; k < b; k++) s += f[k]; return s / (b - a); };
+  return { xc, i: Array.from(i), dT: Array.from(dT), xO2: c.map((v) => v / c0), pcl, V, its: it + 1, err, nx, iSeg: g.i, xOpen: (1 - P.fRib) * P2,
+    iCh: av(i, 0, nCh), iRib: av(i, nCh, nx), ratio: i[nx - 1] / i[0] };
+}
+function solveReal(A, b) { // Gaussian elimination with partial pivoting (in place)
+  const n = b.length;
+  for (let c = 0; c < n; c++) {
+    let p = c; for (let r = c + 1; r < n; r++) if (Math.abs(A[r][c]) > Math.abs(A[p][c])) p = r;
+    [A[c], A[p]] = [A[p], A[c]]; [b[c], b[p]] = [b[p], b[c]];
+    for (let r = c + 1; r < n; r++) { const f = A[r][c] / A[c][c]; if (!f) continue; for (let k = c; k < n; k++) A[r][k] -= f * A[c][k]; b[r] -= f * b[c]; }
+  }
+  for (let r = n - 1; r >= 0; r--) { let s = b[r]; for (let k = r + 1; k < n; k++) s -= A[r][k] * b[k]; b[r] = s / A[r][r]; }
+  return b;
+}
+
+// ------------------------------------------------------------------ phosphoric acid lost by evaporation
+// Upper bound: both exhaust streams leave saturated with H3PO4 vapour at the hottest cathode-CL temperature.
+// Vapour pressure: Arrhenius through 160 and 190 °C, set by the loss rates of 3.6 and 19 µg m⁻² s⁻¹ at 0.2 A/cm² and
+// λ = 1.2/2.0 in Seselj et al. (2025) (printed there as mg; their own vapour pressure of 3.7 µbar at 190 °C gives µg).
+const M_PA = 98.0; // g/mol
+const exhaust = (i, lamH2, lamAir) => { const o2 = (lamAir * i * 1e4) / (4 * F); return o2 / 0.21 + (i * 1e4) / (4 * F) + ((lamH2 - 1) * i * 1e4) / (2 * F); }; // mol/(m² s), dry feeds
+const PV160 = 3.6e-6 / (M_PA * exhaust(0.2, 1.2, 2)), PV190 = 19e-6 / (M_PA * exhaust(0.2, 1.2, 2)); // atm
+const BPV = Math.log(PV190 / PV160) / (1 / 433.15 - 1 / 463.15); // K
+export const pvAcid = (T) => PV160 * Math.exp(BPV * (1 / 433.15 - 1 / T)); // atm
+export function acidLoss(res) { // saturated upper bound, µg/(m² s)
+  const { P } = res;
+  return (1e6 * M_PA * exhaust(res.iMean, P.lamH2, P.lamAir) * pvAcid(res.TccMax + 273.15)) / P.p;
 }
 
 // root of a monotone function on [a, b] (Illinois variant of regula falsi)
