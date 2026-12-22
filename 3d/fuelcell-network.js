@@ -3,7 +3,7 @@
 import {
   solve, polarisation, ocv, fosterNetwork, condenseFoster, zth, sourceVector, layerResistances, gci,
   DEFAULTS, CALIBRATION, E_TH,
-  impedance, drt, eisTimes, spreadingGdl, rChannel, stepResponse, o2Gdl2D, vlb, ribChannel, acidLoss,
+  impedance, drt, eisTimes, spreadingGdl, rChannel, stepResponse, o2Gdl2D, vlb, ribChannel, acidLoss, foamAt, pressureDrop,
 } from "./fuelcell-model.js";
 
 const GRID = { ny: 40, nx: 8 }; // chosen by the grid study below
@@ -589,14 +589,15 @@ function mount(root) {
     const c = card("Rib against channel, by position along the cell"); R.table = el("div", "fn-table"); c.body.appendChild(R.table); g.appendChild(c.el);
   }
   const busy = (out) => { out.innerHTML = `<span><em>Status</em><b>computing…</b></span>`; };
+  const waiting = {}; // set while a block's result is out of date, so that a repaint does not mix old results with new settings
   let ribRes = null, ribTimer = 0, ribKey = "", ribRun = 0;
   function scheduleRib() {
     if (!ribHost || !near.get(ribHost)) return;
     const key = JSON.stringify(params) + state.i;
     if (key === ribKey) return;
-    clearTimeout(ribTimer); ribRun++; busy(R.readout);
+    clearTimeout(ribTimer); ribRun++; waiting.rib = true; busy(R.readout);
     ribTimer = setTimeout(() => {
-      ribKey = key;
+      ribKey = key; waiting.rib = false;
       const at = (i) => { const r = solve(params, i, { ...GRID, iters: 12 }); return r.V > 0 ? r : null; };
       const r = at(state.i), pos = [0, GRID.ny / 2, GRID.ny - 1];
       const load = [], run = ++ribRun, todo = [0.05, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0];
@@ -611,7 +612,7 @@ function mount(root) {
     }, 250);
   }
   function renderRib() {
-    if (!ribRes) return;
+    if (!ribRes || waiting.rib) return;
     const T = theme(), { r, c, load } = ribRes;
     if (!r) {
       R.readout.innerHTML = `<span><em>Status</em><b>beyond the limiting current</b></span>`; R.table.innerHTML = `<p class="fn-note">The cell cannot carry this current with these settings. Lower the current, or narrow the ribs.</p>`;
@@ -655,16 +656,16 @@ function mount(root) {
     if (!tempHost || !near.get(tempHost)) return;
     const key = JSON.stringify(params) + state.i;
     if (key === tKey) return;
-    clearTimeout(tTimer); busy(Q.readout);
+    clearTimeout(tTimer); waiting.temp = true; busy(Q.readout);
     tTimer = setTimeout(() => {
-      tKey = key;
+      tKey = key; waiting.temp = false;
       const at = (Tin) => { const r = solve({ ...params, Tin }, state.i, { ...GRID, iters: 12 }); return r.V > 0 ? { T: Tin, V: r.V, loss: acidLoss(r) } : null; };
       tmp = { list: [130, 140, 150, 160, 170, 180, 190, 200].map(at).filter(Boolean), now: at(params.Tin), up: at(params.Tin + 10) };
       renderTemp();
     }, 300);
   }
   function renderTemp() {
-    if (!tmp) return;
+    if (!tmp || waiting.temp) return;
     const T = theme(), { list, now, up } = tmp;
     if (!now || !up || list.length < 2) { Q.readout.innerHTML = `<span><em>Status</em><b>beyond the limiting current</b></span>`; return; }
     const h = (v) => (v >= 1e4 ? (Math.round(v / 1000) * 1000).toLocaleString("en-GB") : (Math.round(v / 100) * 100).toLocaleString("en-GB")) + " h";
@@ -675,6 +676,85 @@ function mount(root) {
     const lo = list.map((q) => [q.T, hours(q.loss)]), hi = list.map((q) => [q.T, hours(q.loss * FIELD)]);
     drawChart(Q.L.cv, { x, y: { min: Math.min(100, Math.pow(10, Math.floor(Math.log10(lo[lo.length - 1][1])))), max: 1e7, log: true, label: "hours" }, areas: [{ top: hi, bot: lo, color: T.warm, alpha: 0.18 }],
       hlines: [{ y: 50000, color: T.gray, dash: [4, 3] }], series: [{ pts: hi, color: T.primary, width: 2 }, { pts: lo, color: T.hot, width: 2 }], legend: [["scaled to [20]", T.primary], ["exhaust saturated with acid", T.hot], ["50,000 h", T.gray, [4, 3]]] });
+  }
+
+  // flow fields: channels and ribs, finer channels, rib-free foam (separate host)
+  const flowHost = document.getElementById("fuelcell-flow"), W = {};
+  const fl = { fine: 1.2, H: 0.55, passes: 1, film: "acid" };
+  if (flowHost) {
+    flowHost.innerHTML = "";
+    const u = el("div", "fn-ui"); addSlider(controls[0], u);
+    for (const [k, lab, min, max, step, fmt] of [
+      ["fine", "Pitch of the finer channels", 0.6, 2.2, 0.1, (v) => v.toFixed(1) + " mm"],
+      ["H", "Foam thickness after pressing (1.6 mm before)", 0.5, 1.5, 0.05, (v) => v.toFixed(2) + " mm"],
+      ["passes", "Serpentine passes of the channels", 1, 9, 1, (v) => (v === 1 ? "1 (straight)" : String(v))],
+    ]) {
+      const l = el("label", "fn-ctl");
+      l.innerHTML = `<span>${lab}</span><input type="range" min="${min}" max="${max}" step="${step}" value="${fl[k]}" aria-label="${lab}"><b></b>`;
+      const inp = l.querySelector("input"), out = l.querySelector("b"), show = () => { out.textContent = fmt(fl[k]); };
+      inp.addEventListener("input", () => { fl[k] = parseFloat(inp.value); show(); scheduleFlow(); });
+      show(); u.appendChild(l);
+    }
+    const seg = el("div"); seg.style.cssText = "grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px";
+    const kinds = [["acid", "Electrode flooded with free acid (as calibrated)"], ["ion", "Electrode with a phosphonated ionomer (film 20 s/m)"]];
+    for (const [k, lab] of kinds) {
+      const b = el("button", "fn-chip", lab); b.type = "button"; b.setAttribute("aria-pressed", k === fl.film);
+      b.addEventListener("click", () => { fl.film = k; [...seg.children].forEach((x, j) => x.setAttribute("aria-pressed", kinds[j][0] === k)); scheduleFlow(); });
+      seg.appendChild(b);
+    }
+    u.appendChild(seg); flowHost.appendChild(u);
+    W.readout = el("div", "fn-readout"); flowHost.appendChild(W.readout);
+    const g = el("div", "fn-grid"); flowHost.appendChild(g);
+    W.pol = chartCard(g, "Polarisation"); W.gain = chartCard(g, "Voltage gained over the standard channels");
+    W.dp = chartCard(g, "Cathode pressure drop");
+    const c = card("The four flow fields at the operating current"); W.table = el("div", "fn-table"); c.body.appendChild(W.table); g.appendChild(c.el);
+  }
+  const FL_NAMES = ["Standard channels", "Finer channels", "Foam on the GDL", "Foam, no GDL"];
+  const flowSets = () => {
+    const base = { ...params, ...(fl.film === "ion" ? { Rfilm: 20 } : {}) }, foam = { ...base, flow: "foam", ...foamAt(fl.H * 1e-3) };
+    return [base, { ...base, pitch: fl.fine * 1e-3 }, foam, { ...foam, Lgdl: 10e-6 }];
+  };
+  let flow = null, flTimer = 0, flKey = "", flRun = 0;
+  function scheduleFlow() {
+    if (!flowHost || !near.get(flowHost)) return;
+    const key = JSON.stringify(params) + state.i + JSON.stringify(fl);
+    if (key === flKey) return;
+    clearTimeout(flTimer); waiting.flow = true; busy(W.readout);
+    const run = ++flRun;
+    flTimer = setTimeout(() => {
+      flKey = key;
+      const sets = flowSets(), at = (P, i) => { const r = solve(P, i, { ...GRID, iters: 12 }); return r.V > 0 ? r : null; };
+      const res = { sets, now: sets.map((P) => at(P, state.i)), pol: sets.map(() => []), imax: fl.film === "ion" ? 2 : 1 };
+      const todo = []; for (let k = 0; k < 12; k++) for (let j = 0; j < 4; j++) todo.push([j, [0.02, 0.05, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1][k] * res.imax]);
+      const next = () => { // a point at a time, so that the page stays responsive
+        if (run !== flRun) return;
+        const q = todo.shift();
+        if (!q) { flow = res; waiting.flow = false; renderFlow(); return; }
+        const r = at(res.sets[q[0]], q[1]); if (r) res.pol[q[0]].push([q[1], r.V]);
+        setTimeout(next, 0);
+      };
+      next();
+    }, 250);
+  }
+  function renderFlow() {
+    if (!flow || waiting.flow) return;
+    const T = theme(), { sets, now, pol, imax } = flow, col = [T.gray, T.cool, T.warm, T.hot], leg = FL_NAMES.map((n, k) => [n, col[k]]);
+    const dp = (P, i) => pressureDrop(P, i, fl.passes);
+    const list = [0.05, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1].map((x) => x * imax), x = { min: 0, max: imax * 1.02, label: "current density (A cm⁻²)" };
+    const b = now[0], gain = (k) => (b && now[k] ? ((now[k].V - b.V) * 1e3 >= 0 ? "+" : "−") + Math.abs((now[k].V - b.V) * 1e3).toFixed(0) + " mV" : "—");
+    W.readout.innerHTML = [["Standard channels", b ? b.V.toFixed(3) + " V" : "beyond the limit"], ["Finer channels", gain(1)], ["Foam on the GDL", gain(2)], ["Foam, no GDL", gain(3)]].map(([k, v]) => `<span><em>${k}</em><b>${v}</b></span>`).join("");
+    drawChart(W.pol.cv, { x, y: { min: 0, max: 1, label: "V" }, series: pol.map((pts, k) => ({ pts, color: col[k], width: 2 })), legend: leg });
+    const dv = [1, 2, 3].map((k) => pol[k].map(([i, V]) => { const q = pol[0].find((r) => r[0] === i); return q ? [i, (V - q[1]) * 1e3] : null; }).filter(Boolean)), all = dv.flat().map((q) => q[1]);
+    const top = niceTicks(0, Math.max(10, ...all) * 1.1, 5);
+    drawChart(W.gain.cv, { x, y: { min: Math.min(0, Math.floor(Math.min(0, ...all))), max: Math.max(...top, ...all.map((v) => v * 1.12)), label: "mV" }, hlines: [{ y: 0, color: T.gray }], vlines: [{ x: state.i, color: T.line }], series: dv.map((pts, k) => ({ pts, color: col[k + 1], width: 2 })), legend: leg.slice(1) });
+    const P3 = [0, 1, 2].map((k) => list.map((i) => [i, dp(sets[k], i).dp])), mx = Math.max(...P3.flat().map((q) => q[1])), mn = Math.min(...P3.flat().map((q) => q[1]));
+    drawChart(W.dp.cv, { x, y: { min: Math.pow(10, Math.floor(Math.log10(mn))), max: Math.pow(10, Math.ceil(Math.log10(mx) + 0.15)), log: true, label: "Pa" }, series: P3.map((pts, k) => ({ pts, color: col[k], width: 2 })), legend: [leg[0], leg[1], ["Foam (either)", col[2]]] });
+    const Tm = params.Tin + 273.15 + 5, D = (2.2e-5 * Math.pow(Tm / 293.2, 1.75)) / params.p;
+    const rows = [["Cell voltage (V)", (P, r) => (r ? r.V.toFixed(3) : "—")], ["O₂ resistance, gas side (s m⁻¹)", (P) => (o2Gdl2D({ ...DEFAULTS, ...P }).R2D / D).toFixed(1)],
+      ["Hottest CL above coolant inlet (K)", (P, r) => (r ? (r.TccMax - P.Tin).toFixed(1) : "—")], ["Pressure drop (Pa)", (P) => dp(P, state.i).dp.toFixed(0)],
+      ["Flow work, ideal (mW cm⁻²)", (P) => dp(P, state.i).pump.toFixed(2)], ["Cell power (mW cm⁻²)", (P, r) => (r ? (r.V * state.i * 1e3).toFixed(0) : "—")]];
+    W.table.innerHTML = `<table><thead><tr><th></th>${["Std", "Finer", "Foam", "Foam, no GDL"].map((n, k) => `<th${k < 3 ? ' style="white-space:nowrap"' : ""}>${n}</th>`).join("")}</tr></thead><tbody>` +
+      rows.map(([n, f]) => `<tr><td>${n}</td>${sets.map((P, k) => `<td style="white-space:nowrap">${f(P, now[k])}</td>`).join("")}</tr>`).join("") + `</tbody></table>`;
   }
 
   // load-step transient (separate host)
@@ -776,6 +856,7 @@ function mount(root) {
     scheduleStep(false);
     scheduleRib();
     scheduleTemp();
+    scheduleFlow();
   }
 
   function render() {
@@ -904,6 +985,7 @@ function mount(root) {
     if (stepRes) renderStep();
     renderRib();
     renderTemp();
+    renderFlow();
   }
 
   function renderVlb(T, r) {
@@ -1103,6 +1185,7 @@ function mount(root) {
   whenNear(sensHost, scheduleSens);
   whenNear(stepHost, () => scheduleStep(false));
   whenNear(tempHost, scheduleTemp);
+  whenNear(flowHost, scheduleFlow);
   new ResizeObserver(() => render()).observe(root);
   new MutationObserver(() => render()).observe(document.documentElement, { attributes: true, attributeFilter: ["data-dark", "class", "style"] });
   // start the grid study once the section is near the viewport

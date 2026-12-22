@@ -87,6 +87,12 @@ export const DEFAULTS = {
   spreadO2: true, // resolve O2 spreading in the GDL from under the channels to under the ribs (2-D, see o2Gdl2D)
   gdlDAniso: 1.5, // GDL in-plane / through-plane effective diffusivity ratio (assumed)
   ribStrain: 0, // compressive strain of the GDL under the ribs (0 = uncompressed, as calibrated); lowers the O2 diffusivity there
+  // flow field: null = channels and ribs; "foam" = a rib-free metal foam between plate and GDL (both sides)
+  flow: null,
+  hFoam: 0.55e-3, // m, foam thickness after compression (Cho et al. 2026: 1.6 mm Ni foam pressed to 0.55 mm)
+  epsFoam: 0.911, // porosity at that thickness, foamAt (Cho et al.: 0.877 by X-ray, 0.914 from the density)
+  ksFoam: 80, // W/(m K), nickel near 160 °C; the foam conducts (1 − ε) k_s / 3
+  KFoam: 1.09e-9, // m², permeability at that thickness, foamAt
   Sh: 5.39, // Sherwood number for laminar channel flow, uniform wall flux (Shams & Ghasabehi 2026, §6.5.2)
 };
 
@@ -172,6 +178,14 @@ export function spreadingGdl(P, m = 4) {
 // gdlDAniso times that in-plane. All conductances scale with the binary diffusivity D, so the solve is done once for
 // D = 1 and scaled: R(T) = R̂ / D(T). Returns s/m per active area for D = 1 m²/s: the 2-D channel+GDL resistance (uniform
 // consumption, and with the acid-film resistance as a Robin sink), and its 1-D counterpart.
+// Rib-free foam: the whole GDL face is open. The gas between the plate and the GDL is taken as a uniform stream that loses
+// O2 through one face, for which the resistance from the mean to the wall is H / (3 D_eff), D_eff = ε^1.5 D (dispersion
+// by the ligaments, which would lower it, is left out). Heat crosses the full contact and then the foam.
+const isFoam = (P) => P.flow === "foam";
+const rFoamGas = (P) => P.hFoam / (3 * Math.pow(P.epsFoam, 1.5)); // for D = 1
+const rFoamHeat = (P) => (3 * P.hFoam) / ((1 - P.epsFoam) * P.ksFoam);
+// thermal resistance between GDL and plate, K m²/W per active area
+export const rContact = (P) => (isFoam(P) ? P.RcTh + rFoamHeat(P) : P.RcTh / P.fRib);
 function o2Domain(P) {
   const P2 = P.pitch / 2, w = (1 - P.fRib) * P.pitch, Dh = (2 * w * P.hCh) / (w + P.hCh), kTP = Math.pow(P.epsGdl, 1.5);
   return { L: P.Lgdl, kTP, kIP: kTP * P.gdlDAniso, P2, xOpen0: 0, xOpen1: (1 - P.fRib) * P2, gOpen: P.Sh / Dh, ...ribFactors(P) };
@@ -186,6 +200,7 @@ function ribFactors(P) {
   return { xRib: ((1 - P.fRib) * P.pitch) / 2, fTP: f / (1 - s), fIP: f * (1 - s) };
 }
 export function o2Gdl2D(P, m = 4) {
+  if (isFoam(P)) { const R = P.Lgdl / Math.pow(P.epsGdl, 1.5) + rFoamGas(P); return { R2D: R, R2Dlim: R, R1D: R }; }
   return cached(["o", P.p, P.Lgdl, P.epsGdl, P.gdlDAniso, P.fRib, P.pitch, P.hCh, P.Sh, P.Rfilm, P.EaFilm, P.ribStrain, m].join(), () => {
     const w = (1 - P.fRib) * P.pitch, Dh = (2 * w * P.hCh) / (w + P.hCh), kTP = Math.pow(P.epsGdl, 1.5), base = o2Domain(P);
     const Dref = dO2(443.15, P.p); // the acid-film sink is put in D = 1 units at 170 °C; its weak T dependence is ignored
@@ -196,7 +211,7 @@ export function o2Gdl2D(P, m = 4) {
     return { R2D: uni.R2D, R2Dlim: lim.R2D, R1D, nx: uni.nx, ny: uni.ny, xc: uni.xc, drop: uni.prof, fluxLim: lim.prof, xOpen: base.xOpen1 };
   });
 }
-const rSpread = (P) => (P.spread ? spreadingGdl(P).Rsp : 0);
+const rSpread = (P) => (P.spread && !isFoam(P) ? spreadingGdl(P).Rsp : 0);
 // influence matrix of the same 2-D problem: G[k][j] = CL-face potential in column k for a unit flux through column j
 // alone (per area). Any flux profile follows by superposition, so the local current can be solved with full coupling.
 function influence(key, dom, m) {
@@ -205,6 +220,30 @@ function influence(key, dom, m) {
     for (let j = 0; j < nx; j++) { const flux = new Float64Array(nx); flux[j] = 1; cols.push(solve2D({ ...dom, flux }, m).prof); }
     return { nx, G: Array.from({ length: nx }, (_, k) => Float64Array.from({ length: nx }, (_, j) => cols[j][k])) };
   });
+}
+
+// 1.6 mm nickel foam pressed to a thickness H (m): porosity and permeability between the three states that Wu et al. took
+// from X-ray CT with flow simulation (1.5, 1.0 and 0.5 mm), linear in ε and log-linear in K
+export function foamAt(H) {
+  const t = [[0.5, 0.908, 0.996e-9], [1.0, 0.942, 2.45e-9], [1.5, 0.955, 4.22e-9]], h = H * 1e3, k = h < 1 ? 0 : 1, x = (h - t[k][0]) / 0.5;
+  return { hFoam: H, epsFoam: t[k][1] + x * (t[k + 1][1] - t[k][1]), KFoam: t[k][2] * Math.pow(t[k + 1][2] / t[k][2], x) };
+}
+
+// Cathode pressure drop, Pa, at the mean of the inlet and outlet flow of air. Square cell of side √A. Channels run
+// straight across, or fold into `passes` passes (each pass uses 1/passes of the channels, so the length and the velocity
+// both rise by that factor). Laminar friction in rectangular ducts (Shah and London polynomial); Darcy flow in the foam.
+// Entrance, bends, manifolds and inertia are left out.
+export function pressureDrop(params, i, passes = 1) {
+  const P = { ...DEFAULTS, ...params }, A = P.area * 1e-4, W = Math.sqrt(A), T = P.Tin + 273.15, mu = 1.81e-5 * Math.pow(T / 293, 0.7);
+  const nIn = ((i + P.iX) * P.area * P.lamAir) / (4 * F * 0.21 * (1 - P.xH2Oin)), nOut = nIn + ((i + P.iX) * P.area) / (4 * F); // O2 out, 2 H2O in
+  const Q = (((nIn + nOut) / 2) * RG * T) / (P.p * 101325); // m³/s
+  let dp, u, L;
+  if (isFoam(P)) { L = W; u = Q / (W * P.hFoam); dp = (mu * u * L) / P.KFoam; } else {
+    const w = (1 - P.fRib) * P.pitch, a = Math.min(w, P.hCh) / Math.max(w, P.hCh), Dh = (2 * w * P.hCh) / (w + P.hCh);
+    const fRe = 24 * (1 - 1.3553 * a + 1.9467 * a ** 2 - 1.7012 * a ** 3 + 0.9564 * a ** 4 - 0.2537 * a ** 5);
+    L = W * passes; u = (Q * passes) / (W * (1 - P.fRib) * P.hCh); dp = (2 * fRe * mu * u * L) / Dh ** 2;
+  }
+  return { dp, u, L, Q, pump: (1e3 * dp * Q) / P.area }; // pump: ideal flow work, mW/cm²
 }
 
 // ------------------------------------------------------------------ thermal mesh (through-plane)
@@ -219,7 +258,7 @@ export function buildMesh(P, nx) {
     x0 += L;
   }
   const n = nodes.length;
-  const Rcont = P.RcTh / P.fRib + rSpread(P); // per active area: rib contact plus in-plane spreading in the GDL
+  const Rcont = rContact(P) + rSpread(P); // per active area: rib contact plus in-plane spreading in the GDL
   // conductances between neighbours (W/(m² K)) and to the coolant at both ends
   const G = new Float64Array(n - 1);
   for (let j = 0; j < n - 1; j++) {
@@ -318,6 +357,7 @@ const dO2 = (T, p) => (2.2e-5 * Math.pow(T / 293.2, 1.75)) / p; // m²/s, O2-N2 
 // O2 transport resistance from the channel bulk to the GDL surface, s/m per active area: laminar fully developed
 // flow, h_m = Sh D / D_h (Shams & Ghasabehi 2026, §6.5.2), over the channel opening (1 − f_rib) of the area
 export function rChannel(P, T) {
+  if (isFoam(P)) return rFoamGas(P) / dO2(T, P.p);
   if (!P.Sh) return 0;
   const w = (1 - P.fRib) * P.pitch, Dh = (2 * w * P.hCh) / (w + P.hCh);
   return Dh / (P.Sh * dO2(T, P.p)) / (1 - P.fRib);
@@ -797,9 +837,9 @@ export function layerResistances(params) {
   const out = [{ name: "Coolant film (anode)", R: 1 / P.hCool }];
   const label = { plateA: "Bipolar plate", gdlA: "GDL", clA: "Anode CL", mem: "Membrane", clC: "Cathode CL", gdlC: "GDL", plateC: "Bipolar plate" };
   for (const name of LAYERS) {
-    if (name === "gdlA") out.push({ name: "Plate/GDL contact", R: P.RcTh / P.fRib }, { name: "GDL spreading to the ribs", R: rSpread(P) });
+    if (name === "gdlA") out.push({ name: "Plate/GDL contact", R: rContact(P) }, { name: "GDL spreading to the ribs", R: rSpread(P) });
     out.push({ name: label[name], R: lp[name].L / lp[name].k, C: lp[name].L * lp[name].c, layer: name });
-    if (name === "gdlC") out.push({ name: "GDL spreading to the ribs", R: rSpread(P) }, { name: "GDL/plate contact", R: P.RcTh / P.fRib });
+    if (name === "gdlC") out.push({ name: "GDL spreading to the ribs", R: rSpread(P) }, { name: "GDL/plate contact", R: rContact(P) });
   }
   out.push({ name: "Coolant film (cathode)", R: 1 / P.hCool });
   return out;
@@ -946,7 +986,7 @@ function linearise(res) {
       // heat released per unit change of the local O2 and H2O mole fractions at fixed current (quasi-static):
       // q_clC contains −E i and +η_c i, with ∂E/∂x_O2 = Ep p, ∂η_c/∂x_O2 = βp p, ∂E/∂x_H2O = Ew p
       Sx: sourceVector(mesh, { clC: -1e4 * i * P.p * (Ep - betaP), contactA: 0, contactC: 0 }), Sw: sourceVector(mesh, { clC: -1e4 * i * P.p * Ew, mem: 1e4 * i * i * P.p * dRmp, contactA: 0, contactC: 0 }),
-      nIn, xIn: xPrev, xOut, wIn: wPrev, wOut, r, kr, Ng: (P.p * 101325 * Aseg * P.hCh * (1 - P.fRib)) / (RG * Tgc), tauD: (P.epsGdl * P.Lgdl ** 2) / (Math.pow(P.epsGdl, 1.5) * dO2(Tgc, P.p)),
+      nIn, xIn: xPrev, xOut, wIn: wPrev, wOut, r, kr, Ng: (P.p * 101325 * Aseg * (isFoam(P) ? P.hFoam * P.epsFoam : P.hCh * (1 - P.fRib))) / (RG * Tgc), tauD: (P.epsGdl * P.Lgdl ** 2) / (Math.pow(P.epsGdl, 1.5) * dO2(Tgc, P.p)),
       wGdl: rGas(P, Tgc) / (rGas(P, Tgc) + rFilm(P, Tgc)) }; // channel boundary layer lumped with the GDL Warburg
     nIn += r; xPrev = xOut; wPrev = wOut;
     return out;

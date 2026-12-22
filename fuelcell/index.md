@@ -96,43 +96,43 @@ It is small enough to solve in your browser in a few tens of milliseconds, so ev
 - **Thermal impedance.** Solving the eigenproblem of the discretised network gives the exact Foster form of the transient thermal impedance of the cathode catalyst layer, Z<sub>th</sub>(t) = Σ R<sub>i</sub>(1 − e<sup>−t/τ<sub>i</sub></sup>): how fast the hottest layer heats up after a step in load, and which layers set each time scale.
 
 <style>
-  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step, #fuelcell-rib, #fuelcell-temp) { margin: 24px 0 8px; font-size: 15px; }
-  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step, #fuelcell-rib, #fuelcell-temp):empty::before { content: "Loading the cell model…"; color: var(--gray); font-family: var(--code); font-size: 12px; }
-  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step, #fuelcell-rib, #fuelcell-temp) .fn-ui { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px 22px; align-items: center; padding: 14px 16px; border: 1px solid var(--light-gray); border-radius: 10px; background: var(--panel); }
-  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step, #fuelcell-rib, #fuelcell-temp) .fn-ctl { display: grid; grid-template-columns: 1fr; gap: 2px; font-family: var(--code); font-size: 12px; color: var(--gray); }
-  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step, #fuelcell-rib, #fuelcell-temp) .fn-ctl span { display: flex; justify-content: space-between; }
-  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step, #fuelcell-rib, #fuelcell-temp) .fn-ctl input { width: 100%; accent-color: var(--primary); }
-  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step, #fuelcell-rib, #fuelcell-temp) .fn-ctl b { color: var(--text); font-weight: 500; }
-  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step, #fuelcell-rib, #fuelcell-temp) .fn-btn { justify-self: start; font-family: var(--code); font-size: 12px; color: var(--text); background: transparent; border: 1px solid var(--light-gray); border-radius: 6px; padding: 6px 12px; cursor: pointer; }
-  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step, #fuelcell-rib, #fuelcell-temp) .fn-readout { display: flex; flex-wrap: wrap; gap: 8px 24px; margin: 14px 2px; font-family: var(--code); }
-  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step, #fuelcell-rib, #fuelcell-temp) .fn-readout span { display: grid; }
-  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step, #fuelcell-rib, #fuelcell-temp) .fn-readout em { font-style: normal; font-size: 11px; color: var(--gray); }
-  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step, #fuelcell-rib, #fuelcell-temp) .fn-readout b { font-size: 16px; font-weight: 500; color: var(--text); }
-  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step, #fuelcell-rib, #fuelcell-temp) .fn-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 16px; margin: 16px 0; }
-  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step, #fuelcell-rib, #fuelcell-temp) .fn-card { border: 1px solid var(--light-gray); border-radius: 10px; padding: 12px 14px; background: color-mix(in srgb, var(--background-alt) 45%, transparent); min-width: 0; }
-  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step, #fuelcell-rib, #fuelcell-temp) .fn-grid .fn-grid .fn-card { background: transparent; }
-  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step, #fuelcell-rib, #fuelcell-temp) .fn-wide { margin: 16px 0; }
-  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step, #fuelcell-rib, #fuelcell-temp) .fn-h { margin: 0 0 8px; font-size: 13px; font-family: var(--code); font-weight: 500; letter-spacing: 0.3px; color: var(--text); }
-  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step, #fuelcell-rib, #fuelcell-temp) .fn-cv { display: block; width: 100%; height: 280px; }
-  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step, #fuelcell-rib, #fuelcell-temp) .fn-cv-s { height: 260px; }
-  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step, #fuelcell-rib, #fuelcell-temp) .fn-svg { overflow-x: auto; }
-  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step, #fuelcell-rib, #fuelcell-temp) .fn-svg svg { display: block; width: 100%; min-width: 640px; height: auto; }
-  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step, #fuelcell-rib, #fuelcell-temp) .fn-table { overflow-x: auto; }
-  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step, #fuelcell-rib, #fuelcell-temp) table { width: 100%; border-collapse: collapse; margin: 10px 0 4px; font-family: var(--code); font-size: 12px; }
-  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step, #fuelcell-rib, #fuelcell-temp) th, :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step, #fuelcell-rib, #fuelcell-temp) td { text-align: left; padding: 4px 8px; border-bottom: 1px solid var(--light-gray); }
-  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step, #fuelcell-rib, #fuelcell-temp) th { color: var(--gray); font-weight: 500; }
-  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step, #fuelcell-rib, #fuelcell-temp) td small { color: var(--gray); }
-  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step, #fuelcell-rib, #fuelcell-temp) tr.fn-pick td { background: color-mix(in srgb, var(--primary) 18%, transparent); font-weight: 600; }
-  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step, #fuelcell-rib, #fuelcell-temp) .fn-note { font-size: 13px; color: var(--gray); margin: 6px 0 0; }
-  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step, #fuelcell-rib, #fuelcell-temp) .fn-sw { display: inline-block; width: 10px; height: 10px; margin-right: 6px; border-radius: 2px; vertical-align: -1px; opacity: 0.8; }
-  #fuelcell-faults .fn-seg { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; }
-  #fuelcell-faults .fn-chip { font-family: var(--code); font-size: 12px; color: var(--gray); background: transparent; border: 1px solid var(--light-gray); border-radius: 14px; padding: 5px 11px; cursor: pointer; }
-  #fuelcell-faults .fn-chip:hover { color: var(--text); }
-  #fuelcell-faults .fn-chip[aria-pressed="true"] { color: var(--text); background: color-mix(in srgb, var(--primary) 22%, transparent); border-color: var(--primary); }
+  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step, #fuelcell-rib, #fuelcell-flow, #fuelcell-temp) { margin: 24px 0 8px; font-size: 15px; }
+  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step, #fuelcell-rib, #fuelcell-flow, #fuelcell-temp):empty::before { content: "Loading the cell model…"; color: var(--gray); font-family: var(--code); font-size: 12px; }
+  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step, #fuelcell-rib, #fuelcell-flow, #fuelcell-temp) .fn-ui { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px 22px; align-items: center; padding: 14px 16px; border: 1px solid var(--light-gray); border-radius: 10px; background: var(--panel); }
+  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step, #fuelcell-rib, #fuelcell-flow, #fuelcell-temp) .fn-ctl { display: grid; grid-template-columns: 1fr; gap: 2px; font-family: var(--code); font-size: 12px; color: var(--gray); }
+  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step, #fuelcell-rib, #fuelcell-flow, #fuelcell-temp) .fn-ctl span { display: flex; justify-content: space-between; }
+  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step, #fuelcell-rib, #fuelcell-flow, #fuelcell-temp) .fn-ctl input { width: 100%; accent-color: var(--primary); }
+  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step, #fuelcell-rib, #fuelcell-flow, #fuelcell-temp) .fn-ctl b { color: var(--text); font-weight: 500; }
+  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step, #fuelcell-rib, #fuelcell-flow, #fuelcell-temp) .fn-btn { justify-self: start; font-family: var(--code); font-size: 12px; color: var(--text); background: transparent; border: 1px solid var(--light-gray); border-radius: 6px; padding: 6px 12px; cursor: pointer; }
+  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step, #fuelcell-rib, #fuelcell-flow, #fuelcell-temp) .fn-readout { display: flex; flex-wrap: wrap; gap: 8px 24px; margin: 14px 2px; font-family: var(--code); }
+  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step, #fuelcell-rib, #fuelcell-flow, #fuelcell-temp) .fn-readout span { display: grid; }
+  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step, #fuelcell-rib, #fuelcell-flow, #fuelcell-temp) .fn-readout em { font-style: normal; font-size: 11px; color: var(--gray); }
+  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step, #fuelcell-rib, #fuelcell-flow, #fuelcell-temp) .fn-readout b { font-size: 16px; font-weight: 500; color: var(--text); }
+  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step, #fuelcell-rib, #fuelcell-flow, #fuelcell-temp) .fn-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 16px; margin: 16px 0; }
+  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step, #fuelcell-rib, #fuelcell-flow, #fuelcell-temp) .fn-card { border: 1px solid var(--light-gray); border-radius: 10px; padding: 12px 14px; background: color-mix(in srgb, var(--background-alt) 45%, transparent); min-width: 0; }
+  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step, #fuelcell-rib, #fuelcell-flow, #fuelcell-temp) .fn-grid .fn-grid .fn-card { background: transparent; }
+  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step, #fuelcell-rib, #fuelcell-flow, #fuelcell-temp) .fn-wide { margin: 16px 0; }
+  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step, #fuelcell-rib, #fuelcell-flow, #fuelcell-temp) .fn-h { margin: 0 0 8px; font-size: 13px; font-family: var(--code); font-weight: 500; letter-spacing: 0.3px; color: var(--text); }
+  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step, #fuelcell-rib, #fuelcell-flow, #fuelcell-temp) .fn-cv { display: block; width: 100%; height: 280px; }
+  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step, #fuelcell-rib, #fuelcell-flow, #fuelcell-temp) .fn-cv-s { height: 260px; }
+  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step, #fuelcell-rib, #fuelcell-flow, #fuelcell-temp) .fn-svg { overflow-x: auto; }
+  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step, #fuelcell-rib, #fuelcell-flow, #fuelcell-temp) .fn-svg svg { display: block; width: 100%; min-width: 640px; height: auto; }
+  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step, #fuelcell-rib, #fuelcell-flow, #fuelcell-temp) .fn-table { overflow-x: auto; }
+  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step, #fuelcell-rib, #fuelcell-flow, #fuelcell-temp) table { width: 100%; border-collapse: collapse; margin: 10px 0 4px; font-family: var(--code); font-size: 12px; }
+  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step, #fuelcell-rib, #fuelcell-flow, #fuelcell-temp) th, :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step, #fuelcell-rib, #fuelcell-flow, #fuelcell-temp) td { text-align: left; padding: 4px 8px; border-bottom: 1px solid var(--light-gray); }
+  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step, #fuelcell-rib, #fuelcell-flow, #fuelcell-temp) th { color: var(--gray); font-weight: 500; }
+  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step, #fuelcell-rib, #fuelcell-flow, #fuelcell-temp) td small { color: var(--gray); }
+  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step, #fuelcell-rib, #fuelcell-flow, #fuelcell-temp) tr.fn-pick td { background: color-mix(in srgb, var(--primary) 18%, transparent); font-weight: 600; }
+  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step, #fuelcell-rib, #fuelcell-flow, #fuelcell-temp) .fn-note { font-size: 13px; color: var(--gray); margin: 6px 0 0; }
+  :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step, #fuelcell-rib, #fuelcell-flow, #fuelcell-temp) .fn-sw { display: inline-block; width: 10px; height: 10px; margin-right: 6px; border-radius: 2px; vertical-align: -1px; opacity: 0.8; }
+  :is(#fuelcell-faults, #fuelcell-flow) .fn-seg { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; }
+  :is(#fuelcell-faults, #fuelcell-flow) .fn-chip { font-family: var(--code); font-size: 12px; color: var(--gray); background: transparent; border: 1px solid var(--light-gray); border-radius: 14px; padding: 5px 11px; cursor: pointer; }
+  :is(#fuelcell-faults, #fuelcell-flow) .fn-chip:hover { color: var(--text); }
+  :is(#fuelcell-faults, #fuelcell-flow) .fn-chip[aria-pressed="true"] { color: var(--text); background: color-mix(in srgb, var(--primary) 22%, transparent); border-color: var(--primary); }
   #fuelcell-faults td.fn-mid { background: color-mix(in srgb, #d9a275 18%, transparent); }
   #fuelcell-faults td.fn-hi { background: color-mix(in srgb, #c0755f 30%, transparent); font-weight: 600; }
   #fuelcell-faults:empty::before { content: "Loading the fault study…"; color: var(--gray); font-family: var(--code); font-size: 12px; }
-  @media (max-width: 700px) { :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step, #fuelcell-rib, #fuelcell-temp) .fn-grid { grid-template-columns: 1fr; } :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step, #fuelcell-rib, #fuelcell-temp) .fn-cv { height: 240px; } }
+  @media (max-width: 700px) { :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step, #fuelcell-rib, #fuelcell-flow, #fuelcell-temp) .fn-grid { grid-template-columns: 1fr; } :is(#fuelcell-network, #fuelcell-eis, #fuelcell-faults, #fuelcell-sens, #fuelcell-step, #fuelcell-rib, #fuelcell-flow, #fuelcell-temp) .fn-cv { height: 240px; } }
 </style>
 
 <div id="fuelcell-network"></div>
@@ -210,7 +210,7 @@ The cell model carries the rib effect as a resistance, which gives the right vol
 - **At moderate load the ribs barely matter.** At 0.4 A cm⁻² the rib centre carries 5 % less current than the channel centre, although the oxygen has further to go. With Tafel kinetics the current follows the oxygen at the platinum, and at this load more than half of the channel value still reaches it.
 - **Near the limiting current they do.** The gap grows to 12 % at 0.8 A cm⁻² and 19 % at 1 A cm⁻². With the default geometry it cannot go much beyond 20 %, because the acid film has the same resistance everywhere.
 - **Heat adds to the effect.** The catalyst layer under the channel is further from the cooled ribs and runs 0.4 K hotter at 0.4 A cm⁻², 1.7 K at 1 A cm⁻². The warmer side reacts faster, which accounts for about a tenth of the current gap.
-- **Finer is better than wider.** At 0.8 A cm⁻² a 1.2 mm pitch closes the gap to 2 % and gains 11 mV; a 4 mm pitch opens it to 34 % and costs 19 mV. The pressure drop and the ohmic contact, which favour wider channels and ribs, are not included.
+- **Finer is better than wider.** At 0.8 A cm⁻² a 1.2 mm pitch closes the gap to 2 % and gains 11 mV; a 4 mm pitch opens it to 34 % and costs 19 mV. The pressure drop is weighed in the next block; the ohmic contact, which favours wider ribs, is not included.
 - **Compression.** Squeezing the GDL under the ribs closes its pores. A strain of 20 %, the nominal value of a commercial stack [23], costs 5 mV at 0.8 A cm⁻². The default is zero, as calibrated.
 
 Checks:
@@ -219,6 +219,32 @@ Checks:
 - **Against a measurement.** Cho et al. [22] measured the pressure-dependent oxygen resistance of an HT-PEM cell with 1 mm channels at 160 °C and 250 kPa: 113 s m⁻¹. For that geometry, with our default GDL properties and nothing fitted, the solver gives 89 s m⁻¹, assuming ribs as wide as the channels. It has no microporous layer, which would add to it. Their pressure-independent part, 20 s m⁻¹, is far below the 130 s m⁻¹ of our film. Their electrode uses a phosphonated ionomer, while ours is calibrated to one flooded with free acid, so the film term does not carry over between electrode types.
 
 <div id="fuelcell-rib"></div>
+
+{% include section.html %}
+
+## Flow fields: channels, finer channels and foam
+
+The previous block shows what the ribs cost. This one compares four ways of feeding the cell with the same electrodes and membrane: the standard channels, finer channels with the same rib share, a rib-free nickel foam on the GDL, and the foam with the GDL replaced by a thin carbon-nanotube sheet, as built by Cho et al. [22].
+
+- **Foam model.** The whole face of the GDL is open, so there is no sideways path for oxygen or heat. The gas in the foam is taken as a uniform stream that loses oxygen through one face, which gives a resistance of H/3D<sub>eff</sub>. Heat crosses the full contact area and then the foam, whose conductivity is taken as a third of the solid share times that of nickel (2.4 W m⁻¹ K⁻¹).
+  Porosity and permeability follow the thickness of the pressed foam, from the X-ray tomography of Wu et al. [24].
+- **At moderate load the flow field hardly matters.** At 0.4 A cm⁻² the four differ by about 5 mV at most.
+- **Near the limiting current it does.** At 0.8 A cm⁻² finer channels gain 11 mV, foam 17 mV and foam without a GDL 25 mV; at 1 A cm⁻² the gains are 43, 60 and 79 mV. The acid film still holds most of the oxygen resistance, and no flow field changes that.
+- **The gain costs pressure drop.** At 0.8 A cm⁻² straight channels need about 40 Pa, finer ones 95 Pa and the foam about 1490 Pa. Folded into five passes, the standard channels need 1070 Pa and the finer ones 2380 Pa. The flow work for the foam is about 1 mW cm⁻², or 2 mW cm⁻² with a blower of 50 % efficiency, against a gain of 14 mW cm⁻² in cell power.
+- **With another electrode.** The second button lowers the film resistance to 20 s m⁻¹, the pressure-independent value that Cho et al. measured with a phosphonated ionomer. The limiting current moves far out, and at 0.8 A cm⁻² the foam gains only about 5 mV. The flow field matters again at higher current: the foam gains 11 mV at 1.5 A cm⁻² and 19 mV at 2 A cm⁻².
+
+Check against the measured pressure-dependent oxygen resistances of [22] (160 °C, 250 kPa, 1 mm channels). The absolute values include a part inside the electrode that is common to all cells, so the differences are the fair test. The last column varies the GDL thickness (270–320 μm), porosity (0.5–0.7) and in-plane diffusivity ratio (1–3), one at a time:
+
+| Change | Measured (s m⁻¹) | Model, default GDL (s m⁻¹) | Model, GDL range (s m⁻¹) |
+|---|---|---|---|
+| Remove the GDL (foam cells) | 34 | 38 | 30–50 |
+| Remove the ribs (cells with a GDL) | 20 | 38 | 28–47 |
+
+The model gets the GDL about right and overstates the ribs by nearly a factor of two. A single serpentine drives some gas through the GDL under the ribs, which would explain part of this and which the model leaves out. The gains of the foam over channels shown here are therefore upper estimates. The much larger gain in power that [22] report also comes from changes in the catalyst layer, which are not modelled.
+For the 5 cm² cell of [22] with one serpentine channel, the pressure model gives about four times the drop of the foam, in line with their finding that the pressed foam needs less pressure than the serpentine.
+Gas maldistribution, bends and manifolds, the electrical contact (taken as equal; [22] find that of graphene-coated foam comparable with graphite) and corrosion of nickel in hot phosphoric acid are not included.
+
+<div id="fuelcell-flow"></div>
 
 {% include section.html %}
 
@@ -366,6 +392,7 @@ It is a calibrated engineering model for trends and design studies, not a valida
 21. N. Seselj, L. N. Cleemann, T. Torres and K. Azizi, "Advancing HT-PEM fuel cell technology: durability and performance under start–stop conditions", *Journal of Materials Chemistry A* 13 (2025) 40500–40536.
 22. S. Cho, S. Oh, H. Cho and S. Jang, "GDL-free high-temperature PEM fuel cells enabled by an MWCNT sheet–integrated catalyst-coated membrane and a rib-free 3D porous flow field", *Chemical Engineering Journal* 545 (2026) 179790.
 23. Z. Fu, W. Dou, J. Xiang, Y. Xing, Y. Li and H. Li, "Post-mortem analysis of a commercial 10-cell high-temperature proton exchange membrane fuel cell stack aged under realistic operating conditions", *Journal of Power Sources* 693 (2026) 241151.
+24. Y. Wu, X. Lu, J. I. S. Cho, L. Rasha, M. Whiteley, T. P. Neville, R. Ziesche, N. Kardjilov, H. Markötter, I. Manke, X. Zhang, P. R. Shearing and D. J. L. Brett, "Multi-length scale characterization of compression on metal foam flow-field based fuel cells using X-ray computed tomography and neutron radiography", *Energy Conversion and Management* 230 (2021) 113785.
 
 {% include section.html %}
 
