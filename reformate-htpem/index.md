@@ -7,7 +7,7 @@ description: Interactive model of a methanol steam reformer feeding a high-tempe
 
 A methanol steam reformer makes a wet gas of roughly two-thirds hydrogen and one-fifth CO₂, with some steam, a little unconverted methanol and up to a few per cent CO.
 A fuel cell with a phosphoric-acid-doped PBI membrane at 140–200 °C can take this gas directly, without the shift and preferential-oxidation stages a Nafion cell needs, because CO binds much more weakly to platinum when it is hot.
-This page couples the reformer model of the [methanol-reforming demonstrator]({{ '/methanol-reforming/' | relative_url }}) to the calibrated cell model of the [HT-PEM fuel cell page]({{ '/fuelcell/' | relative_url }}). It asks how much voltage the reformate costs, how that depends on cell temperature and CO, and whether the cell's waste heat and the anode off-gas can run the reformer.
+This page couples a methanol steam reformer with measured three-reaction kinetics to the calibrated cell model of the [HT-PEM fuel cell page]({{ '/fuelcell/' | relative_url }}). It asks how much voltage the reformate costs, how that depends on cell temperature and CO, and whether the cell's waste heat and the anode off-gas can run the reformer, with heat left over for hot water.
 
 <style>
   #reformate-htpem { margin: 26px 0 10px; }
@@ -18,6 +18,7 @@ This page couples the reformer model of the [methanol-reforming demonstrator]({{
   #reformate-htpem .rh-ctl label { display: grid; }
   #reformate-htpem .rh-ctl output { float: right; color: var(--text); }
   #reformate-htpem .rh-ctl input[type="range"] { width: 100%; accent-color: var(--primary); }
+  #reformate-htpem .rh-ctl select { width: 100%; margin-top: 2px; padding: 4px; font: inherit; color: var(--text); background: var(--background, transparent); border: 1px solid var(--light-gray); border-radius: 4px; }
   #reformate-htpem .rh-ctl .rh-chk { display: block; margin-top: 6px; }
   #reformate-htpem .rh-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
   #reformate-htpem .rh-card { background: var(--panel, transparent); border: 1px solid var(--light-gray); border-radius: 8px; padding: 8px 12px; font-family: var(--code); }
@@ -41,7 +42,7 @@ This page couples the reformer model of the [methanol-reforming demonstrator]({{
 <div id="reformate-htpem"></div>
 <script type="module" src="{{ '/assets/3d/reformate-htpem.js' | relative_url }}"></script>
 
-Move the sliders to change the reformer and the cell. Tick the clean-up box to cut the CO before the anode and see what a preferential-oxidation stage would gain.
+Move the sliders to change the reformer and the cell. Choose whether the cell's heat evaporates the feed or is kept for hot water. Tick the clean-up box to cut the CO before the anode and see what a preferential-oxidation stage would gain.
 The curves take a second or two to update, because each point solves the full along-the-channel cell model.
 
 ## What the model shows
@@ -49,11 +50,14 @@ The curves take a second or two to update, because each point solves the full al
 - At 160 °C and 0.2 A/cm² the default reformate (about 0.6 % CO) costs about 50 mV in all: roughly 30 mV from dilution and hydrogen depletion along the channel, and 20 mV from CO.
 - CO coverage rises along the channel. The outlet, where hydrogen is scarce and the CO/H₂ ratio is highest, is the most poisoned part of the cell.
 - The CO penalty falls steeply with cell temperature: for the same reformate it is about 50 mV at 140 °C, 20 mV at 160 °C and under 10 mV at 180 °C. This steep fall follows Dhar's measurements, to which the temperature dependence of the anode kinetics is fitted (see below).
-- A hotter reformer converts more methanol but makes more CO. Above the boiling point at the reformer pressure, the cell's own coolant can evaporate the methanol–water feed, and the anode off-gas alone usually heats the reformer, with heat to spare. A burner surplus means $\lambda_\mathrm{H_2}$ could come down and the efficiency go up.
+- A hotter reformer converts more methanol but makes more CO. At the default settings the electrical efficiency rises from 21 % at 240 °C to 39 % at 280 °C and peaks at about 41 % near 310 °C, where the reformate holds 1.4 % CO. Copper catalysts sinter faster at such temperatures, so running at the peak would cost catalyst life.
+- Above the boiling point at the reformer pressure, the cell's own coolant can evaporate the methanol–water feed, and the anode off-gas alone usually heats the reformer, with heat to spare. A burner surplus means $\lambda_\mathrm{H_2}$ could come down and the efficiency go up.
+- Where the cell's heat should go depends on $\lambda_\mathrm{H_2}$. At the default 1.25 the off-gas can also evaporate the feed, so the cell heat available for hot water rises from about 860 to 1410 W with no loss of electricity. At 1.10 the burner then needs 9 % extra methanol, and the electrical efficiency falls from 43 % to 39 %.
 
 ## The model
 
-**Reformer.** The reformer is the model of the methanol-reforming page. Steam reforming converts a fraction $X$ of the methanol, and the reverse water–gas shift makes CO, proceeding part of the way to its equilibrium (Moe correlation [5]).
+**Reformer.** The reformer is an isothermal plug-flow bed of Cu/ZnO/Al₂O₃ catalyst. Three reversible reactions run in parallel: steam reforming, the water–gas shift and methanol decomposition. Their rates are the Langmuir–Hinshelwood expressions of Peppley et al. [7], with the parameters of their Table 2, and the overall equilibrium constants of Gurau et al. [8]. The catalyst mass, 0.12 kg, is set so that 90 % of the methanol is converted at 280 °C, 3 bar, $S$ = 1.3 and 20 mL/min.
+The menu also offers the simple model of the [methanol-reforming demonstrator]({{ '/methanol-reforming/' | relative_url }}), in which a single rate sets the conversion $X$ and the reverse water–gas shift goes part of the way to its equilibrium (Moe correlation [5]).
 The wet outlet gas goes to the anode as it is, steam and unconverted methanol included. The optional clean-up stage cuts the CO to a set level and books the CO removed as CO₂.
 
 **Anode channel.** The hydrogen feed is set by $\lambda_\mathrm{H_2}$ on the hydrogen in the reformate. Along the channel, hydrogen is consumed while CO, CO₂, steam and methanol pass through. The hydrogen partial pressure therefore falls towards the outlet, and the CO/H₂ ratio rises.
@@ -99,11 +103,37 @@ The temperature trend now matches. What remains is a weaker dependence on the CO
 
 | Duty | Value | Supplied by |
 |---|---|---|
-| Evaporate the premix | 37.6 + 44.0 S kJ/mol, plus sensible heat to 10 K below the cell | Cell coolant, if the cell runs above the boiling point at the reformer pressure; otherwise the burner |
+| Evaporate the premix | 37.6 + 44.0 S kJ/mol, plus sensible heat to 10 K below the cell | Cell coolant, if the cell runs at least 10 K above the boiling point at the reformer pressure and as far as its heat goes; the burner covers the rest, or all of it if the cell heat is kept for hot water |
 | Superheat to the bed and react | 49.5 X kJ/mol for reforming, 41.2 kJ/mol per mole of CO from the shift | Burner fed with the anode off-gas: unused H₂, CO and methanol slip |
 | Burner shortfall | Covered by burning extra methanol | Charged to the system efficiency |
 
-The system efficiency is the cell's electrical output divided by the lower heating value of all the methanol used. The power the reformer can support follows from the liquid feed rate, taking volumes of methanol and water as additive.
+The system efficiency is the cell's electrical output divided by the lower heating value of all the methanol used. The figure for electricity plus heat adds the cell and burner heat left over. It is an upper limit: it counts no heat losses beyond the burner/heat-exchanger efficiency, no pumps or fans, and no temperature differences in the heat exchangers. The power the reformer can support follows from the liquid feed rate, taking volumes of methanol and water as additive.
+
+## Checks against published data
+
+**Reformer kinetics.** Peppley et al. [7] measured the conversion at 1 bar with equal amounts of methanol and steam. The paper does not give the active surface of the catalyst. One value, 4.4 × 10⁴ m²/kg, brings all eight points of their Fig. 8 within about 3 % at both temperatures (points read from the graph):
+
+| Bed temperature | Catalyst mass / methanol feed (kg s/mol) | Measured conversion | This model |
+|---|---|---|---|
+| 240 °C | 3.2 | 12.5 % | 12.7 % |
+| 240 °C | 6.35 | 21 % | 21.1 % |
+| 260 °C | 0.38 | 4.6 % | 4.7 % |
+| 260 °C | 1.33 | 13 % | 12.9 % |
+| 260 °C | 5.35 | 34 % | 34.3 % |
+
+The agreement does not extend to high pressure: at 39 bar the model gives about 72 % where their graph shows 85 %. The kinetics were fitted at 160–260 °C, so the default 280 °C is a modest extrapolation.
+The simple model agrees at the reference point, where both give 0.6 % CO, but its CO changes too fast with temperature: 2.4 % at 300 °C against 1.1 % with the measured kinetics.
+
+**A published heat-and-power system.** Romero-Pascual and Soler [9] simulated a 1 kW methanol system with the reformer at equilibrium at 300 °C, $S$ = 2 and 90 % hydrogen utilisation. The equilibrium constants used here give their CO levels, for example 13,250 against 13,200 ppm. For a cell at 150 °C they report 23.7 % electrical efficiency and 87.5 % with hot water at 60 °C. Their electrical figure is the 1 kW divided by the heating value of all the methanol, so it leaves out pumps and fans too. The heat balance of this page, run at their operating point and with their cell voltage of 0.454 V, gives:
+
+| Who evaporates the feed | Methanol burnt per mole reformed | Electrical efficiency |
+|---|---|---|
+| Romero-Pascual and Soler [9]: burner | 0.53 | 23.7 % |
+| This model: burner | 0.24 | 29 % |
+| This model: cell coolant | 0 | 36 % |
+
+The gap between the first two rows is heat that this model leaves out, such as the preheating of the burner air and the heat lost with the exhaust. The last two rows show what the cell's waste heat is worth as steam rather than hot water.
+Their empirical cell model also gives a higher voltage than ours when hot: about the same at 150 °C and 0.2 A/cm², but some 70 mV more at 180 °C. The long tests of Oono et al. on the [fuel-cell page]({{ '/fuelcell/' | relative_url }}) support a gain closer to ours, about 10 mV per 10 K. A design study should be calibrated on the actual membrane-electrode assembly.
 
 ## Limits of the model
 
@@ -113,6 +143,7 @@ The system efficiency is the cell's electrical output divided by the lower heati
 | Methanol slip treated as an inert diluent | In practice methanol and its oxidation intermediates also adsorb on Pt, and methanol in the anode can harm the membrane-electrode assembly over time. |
 | Isotherm from half-cell data | Measured in 100 % H₃PO₄ on older Pt anodes at CO/H₂ of about 1–8 %. Below that it is extrapolated. Modern alloy catalysts are more tolerant, so the CO penalty here is on the pessimistic side. Outside 130–190 °C the isotherm and the activation-energy fit are extrapolated. |
 | Anode exchange current density not fitted to reformate data | The CO penalty scales with it. Its temperature dependence under CO is fitted to Dhar's half-cell data, but its absolute value is not; calibration against measured HT-PEM reformate polarisation curves, such as those of Korsgaard et al. [3], is the next step. |
+| Isothermal bed, one catalyst | A real bed is cooler near the inlet, where most of the heat is taken up. The kinetics belong to one commercial catalyst (BASF K3-110) without ageing, and to pressures near 1–3 bar. |
 | Heat exchangers ideal apart from one efficiency | No pinch analysis, no heat losses from the reformer and stack beyond the burner/heat-exchanger efficiency. |
 
 ## References
@@ -123,6 +154,9 @@ The system efficiency is the cell's electrical output divided by the lower heati
 4. A. Bergmann, D. Gerteisen and T. Kurz, "Modeling of CO poisoning and its dynamics in HTPEM fuel cells", *Fuel Cells* 10 (2010) 278–287.
 5. J. M. Moe, "Design of water-gas shift reactors", *Chem. Eng. Prog.* 58 (1962) 33.
 6. Y. Nalbant, C. O. Colpan and Y. Devrim, "Development of a one-dimensional and semi-empirical model for a high temperature proton exchange membrane fuel cell", *Int. J. Hydrogen Energy* 43 (2018) 5939–5950, Eq. (35).
+7. B. A. Peppley, J. C. Amphlett, L. M. Kearns and R. F. Mann, "Methanol–steam reforming on Cu/ZnO/Al₂O₃ catalysts. Part 2. A comprehensive kinetic model", *Appl. Catal. A* 179 (1999) 31–49.
+8. V. Gurau, A. Ogunleke and F. Strickland, "Design of a methanol reformer for on-board production of hydrogen as fuel for a 3 kW high-temperature proton exchange membrane fuel cell power system", *Int. J. Hydrogen Energy* 45 (2020) 31745–31759, Table 1.
+9. E. Romero-Pascual and J. Soler, "Modelling of an HTPEM-based micro-combined heat and power fuel cell system with methanol", *Int. J. Hydrogen Energy* 39 (2014) 4053–4059.
 
 {%
   include button.html

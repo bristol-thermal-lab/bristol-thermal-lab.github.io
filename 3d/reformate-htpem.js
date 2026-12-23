@@ -2,10 +2,11 @@
 // heat balance of the reformer–fuel-cell–burner system. Mounts into <div id="reformate-htpem"></div>.
 // Cell model: fuelcell-model.js (same calibrated cell as the fuel-cell page) with a reformate anode feed.
 import { solve, thetaCODhar, pSat, DEFAULTS } from "./fuelcell-model.js";
+import { plugFlow } from "./methanol-kinetics.js";
 
 const GRID = { ny: 12, nx: 3, iters: 4 }; // coarse grid: voltages within 0.1 mV of the fine grid used on the fuel-cell page
 
-// ------------------------------------------------------------------ reformer (as on the methanol-reforming page)
+// ------------------------------------------------------------------ reformer, simple model (as on the methanol-reforming page)
 // MSR CH3OH + H2O -> CO2 + 3 H2 with conversion X = 1 - exp(-Da); rWGS CO2 + H2 <-> CO + H2O at a fraction eta of
 // its equilibrium extent (Moe 1962). Calibrated to X = 0.90 at 280 °C, 3 bar, S/C 1.3, 20 mL/min.
 const RR = 8.314, T0 = 553.15, P0 = 3, S0 = 1.3, F0 = 20, EA_MSR = 90e3, EA_CO = 120e3, DA0 = Math.log(10), ETA0 = 0.3;
@@ -25,6 +26,15 @@ export function reformer(Tc, P, S, Fl) {
   return { X, xi, n, y, tot };
 }
 
+// Reformer with the measured three-reaction kinetics. The catalyst mass is the one that gives X = 0.90 at the same reference point.
+export const molMeOH = (Fl, S) => Fl / (40.45 + 18.02 * S) / 60; // mol/s of methanol in Fl mL/min of liquid premix
+export const CATALYST = 0.1205; // kg
+export function reformerKinetic(Tc, P, S, Fl) {
+  const { n, X } = plugFlow(Tc + 273.15, P, S, CATALYST / molMeOH(Fl, S)), tot = 1 + S + 2 * X, y = {};
+  for (const k in n) y[k] = n[k] / tot;
+  return { X, xi: n.CO, n, y, tot }; // xi: mol CO per mol CH3OH; the heat of reaction depends only on X and xi, not on the route
+}
+
 // ------------------------------------------------------------------ energy balance per mol CH3OH fed (liquid, 25 °C)
 const LHV = { MeOHl: 638.1, MeOHg: 676.2, H2: 241.8, CO: 283.0 }; // kJ/mol
 const DH = { msr: 49.5, rwgs: 41.2, vapMeOH: 37.6, vapH2O: 44.0 }; // kJ/mol at 25 °C
@@ -38,16 +48,19 @@ function tBoil(pBar) {
 export function balance(ref, o) {
   const { n } = ref, S = o.S;
   const tPre = o.Tcell - 10; // feed preheated by the cell coolant to 10 K below the cell
-  const canEvap = tPre > tBoil(o.Pref);
+  const canEvap = tPre > tBoil(o.Pref) && !o.keepHeat; // keepHeat: the cell heat goes to hot water, the burner evaporates
   const qEvap = DH.vapMeOH + S * DH.vapH2O + (CPG.MeOH + S * CPG.H2O) * Math.max(0, tPre - 25);
   const qHigh = (CPG.MeOH + S * CPG.H2O) * (o.Tref - Math.min(o.Tref, tPre)) + DH.msr * ref.X + DH.rwgs * ref.xi;
   const h2Used = n.H2 / o.lamH2, pel = h2Used * 2 * 96485.33 * o.V / 1000; // kJ per mol CH3OH
   const qCell = h2Used * LHV.H2 - pel;
   const burn = o.etaB * ((n.H2 - h2Used) * LHV.H2 + n.CO * LHV.CO + n.MeOH * LHV.MeOHg);
-  const qHot = qHigh + (canEvap ? 0 : qEvap); // what the burner must supply
+  const byCell = canEvap ? Math.min(qEvap, qCell) : 0; // the cell gives no more than it has
+  const qHot = qHigh + qEvap - byCell; // what the burner must supply
   const extra = Math.max(0, qHot - burn) / (o.etaB * LHV.MeOHl); // extra methanol burnt, mol per mol to the reformer
   const eff = pel / (LHV.MeOHl * (1 + extra));
-  return { qEvap, qHigh, qHot, h2Used, pel, qCell, burn, extra, eff, canEvap, tBoil: tBoil(o.Pref), surplusBurn: burn - qHot, surplusCell: qCell - (canEvap ? qEvap : 0) };
+  const surplusBurn = Math.max(0, burn - qHot), surplusCell = qCell - byCell;
+  const effTotal = eff + (surplusBurn + surplusCell) / (LHV.MeOHl * (1 + extra)); // upper limit: no heat losses, no pumps or fans
+  return { qEvap, qHigh, qHot, h2Used, pel, qCell, burn, extra, eff, effTotal, canEvap, byCell, byBurner: qEvap - byCell, tBoil: tBoil(o.Pref), surplusBurn, surplusCell };
 }
 
 // ------------------------------------------------------------------ theme and chart helper
@@ -118,6 +131,8 @@ function mount(root) {
   root.innerHTML = `
   <div class="rh-grid">
     <div class="rh-ctl">${CTL.map(([k, l, a, b, s, v]) => `<label>${l} <output id="rh-${k}-o"></output><input type="range" id="rh-${k}" min="${a}" max="${b}" step="${s}" value="${v}"></label>`).join("")}
+      <label>Reformer kinetics <select id="rh-kin"><option value="full">Three reactions (measured)</option><option value="simple">Simple (methanol page)</option></select></label>
+      <label class="rh-chk"><input type="checkbox" id="rh-keep"> Keep the cell heat for hot water (burner evaporates the feed)</label>
       <label class="rh-chk"><input type="checkbox" id="rh-prox"> CO clean-up after the reformer (set the CO left)</label>
       <label id="rh-cobox" hidden>CO left after clean-up <output id="rh-co-o"></output><input type="range" id="rh-co" min="1" max="4.5" step="0.05" value="3"></label>
     </div>
@@ -141,7 +156,8 @@ function mount(root) {
     CTL.forEach(([k, , , , , , f]) => ($("rh-" + k + "-o").textContent = f(o[k])));
     const prox = $("rh-prox").checked; $("rh-cobox").hidden = !prox;
     const coSet = Math.pow(10, +$("rh-co").value) * 1e-6; $("rh-co-o").textContent = ppm(coSet);
-    const ref = reformer(o.Tref, o.Pref, o.S, o.Fl);
+    o.keepHeat = $("rh-keep").checked;
+    const ref = ($("rh-kin").value === "full" ? reformerKinetic : reformer)(o.Tref, o.Pref, o.S, o.Fl);
     // anode feed: the wet reformate, or the same gas with its CO cut to the set level (CO replaced by CO2)
     const y = { ...ref.y };
     if (prox && y.CO > coSet) { y.CO2 += y.CO - coSet; y.CO = coSet; }
@@ -153,7 +169,7 @@ function mount(root) {
     status("Solving the cell…");
     const rRef = solve({ ...P, anode }, o.i, GRID), rNo = solve({ ...P, anode: noCO }, o.i, GRID), rH2 = solve(P, o.i, GRID);
     const bal = balance(ref, { ...o, V: rRef.V });
-    const nMeOH = o.Fl / (40.45 + 18.02 * o.S) / 60; // mol/s of methanol in the liquid premix
+    const nMeOH = molMeOH(o.Fl, o.S); // mol/s
     const Pst = bal.pel * 1000 * nMeOH; // W
     const th = rRef.seg.map((s) => s.thetaCO);
     $("rh-cards").innerHTML = [
@@ -162,7 +178,10 @@ function mount(root) {
       ["Lost to CO", `${((rNo.V - rRef.V) * 1000).toFixed(0)} mV`, `θ_CO ${th[0].toFixed(2)} → ${th[th.length - 1].toFixed(2)}`],
       ["System efficiency", pct(bal.eff), `electricity / methanol LHV${bal.extra > 0 ? `, +${pct(bal.extra, 0)} methanol to the burner` : ""}`],
       ["Stack supported", `${Pst.toFixed(0)} W`, `${Math.round(Pst / (rRef.V * o.i * DEFAULTS.area))} cells of ${DEFAULTS.area} cm²`],
-      ["Feed evaporation", bal.canEvap ? "cell coolant" : "burner", `water boils at ${bal.tBoil.toFixed(0)} °C at ${o.Pref.toFixed(1)} bar`],
+      ["Feed evaporation", bal.byCell <= 0 ? "burner" : bal.byBurner > 0.5 ? "coolant + burner" : "cell coolant", bal.byCell > 0 && bal.byBurner > 0.5 ? `the cell covers ${pct(bal.byCell / bal.qEvap, 0)} of it` : `water boils at ${bal.tBoil.toFixed(0)} °C at ${o.Pref.toFixed(1)} bar`],
+      ["Cell heat to spare", `${(bal.surplusCell * 1000 * nMeOH).toFixed(0)} W`, `at about ${o.Tcell} °C`],
+      ["Burner heat to spare", `${(bal.surplusBurn * 1000 * nMeOH).toFixed(0)} W`, bal.surplusBurn > 0 ? (ref.n.MeOH * LHV.MeOHg > (ref.n.H2 - bal.h2Used) * LHV.H2 ? "mostly from unreformed methanol" : "λ_H₂ could come down") : "the off-gas alone is not enough"],
+      ["Electricity + heat", `≤ ${pct(bal.effTotal)}`, "upper limit: no heat losses, pumps or fans"],
     ].map(([a, b, c]) => `<div class="rh-card"><span>${a}</span><b>${b}</b><small>${c}</small></div>`).join("");
     $("rh-comp").innerHTML = `<tr><th>Wet reformate</th>${["H2", "CO2", "CO", "H2O", "MeOH"].map((k) => `<th>${k.replace("2", "₂")}</th>`).join("")}<th>CO/H₂</th></tr>
       <tr><td>Reformer outlet (X ${pct(ref.X, 0)})</td>${["H2", "CO2", "CO", "H2O", "MeOH"].map((k) => `<td>${k === "CO" ? ppm(ref.y[k]) : pct(ref.y[k])}</td>`).join("")}<td>${ppm(ref.y.CO / ref.y.H2)}</td></tr>
@@ -204,7 +223,7 @@ function mount(root) {
     status("");
   };
   let tmr;
-  root.querySelectorAll("input").forEach((el) => el.addEventListener("input", () => { clearTimeout(tmr); tmr = setTimeout(run, 120); }));
+  root.querySelectorAll("input, select").forEach((el) => el.addEventListener("input", () => { clearTimeout(tmr); tmr = setTimeout(run, 120); }));
   window.addEventListener("resize", () => { clearTimeout(tmr); tmr = setTimeout(run, 200); });
   run();
 }
@@ -220,8 +239,8 @@ function drawHeat(cv, b) {
   const rows = [
     ["Methanol in", [["electricity", b.pel, COL[0]], ["cell heat", b.qCell, COL[3]], ["rest: off-gas, losses", Math.max(0, LHV.MeOHl * (1 + b.extra) - b.pel - b.qCell), COL[1]]]],
     ["Burner gives", [["heat to reformer", b.burn, COL[1]]]],
-    ["Reformer needs", [["evaporation", b.canEvap ? 0 : b.qEvap, COL[4]], ["superheat + reaction", b.qHigh, COL[2]]]],
-    ["Cell coolant", [["evaporates feed", b.canEvap ? b.qEvap : 0, COL[4]], ["spare (CHP)", Math.max(0, b.surplusCell), COL[3]]]],
+    ["Reformer needs", [["evaporation", b.byBurner, COL[4]], ["superheat + reaction", b.qHigh, COL[2]]]],
+    ["Cell coolant", [["evaporates feed", b.byCell, COL[4]], ["spare (CHP)", Math.max(0, b.surplusCell), COL[3]]]],
   ];
   const rh = (H - 58) / rows.length;
   rows.forEach(([lab, parts], r) => {
