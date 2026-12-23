@@ -1347,12 +1347,12 @@ Every fault is a change of model parameters scaled by a severity from 0 to 1:</p
   <li>
 <strong>Air starvation:</strong> the air stoichiometry falls.</li>
   <li>
-<strong>CO poisoning of the anode:</strong> CO blocks a fraction θ of the Pt sites. Hydrogen oxidation needs two free sites, so the anode exchange current density scales with (1 − θ)².</li>
+<strong>CO poisoning of the anode:</strong> CO covers a fraction θ of the Pt. Hydrogen oxidation needs two free sites, so the anode gains a resistance proportional to 1/(1 − θ)² − 1. Its size is fitted to a measured CO loss on the <a href="/reformate-htpem/">methanol reformate page</a>. Half severity (θ = 0.35) corresponds to about 1.4 % CO in hydrogen at 160 °C, and full severity (θ = 0.7) to about 9 % at 130 °C.</li>
   <li>
 <strong>Coolant flow loss and degraded plate/GDL thermal contact:</strong> these two thermal faults are not in the review, but the thermal network makes them visible.</li>
 </ul>
 
-<p>The parameter changes are illustrative and not fitted to aged cells. What the model gives is the direction and relative size of each fingerprint.
+<p>Apart from the size of the CO resistance, the parameter changes are illustrative and not fitted to aged cells. What the model gives is the direction and relative size of each fingerprint.
 Two published ageing studies show how far real cells go on these scales:</p>
 <ul>
   <li>
@@ -1371,10 +1371,11 @@ Two published ageing studies show how far real cells go on these scales:</p>
     <ul>
       <li>Acid loss moves the HFR, so the whole spectrum shifts right.</li>
       <li>Air starvation enlarges the low-frequency channel arc.</li>
-      <li>CO poisoning grows the electrode arc on its high-frequency side, so the arc’s peak frequency rises.</li>
       <li>Carbon corrosion raises the resistance at every frequency.</li>
     </ul>
   </li>
+  <li>
+<strong>CO poisoning.</strong> CO enlarges the electrode arc and leaves the HFR unchanged, so the charge-transfer resistance rises as in the review. The frequencies differ. The review places the change above about 100 Hz, whereas in the model most of it lies below about 300 Hz and reaches down to DC. At high severity the peak of the arc moves to lower frequency. The position depends on the double-layer capacitance of the anode, which is assumed equal to that of the cathode.</li>
   <li>
 <strong>ECSA loss.</strong> In the model, ECSA loss on its own barely changes the spectrum. With Tafel kinetics the charge-transfer resistance is the Tafel slope divided by the current, whatever the exchange current density. So losing active area costs voltage at the same current but leaves R_ct almost unchanged; only the small temperature change moves it. The growth of R_ct reported for degraded catalysts therefore points to other mechanisms that come with it, such as a higher proton resistance or worse O₂ transport in a corroded catalyst layer. At a fixed current, EIS alone may miss pure ECSA loss, but the voltage-loss curve below shows it clearly.</li>
   <li>
@@ -1387,7 +1388,7 @@ Its shape points to the kind of loss:</p>
   <li>
 <strong>Flat line:</strong> lost catalyst area.</li>
   <li>
-<strong>Straight line through the origin:</strong> higher resistance.</li>
+<strong>Straight line through the origin:</strong> higher resistance, in the membrane, the contacts or the anode.</li>
   <li>
 <strong>Steepening near the limiting current:</strong> mass transport.</li>
 </ul>
@@ -1401,12 +1402,12 @@ Its shape points to the kind of loss:</p>
   <li>
 <strong>Carbon corrosion and air starvation</strong> both steepen at high current.</li>
   <li>
-<strong>CO poisoning</strong> fits none of the three. Its loss climbs at low current and then levels off, because the anode follows Butler–Volmer kinetics with a small exchange current.</li>
+<strong>CO poisoning</strong> also gives a straight line through the origin, because its loss is proportional to current. The curve alone cannot tell it from acid loss. The impedance can: acid loss raises the HFR, whereas CO leaves the HFR unchanged and enlarges the electrode arc. Measured CO losses rise faster than in proportion to current once they are large, which the model leaves out.</li>
   <li>
 <strong>Thermal faults</strong> change the voltage by less than 3 mV. They show up only in the temperatures and the impedance.</li>
 </ul>
 
-<p>The two diagnoses complement each other: the polarisation curve separates ECSA loss from the rest, and the spectrum separates the thermal faults and tells corrosion from starvation by the HFR.</p>
+<p>The two diagnoses complement each other: the polarisation curve separates ECSA loss from the rest, and the spectrum separates the thermal faults and tells corrosion from starvation, and acid loss from CO poisoning, by the HFR.</p>
   </section>
 
   
