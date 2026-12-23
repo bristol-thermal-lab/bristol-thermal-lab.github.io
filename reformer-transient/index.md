@@ -63,10 +63,7 @@ The activity is scaled so that an isothermal bed at 228 °C and 200 kg s/mol con
 **Bed.** One temperature describes gas and catalyst at each point along the tube:
 
 $$
-\left[\rho_b c_s + \varepsilon C c_p\right]\frac{\partial T}{\partial t} =
--\sum_j N_j c_{p,j}\,\frac{\partial T}{\partial z}
-+ \rho_b \sum_k (-\Delta H_k)\, r_k
-+ \frac{4U}{d}\,(T_w - T)
+\left[\rho_b c_s + \varepsilon C c_p\right]\frac{\partial T}{\partial t} = -\sum_j N_j c_{p,j}\,\frac{\partial T}{\partial z} + \rho_b \sum_k (-\Delta H_k)\, r_k + \frac{4U}{d}\,(T_w - T)
 $$
 
 Here $\rho_b c_s$ is the heat capacity of the bed, $N_j$ the molar flux of species $j$ and $T_w$ the wall temperature.
