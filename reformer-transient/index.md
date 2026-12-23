@@ -31,6 +31,7 @@ This page solves a packed-bed tube through such a step. Pick a case or move the 
   #reformer-transient figcaption { font-family: var(--code); font-size: 11px; color: var(--gray); margin-top: 6px; text-align: left; }
   table th, table td { text-align: left; vertical-align: top; }
   @media (max-width: 900px) { #reformer-transient .rt-grid, #reformer-transient .rt-charts { grid-template-columns: 1fr; } }
+  mjx-container[display="true"] { max-width: 100%; overflow-x: auto; overflow-y: hidden; }
 </style>
 
 <div id="reformer-transient"></div>
