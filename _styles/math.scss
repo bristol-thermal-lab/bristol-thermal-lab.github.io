@@ -1,0 +1,9 @@
+---
+---
+
+// long display equations scroll inside their own box instead of widening the page on a phone
+mjx-container[display="true"] {
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
