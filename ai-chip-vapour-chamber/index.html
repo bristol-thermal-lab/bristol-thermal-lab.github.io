@@ -690,8 +690,8 @@ $$</p>
   <thead>
     <tr>
       <th>Design</th>
-      <th>Capillary limit</th>
-      <th>Margin at 820 W</th>
+      <th>In-plane capillary limit</th>
+      <th>In-plane margin at 820 W</th>
       <th>SoC top / HBM top</th>
     </tr>
   </thead>
@@ -757,12 +757,13 @@ $$</p>
 <strong>Most of the gain comes from zoning and arteries.</strong> Keeping only the 86 posts closest to the dies loses about 1 % of the capillary limit, which makes the chamber easier to build.</li>
 </ul>
 
-<p>The temperatures hardly change because the pads are thin and highly conductive in both designs; the zoned wick buys capillary headroom, about 3.6 times more, which is what protects the SoC against dry-out at hot spots and transient boosts.</p>
+<p>The temperatures hardly change because the pads are thin and highly conductive in both designs; the zoned wick instead raises the in-plane liquid-supply margin by about 3.6 times. This margin does not show that the SoC pad is safe from dry-out: boiling and vapour venting inside the pad can set a lower limit, which has not been assessed here.</p>
 
 <h2 id="assumptions-and-limits">Assumptions and limits</h2>
 
 <ul>
-  <li>In-plane liquid supply only. Boiling incipience inside the SoC pad, vapour venting through the pad and the pressure drop in the condenser wick are not modelled, and should be calibrated by experiment.</li>
+  <li>In-plane, single-phase liquid supply only. Boiling inside the SoC pad, vapour venting through the pad and the pressure drop in the condenser wick are not modelled. The capillary limit in the table is therefore not the maximum power of the device. The SoC pad is the main uncertainty, because it is large (23 × 23 mm), fed only from its edges and at low vapour pressure (49 °C), and it needs testing.</li>
+  <li>The permeability relation assumes near-spherical powder; irregular or dendritic powder would give a lower limit.</li>
   <li>Uniform heat flux over each die; real GPUs have hot spots well above the 132 W cm⁻² average, which local evaporator resistance and spreading in the die would have to cover.</li>
   <li>The support pillars are on a 12 mm grid and kept clear of the dies; their mechanical design against the vacuum load and clamping force is not checked here.</li>
   <li>Water properties at the vapour temperature (IAPWS-95 via CoolProp); horizontal orientation.</li>

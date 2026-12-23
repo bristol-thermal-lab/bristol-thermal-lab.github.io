@@ -745,8 +745,8 @@ Drag to orbit, scroll or pinch to zoom, and hover over or tap any point to read 
   <thead>
     <tr>
       <th>Design</th>
-      <th>Capillary-limit power</th>
-      <th>Capillary margin</th>
+      <th>In-plane capillary-limit power</th>
+      <th>In-plane capillary margin</th>
       <th>Chip T<sub>max</sub>
 </th>
     </tr>
@@ -773,16 +773,28 @@ Drag to orbit, scroll or pinch to zoom, and hover over or tap any point to read 
   </tbody>
 </table>
 
-<p>In each cell the first value is for a conduction-only evaporator (a conservative upper bound on chip temperature) and the second uses a literature boiling resistance of 0.05 K cm² W⁻¹ over the chip footprint. The model covers in-plane liquid supply only. Boiling, vapour venting and dry-out inside the evaporator pad are not modelled and need to be calibrated by experiment.</p>
+<p>In each cell the first value is for a conduction-only evaporator (a conservative upper bound on chip temperature, provided the pad does not dry out) and the second uses a literature boiling resistance of 0.05 K cm² W⁻¹ over the chip footprint.</p>
 
-<div class="button-wrapper">
-    <a class="button" href="/research" data-style="bare" data-flip="" aria-label="fa-solid fa-arrow-right">
-      <i class="icon fa-solid fa-arrow-right"></i>
+<h3 id="what-these-numbers-do-and-do-not-show">What these numbers do and do not show</h3>
+
+<ul>
+  <li>
+<strong>The margin is not the maximum power of the device.</strong> It covers single-phase, in-plane liquid supply only. Boiling, vapour venting and dry-out inside the evaporator pad are not modelled, and they may set a lower limit.</li>
+  <li>
+<strong>Whether the v0.2 pad can sustain 300 W cm⁻² is an open question.</strong> Published results for a 1 cm² heat source vary widely: <a href="https://doi.org/10.1016/j.ijheatmasstransfer.2021.121887">sintered copper wicks tested on their own</a> dried out at 83–191 W cm⁻², while a <a href="https://doi.org/10.1016/j.ijheatmasstransfer.2023.125116">complete vapour chamber with a plain sintered wick</a> reached about 460 W cm⁻². We are revising the evaporator and plan to test it.</li>
+  <li>
+    <p><strong>The powder must be close to spherical.</strong> The permeability relation assumes spheres. <a href="https://doi.org/10.2320/matertrans.M2009152">Reported Kozeny–Carman factors</a> range from 250 for spherical to 3108 for dendritic copper powder; with the higher value, our estimated margin falls to about 1.</p>
+
+    <div class="button-wrapper">
+  <a class="button" href="/research" data-style="bare" data-flip="" aria-label="fa-solid fa-arrow-right">
+    <i class="icon fa-solid fa-arrow-right"></i>
       
-        <span>Our research on two-phase thermal management</span>
+      <span>Our research on two-phase thermal management</span>
       
-    </a>
-  </div>
+  </a>
+</div>
+  </li>
+</ul>
   </section>
 
 
