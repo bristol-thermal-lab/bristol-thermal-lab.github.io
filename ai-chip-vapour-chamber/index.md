@@ -106,7 +106,7 @@ The design repeats the steps of our zoned-wick vapour chamber, extended to five 
 
 ## Result
 
-| Design | Capillary limit | Margin at 820 W | SoC top / HBM top |
+| Design | In-plane capillary limit | In-plane margin at 820 W | SoC top / HBM top |
 |---|---|---|---|
 | Uniform wick: 50 µm, porosity 0.5, 0.8 mm, same pillars | 2.2 kW | 2.6 | 62 / 52 °C |
 | Zoned wick + 119 optimised feeding posts (shown) | 7.9 kW | 9.6 | 62 / 52 °C |
@@ -125,11 +125,12 @@ Three things stand out:
 - **Only two powders are needed.** Away from the dies the pressure deficit stays far below what even 200 µm powder can hold, so the 100 µm zone shrinks to almost nothing and was merged into the fine zone. That simplifies sintering to two powders.
 - **Most of the gain comes from zoning and arteries.** Keeping only the 86 posts closest to the dies loses about 1 % of the capillary limit, which makes the chamber easier to build.
 
-The temperatures hardly change because the pads are thin and highly conductive in both designs; the zoned wick buys capillary headroom, about 3.6 times more, which is what protects the SoC against dry-out at hot spots and transient boosts.
+The temperatures hardly change because the pads are thin and highly conductive in both designs; the zoned wick instead raises the in-plane liquid-supply margin by about 3.6 times. This margin does not show that the SoC pad is safe from dry-out: boiling and vapour venting inside the pad can set a lower limit, which has not been assessed here.
 
 ## Assumptions and limits
 
-- In-plane liquid supply only. Boiling incipience inside the SoC pad, vapour venting through the pad and the pressure drop in the condenser wick are not modelled, and should be calibrated by experiment.
+- In-plane, single-phase liquid supply only. Boiling inside the SoC pad, vapour venting through the pad and the pressure drop in the condenser wick are not modelled. The capillary limit in the table is therefore not the maximum power of the device. The SoC pad is the main uncertainty, because it is large (23 × 23 mm), fed only from its edges and at low vapour pressure (49 °C), and it needs testing.
+- The permeability relation assumes near-spherical powder; irregular or dendritic powder would give a lower limit.
 - Uniform heat flux over each die; real GPUs have hot spots well above the 132 W cm⁻² average, which local evaporator resistance and spreading in the die would have to cover.
 - The support pillars are on a 12 mm grid and kept clear of the dies; their mechanical design against the vacuum load and clamping force is not checked here.
 - Water properties at the vapour temperature (IAPWS-95 via CoolProp); horizontal orientation.
