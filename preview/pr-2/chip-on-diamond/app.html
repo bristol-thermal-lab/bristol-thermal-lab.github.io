@@ -1,0 +1,2153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Chip-on-diamond · Rubin-class GPU with a manifold microchannel cold plate in 3D</title>
+<style>
+:root{
+  --bg:#0b1220;
+  --panel:rgba(13,21,35,.90);
+  --line:#24344e;
+  --txt:#e2ecf7;
+  --sub:#94a6be;
+  --acc:#58d1f0;
+  --hot:#ff8a4c;
+  --ok:#4ade80;
+  --warn:#fbbf24;
+}
+*{box-sizing:border-box}
+html,body{
+  margin:0;height:100%;background:var(--bg);color:var(--txt);
+  font:13.5px/1.45 "Inter",system-ui,-apple-system,"PingFang SC","Microsoft YaHei","Segoe UI",Roboto,sans-serif;
+  overflow:hidden;
+}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+header{position:fixed;left:16px;top:12px;right:390px;pointer-events:none;z-index:2}
+header h1{margin:0;font-size:18px;font-weight:650;letter-spacing:.01em;color:#f1f6fc}
+header p{margin:4px 0 0;color:var(--sub);font-size:12px;max-width:860px;line-height:1.45}
+.badge{
+  display:inline-block;margin-left:8px;padding:2px 7px;border-radius:999px;
+  font-size:11px;font-weight:600;vertical-align:1px;
+  background:rgba(88,209,240,.14);color:var(--acc);border:1px solid rgba(88,209,240,.32);
+}
+#panel{
+  position:fixed;right:12px;top:12px;bottom:12px;width:366px;
+  background:var(--panel);border:1px solid var(--line);border-radius:12px;
+  padding:14px 14px 12px;overflow:auto;backdrop-filter:blur(10px);z-index:4;
+  box-shadow:0 12px 36px rgba(0,0,0,.45);
+}
+#panel::-webkit-scrollbar{width:6px}
+#panel::-webkit-scrollbar-thumb{background:#293b57;border-radius:3px}
+#panel h2{
+  font-size:11px;letter-spacing:.1em;text-transform:uppercase;
+  color:var(--acc);margin:14px 0 7px;padding-top:2px;
+  display:flex;align-items:center;justify-content:space-between;
+}
+#panel h2:first-child{margin-top:0}
+.seg{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:rgba(8,14,25,.5)}
+.seg button{
+  flex:1;background:transparent;color:var(--sub);border:0;
+  padding:7px 5px;font:inherit;font-size:12px;cursor:pointer;transition:all .15s;
+}
+.seg button:hover{color:var(--txt)}
+.seg button.on{background:#1b2d49;color:#fff;font-weight:600;box-shadow:inset 0 0 0 1px rgba(88,209,240,.35)}
+.spec-box{
+  margin-top:7px;padding:7px 9px;border-radius:8px;
+  background:rgba(20,34,56,.65);border:1px solid #223552;
+  font-size:11.5px;color:#b7c9df;line-height:1.45;
+}
+.spec-box b{color:#e8f2fc;font-weight:600}
+.row{display:flex;align-items:center;gap:8px;margin:6px 0}
+.row.disabled{opacity:.42;pointer-events:none}
+.row label{flex:0 0 108px;color:var(--sub);font-size:12px}
+.row input[type=range]{flex:1;accent-color:var(--acc);cursor:pointer}
+.row output{flex:0 0 64px;text-align:right;font-variant-numeric:tabular-nums;font-size:12px;color:#e5effa}
+.chk{display:grid;grid-template-columns:1fr 1fr;gap:5px 10px;font-size:12px;color:var(--sub)}
+.chk label{display:flex;gap:6px;align-items:center;cursor:pointer;user-select:none}
+.chk label:hover{color:var(--txt)}
+.btns{display:flex;gap:5px;flex-wrap:wrap;margin-top:6px}
+.btns button{
+  background:#16243b;border:1px solid var(--line);color:var(--txt);
+  border-radius:7px;padding:5px 8px;font:inherit;font-size:11.5px;cursor:pointer;transition:border-color .15s,background .15s;
+}
+.btns button:hover{border-color:var(--acc);background:#1d304e}
+table{width:100%;border-collapse:collapse;font-size:11.8px;margin-top:4px}
+td,th{padding:3.5px 4px;border-bottom:1px solid #1b2840;text-align:left;vertical-align:top}
+th{color:var(--sub);font-weight:600;font-size:11.2px}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.tot td{font-weight:650;border-bottom:1px solid #263957;background:rgba(25,42,68,.35)}
+tr.tot:last-child td{border-bottom:0}
+.sw{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.note{color:var(--sub);font-size:11.2px;margin-top:6px;line-height:1.45}
+.eval-card{
+  margin-top:8px;padding:8px 9px;border-radius:8px;
+  background:rgba(16,30,48,.75);border:1px solid #263e5e;
+  font-size:11.5px;color:#c7d6e9;line-height:1.5;
+}
+.eval-card b{color:#fff}
+.kpi-good{color:var(--ok);font-weight:650}
+.kpi-warn{color:var(--warn);font-weight:650}
+.kpi-hot{color:var(--hot);font-weight:650}
+#tip{
+  position:fixed;pointer-events:none;background:rgba(8,14,24,.95);
+  border:1px solid #354c6b;border-radius:8px;padding:8px 10px;
+  max-width:320px;font-size:12px;display:none;z-index:8;
+  box-shadow:0 8px 24px rgba(0,0,0,.5);
+}
+#tip b{display:block;font-size:12.5px;margin-bottom:2px;color:#fff}
+#tip span{color:var(--sub);line-height:1.4;display:block}
+.lbl{
+  position:fixed;font-size:11px;color:#eef5fd;background:rgba(10,16,28,.78);
+  border:1px solid #2f4463;padding:2px 6px;border-radius:5px;
+  pointer-events:none;white-space:nowrap;transform:translate(-50%,-145%);z-index:2;
+}
+.lbl:after{
+  content:"";position:absolute;left:50%;top:100%;width:1px;height:12px;
+  background:#9fb3cc;opacity:.7;
+}
+#hint{position:fixed;left:16px;bottom:12px;color:var(--sub);font-size:11.8px;pointer-events:none;z-index:2}
+#err{position:fixed;inset:0;display:none;align-items:center;justify-content:center;padding:30px;text-align:center;color:#ffb3a8;z-index:10;background:var(--bg)}
+#toggle{
+  display:none;position:fixed;right:12px;top:12px;z-index:6;
+  background:var(--panel);border:1px solid var(--line);color:var(--txt);
+  border-radius:8px;padding:7px 11px;font:inherit;font-size:12.5px;cursor:pointer;
+}
+#legend{
+  position:fixed;left:16px;bottom:38px;width:310px;
+  background:rgba(10,16,28,.86);border:1px solid #2e4260;border-radius:8px;
+  padding:8px 10px;display:none;font-size:11.8px;z-index:3;backdrop-filter:blur(6px);
+}
+#lgT{color:#eef5fd;font-weight:600;margin-bottom:5px}
+#lgBar{height:11px;border-radius:3px}
+#lgR{display:flex;justify-content:space-between;color:var(--sub);margin-top:4px;font-variant-numeric:tabular-nums}
+@media (max-width:860px){
+  header{right:92px;top:10px}
+  header h1{font-size:14.5px}
+  header p{display:none}
+  .badge{display:none}
+  #panel{top:auto;left:8px;right:8px;bottom:8px;width:auto;max-height:50vh;display:none}
+  #panel.open{display:block}
+  #toggle{display:block}
+  #hint{display:none}
+  #legend{bottom:auto;top:48px;left:8px;width:230px}
+}
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<header>
+  <h1>Rubin-class AI GPU with a manifold microchannel cold plate: 3D thermal–hydraulic model <span class="badge">MMC · 0.1/0.1/0.5 mm skived fins</span></h1>
+  <p>Two reticle-size compute dies (NV-HBI), 8 × HBM4 12-high and CoWoS-L, as reported for NVIDIA Rubin. The cold plate is redesigned as an interdigitated manifold microchannel (MMC) plate: 0.1 mm skived fins, 0.1 mm channels and 0.5 mm fin height, fed through many short parallel flow paths. The page solves steady 3D conduction together with channel-level convection and pressure drop. A concept, not NVIDIA’s design; values marked ~ are typical or assumed.</p>
+</header>
+
+<button id="toggle">Controls</button>
+
+<aside id="panel">
+  <h2>Package architecture</h2>
+  <div class="seg" id="arch">
+    <button data-v="dia" class="on">Chip-on-diamond</button>
+    <button data-v="lid">Lidded baseline (IHS)</button>
+  </div>
+
+  <h2>Cold-plate architecture</h2>
+  <div class="seg" id="cpMode">
+    <button data-v="mmc_zoned" class="on">Zoned MMC</button>
+    <button data-v="mmc_uni">Uniform MMC</button>
+    <button data-v="conv">Centre-fed baseline</button>
+  </div>
+  <div class="row" id="manRow">
+    <label>Inlet manifolds M</label>
+    <input id="M" type="range" min="2" max="16" step="2" value="8">
+    <output id="Mo">8 (16 paths)</output>
+  </div>
+  <div class="spec-box" id="cpSpec"></div>
+
+  <h2>View</h2>
+  <div class="row"><label>Vertical scale</label><input id="V" type="range" min="1" max="10" step="0.5" value="4"><output id="Vo">×4</output></div>
+  <div class="row"><label>Explode</label><input id="E" type="range" min="0" max="1" step="0.01" value="0.32"><output id="Eo">0.32</output></div>
+  <div class="row"><label>Section at z</label><input id="Z" type="range" min="-34" max="34" step="0.5" value="34"><output id="Zo">off</output></div>
+  <div class="btns">
+    <button data-cam="iso">3D view</button>
+    <button data-cam="sec">Section</button>
+    <button data-cam="mmc">Manifold close-up</button>
+    <button data-cam="top">Top</button>
+    <button data-cam="hbm">HBM close-up</button>
+  </div>
+
+  <h2>Show</h2>
+  <div class="chk">
+    <label><input type="checkbox" id="xr" checked> X-ray cover</label>
+    <label><input type="checkbox" id="cp" checked> Cold plate</label>
+    <label><input type="checkbox" id="flow" checked> Coolant flow</label>
+    <label><input type="checkbox" id="heat" checked> Heat path</label>
+    <label><input type="checkbox" id="lab" checked> Labels</label>
+    <label><input type="checkbox" id="rot"> Auto-rotate</label>
+  </div>
+
+  <h2>Steady 3D thermal–hydraulic solution</h2>
+  <div class="seg" id="map">
+    <button data-v="off" class="on">Off</button>
+    <button data-v="tj">Junction</button>
+    <button data-v="sp">Spreader</button>
+    <button data-v="cb">Base</button>
+    <button data-v="tf">Coolant</button>
+  </div>
+  <div class="row"><label>GPU power</label><input id="P" type="range" min="1200" max="3200" step="50" value="2300"><output id="Po"></output></div>
+  <div class="row"><label>Hotspot peak</label><input id="pk" type="range" min="200" max="1000" step="10" value="770"><output id="pko"></output></div>
+  <div class="row"><label>Coolant inlet</label><input id="Ti" type="range" min="20" max="50" step="1" value="45"><output id="Tio"></output></div>
+  <div class="row"><label>Flow rate</label><input id="Fl" type="range" min="0.8" max="5.0" step="0.1" value="2.0"><output id="Flo"></output></div>
+  <div class="row"><label>Diamond k</label><input id="kd" type="range" min="500" max="2200" step="50" value="1500"><output id="kdo"></output></div>
+  <h2>Model uncertainty</h2>
+  <div class="row"><label>Convection h</label><input id="hm" type="range" min="0.7" max="1.2" step="0.01" value="1.0"><output id="hmo"></output></div>
+  <div class="row"><label>Zoning effect</label><input id="ze" type="range" min="0" max="1" step="0.05" value="1.0"><output id="zeo"></output></div>
+  <div class="note">h multiplier on the Shah &amp; London closure (calibration against measured MMC data gave 0.9–1.0). Zoning effect scales the assumed flow steering: 0% = uniform plate, 100% = design intent.</div>
+
+  <table id="res"></table>
+  <div class="eval-card" id="evalSummary">Evaluating the cold plate…</div>
+  <div class="note" id="solnote">Solving…</div>
+
+  <h2>Stack, die front side → coolant</h2>
+  <table id="stack"></table>
+
+  <h2>1-D resistance, die backside → coolant</h2>
+  <table id="rtab"></table>
+  <div class="note">One-dimensional values at the ~134 W/cm² average flux of the two dies, including cold-plate base conduction and channel convection 1/h<sub>eff</sub>. The 3D solver adds lateral spreading, hotspot clustering and the coolant temperature rise along each channel. Hover any part for its material and size.</div>
+</aside>
+
+<div id="tip"></div>
+<div id="legend">
+  <div id="lgT"></div>
+  <div id="lgBar"></div>
+  <div id="lgR"><span id="lgMin"></span><span id="lgMid"></span><span id="lgMax"></span></div>
+</div>
+<div class="lbl" id="maxLbl" style="display:none;border-color:#ff8a4c;color:#ffd8bf"></div>
+<div id="hint">Drag to orbit · scroll to zoom · right-drag to pan · hover a part or a map for details</div>
+<div id="err"></div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+const $ = s => document.querySelector(s);
+const canvas = $('#c');
+
+/* ==================== 1. Renderer and scene ==================== */
+let renderer;
+try {
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+} catch (e) {
+  $('#err').style.display = 'flex';
+  $('#err').textContent = 'This page needs WebGL, which this browser does not provide.';
+  throw e;
+}
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.06;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.localClippingEnabled = true;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#0b1220');
+const pm = new THREE.PMREMGenerator(renderer);
+scene.environment = pm.fromScene(new RoomEnvironment(renderer), 0.04).texture;
+
+const camera = new THREE.PerspectiveCamera(32, 1, 0.5, 3000);
+const controls = new OrbitControls(camera, canvas);
+controls.enableDamping = true;
+controls.dampingFactor = 0.08;
+
+const keyLight = new THREE.DirectionalLight('#ffffff', 1.65);
+keyLight.position.set(85, 165, 120);
+keyLight.castShadow = true;
+keyLight.shadow.mapSize.set(2048, 2048);
+Object.assign(keyLight.shadow.camera, { left: -95, right: 95, top: 95, bottom: -95, near: 10, far: 500 });
+keyLight.shadow.bias = -0.0004;
+keyLight.shadow.normalBias = 0.02;
+scene.add(keyLight, new THREE.HemisphereLight('#bcd4ff', '#1a1410', 0.38));
+
+const fillLight = new THREE.DirectionalLight('#9fc6ff', 0.45);
+fillLight.position.set(-120, 65, -80);
+scene.add(fillLight);
+
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(900, 900), new THREE.ShadowMaterial({ opacity: 0.35 }));
+ground.rotation.x = -Math.PI / 2;
+ground.position.y = -0.02;
+ground.receiveShadow = true;
+scene.add(ground);
+
+const grid = new THREE.GridHelper(400, 40, '#1d2b42', '#152035');
+grid.position.y = -0.03;
+scene.add(grid);
+
+/* ==================== 2. Materials ==================== */
+const M = o => new THREE.MeshPhysicalMaterial(o);
+const off = m => { m.polygonOffset = true; m.polygonOffsetFactor = -1; m.polygonOffsetUnits = -2; return m; };
+
+const mat = {
+  mask: M({ color: '#1d5a37', roughness: 0.42, clearcoat: 0.6, clearcoatRoughness: 0.3 }),
+  abf: M({ color: '#b8a479', roughness: 0.75 }),
+  core: M({ color: '#a99f78', roughness: 0.8 }),
+  cu: M({ color: '#c27a4a', metalness: 1, roughness: 0.32 }),
+  ball: M({ color: '#c9ccd1', metalness: 1, roughness: 0.22 }),
+  uf: M({ color: '#3a3124', roughness: 0.7 }),
+  int: M({ color: '#5f6875', metalness: 0.55, roughness: 0.32 }),
+  rdl: off(M({ color: '#a77b52', metalness: 0.8, roughness: 0.4 })),
+  lsi: off(M({ color: '#262a31', metalness: 0.4, roughness: 0.4 })),
+  si: M({ color: '#3d4350', metalness: 0.55, roughness: 0.22, clearcoat: 0.4 }),
+  beol: off(M({ color: '#7a5536', metalness: 0.7, roughness: 0.45 })),
+  bond: off(M({ color: '#e0b84f', metalness: 1, roughness: 0.25 })),
+  dia: M({
+    color: '#dfe6ec', metalness: 0, roughness: 0.12, transmission: 0.55, ior: 2.42,
+    thickness: 0.6, attenuationColor: '#7d8792', attenuationDistance: 1.2,
+    clearcoat: 1, clearcoatRoughness: 0.08, specularIntensity: 1
+  }),
+  hbmCore: M({ color: '#596170', metalness: 0.5, roughness: 0.3 }),
+  hbmBase: M({ color: '#46505c', metalness: 0.5, roughness: 0.35 }),
+  hbmGap: off(M({ color: '#17191c', roughness: 0.8 })),
+  mold: M({ color: '#121316', roughness: 0.82 }),
+  lm: M({ color: '#cfd3da', metalness: 1, roughness: 0.12 }),
+  ind: M({ color: '#b3b7bf', metalness: 1, roughness: 0.4 }),
+  lid: M({ color: '#c9ccd0', metalness: 1, roughness: 0.28 }),
+  plate: M({ color: '#c4753f', metalness: 1, roughness: 0.26 }),
+  fin: M({ color: '#d48752', metalness: 1, roughness: 0.28 }),
+  manWall: M({ color: '#8f9db0', metalness: 0.85, roughness: 0.32 }),        // manifold baffles (Ni-plated Cu / stainless)
+  manDam: M({ color: '#3b4a5e', metalness: 0.4, roughness: 0.55 }),          // zoning dams that throttle low-heat regions
+  cover: M({ color: '#bb7444', metalness: 1, roughness: 0.3, transparent: true, opacity: 0.2 }),
+  coolIn: M({ color: '#1d9bf0', emissive: '#083a69', roughness: 0.12, transparent: true, opacity: 0.72, depthWrite: false }),
+  coolOut: M({ color: '#e87846', emissive: '#5e230c', roughness: 0.12, transparent: true, opacity: 0.68, depthWrite: false }),
+  coolMix: M({ color: '#2b9be0', emissive: '#0c3b64', roughness: 0.12, transparent: true, opacity: 0.65, depthWrite: false }),
+  brass: M({ color: '#c9a24a', metalness: 1, roughness: 0.28 }),
+  ringIn: M({ color: '#29b6f6', roughness: 0.35 }),
+  ringOut: M({ color: '#ff7043', roughness: 0.35 }),
+  hose: M({ color: '#1a1c20', roughness: 0.6 }),
+};
+
+const BOX = new THREE.BoxGeometry(1, 1, 1);
+
+/* ==================== 3. Package and cold-plate geometry (mm) ==================== */
+const SUB = [-48, 48, -33, 33];
+const INT = [-39.5, 39.5, -23.5, 23.5];
+const DIE = [[-26.25, -0.25], [0.25, 26.25]];
+const DZ = [-16.5, 16.5];
+const HX = [[-38.05, -27.05], [27.05, 38.05]];
+const HW = 10.5, HG = 0.6, HZ0 = -(4 * HW + 3 * HG) / 2;
+const CP = [-42, 42, -27, 27];          // cold-plate outline 84 × 54 mm
+const CH = [-41, 41, -25, 25];          // active fin chamber 82 × 50 mm
+const MAN_H = 1.8;                      // manifold layer height 1.8 mm
+
+// layer heights (mm) for each package (dia/lid) and cold plate (mmc_zoned / mmc_uni / conv)
+function buildStack(arch, cpMode) {
+  const s = {};
+  const isMMC = cpMode !== 'conv';
+  let y = 0;
+  s.ball = [0, 0.6]; y = 0.6;
+  s.sub = [y, y + 1.8]; y += 1.8;
+  s.c4 = [y, y + 0.08]; y += 0.08;
+  s.int = [y, y + 0.10]; y += 0.10;
+  s.ub = [y, y + 0.04]; y += 0.04;
+  s.dev0 = y;
+  if (arch === 'dia') {
+    s.si = [y, y + 0.20];
+    s.bond = [y + 0.20, y + 0.203];
+    s.dia = [y + 0.203, y + 0.775];
+  } else {
+    s.si = [y, y + 0.775];
+  }
+  s.hbm = [y, y + 0.775]; y += 0.775;
+  if (arch === 'lid') {
+    s.tim1 = [y, y + 0.10]; y += 0.10;
+    s.lid = [y, y + 3.00]; y += 3.00;
+  }
+  s.tim2 = [y, y + 0.05]; y += 0.05;
+  s.cpb = [y, y + 1.00]; y += 1.00;     // Cu base 1.0 mm
+  if (isMMC) {
+    s.cpc = [y, y + 0.50]; y += 0.50;   // skived fins 0.5 mm tall (0.1 mm fin / 0.1 mm gap)
+    s.man = [y, y + MAN_H]; y += MAN_H; // manifold layer 1.8 mm
+  } else {
+    s.cpc = [y, y + 1.50]; y += 1.50;   // baseline fins 1.5 mm tall (0.2 mm fin / 0.3 mm gap)
+  }
+  s.cov = [y, y + 0.80]; y += 0.80;     // cover 0.8 mm
+  s.top = y;
+  return s;
+}
+
+function getOrder(arch, cpMode) {
+  const isMMC = cpMode !== 'conv';
+  const base = arch === 'dia'
+    ? ['ball', 'sub', 'int', 'dev', 'dia', 'tim2', 'cpb', 'cpc']
+    : ['ball', 'sub', 'int', 'dev', 'tim1', 'lid', 'tim2', 'cpb', 'cpc'];
+  if (isMMC) base.push('man');
+  base.push('cov');
+  return base;
+}
+
+// global state
+const S = {
+  hide: new Set(),
+  arch: 'dia',
+  cpMode: 'mmc_zoned', // 'mmc_zoned' | 'mmc_uni' | 'conv'
+  M: 8,                // number of inlet manifolds (gives 2M short parallel channel paths)
+  V: 4,
+  E: 0.32,
+  Z: 34,
+  xr: true,
+  cp: true,
+  flow: true,
+  heat: true,
+  lab: true,
+  rot: false
+};
+
+const H = {
+  dia_mmc: buildStack('dia', 'mmc_zoned'),
+  lid_mmc: buildStack('lid', 'mmc_zoned'),
+  dia_conv: buildStack('dia', 'conv'),
+  lid_conv: buildStack('lid', 'conv'),
+};
+
+const curH = (arch = S.arch, cpMode = S.cpMode) => H[arch + '_' + (cpMode === 'conv' ? 'conv' : 'mmc')];
+const Y = (y, layer, arch = S.arch, cpMode = S.cpMode) => {
+  const idx = getOrder(arch, cpMode).indexOf(layer);
+  return y * S.V + S.E * Math.max(0, idx) * 6.5;
+};
+
+/* ==================== 4. Package parts and cold-plate frame ==================== */
+const parts = [];
+function addPart(name, info, m, x0, x1, y0, y1, z0, z1, layer, arch, cpTag = 'any') {
+  const mesh = new THREE.Mesh(BOX, m);
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  mesh.userData = { name, info };
+  scene.add(mesh);
+  parts.push({
+    mesh,
+    b: [x0, x1, y0, y1, z0, z1],
+    layer,
+    arch,
+    cpTag, // 'any' | 'mmc' | 'conv'
+    grp: (layer === 'cpb' || layer === 'cpc' || layer === 'man' || layer === 'cov') ? 'cp' : ''
+  });
+}
+
+// package body per architecture (dia / lid); cold plate per type (mmc / conv)
+for (const a of ['dia', 'lid']) {
+  const h = H[a + '_mmc']; // package layers sit at the same heights for mmc and conv
+
+  // organic substrate (96 × 66 × 1.8 mm)
+  let y = h.sub[0];
+  const slices = [
+    ['mask', 0.02], ['abf', 0.12], ['cu', 0.018], ['abf', 0.12], ['cu', 0.018], ['abf', 0.12], ['cu', 0.018], ['abf', 0.11],
+    ['core', 0.708],
+    ['abf', 0.11], ['cu', 0.018], ['abf', 0.12], ['cu', 0.018], ['abf', 0.12], ['cu', 0.018], ['abf', 0.12], ['mask', 0.02]
+  ];
+  const tot = slices.reduce((acc, v) => acc + v[1], 0);
+  const k = 1.8 / tot;
+  for (const [mm, t] of slices) {
+    const infoMap = {
+      mask: 'Solder mask, ~20 µm',
+      abf: 'Ajinomoto build-up film (ABF) dielectric',
+      cu: 'Copper plane, ~18 µm',
+      core: 'Glass-fibre epoxy core, ~0.7 mm'
+    };
+    addPart('Organic package substrate', infoMap[mm] + ' · substrate ≈ 96 × 66 × 1.8 mm', mat[mm], SUB[0], SUB[1], y, y + t * k, SUB[2], SUB[3], 'sub', a);
+    y += t * k;
+  }
+
+  addPart('C4 bump layer + underfill', 'C4 bumps (~100 µm pitch) joining interposer to substrate, ~80 µm', mat.uf, INT[0], INT[1], h.c4[0], h.c4[1], INT[2], INT[3], 'int', a);
+  addPart('CoWoS-L interposer', 'Organic RDL interposer with embedded local silicon interconnect (LSI) bridges · ≈ 79 × 47 mm (~4 reticles) · ~100 µm', mat.int, INT[0], INT[1], h.int[0], h.int[1] - 0.015, INT[2], INT[3], 'int', a);
+  addPart('CoWoS-L interposer — RDL', 'Copper redistribution layers, ~15 µm', mat.rdl, INT[0], INT[1], h.int[1] - 0.015, h.int[1], INT[2], INT[3], 'int', a);
+
+  for (const [x0, x1, z0, z1] of [[-1.8, 1.8, -15, 15], [-28.2, -25.1, -20, 20], [25.1, 28.2, -20, 20]]) {
+    addPart('LSI bridge', 'Local silicon interconnect: fine-pitch links for NV-HBI (die–die) and die–HBM4', mat.lsi, x0, x1, h.int[0] + 0.02, h.int[1] - 0.02, z0, z1, 'int', a);
+  }
+  addPart('Microbumps + underfill', 'Cu microbumps, ~40 µm pitch, ~40 µm tall, with capillary underfill', mat.uf, INT[0], INT[1], h.ub[0], h.ub[1], INT[2], INT[3], 'int', a);
+
+  // compute dies ×2
+  for (const [x0, x1] of DIE) {
+    addPart('Compute die — active layer + BEOL', 'Transistors and metal stack face down (flip-chip): heat is generated here, ~15 µm', mat.beol, x0, x1, h.si[0], h.si[0] + 0.015, DZ[0], DZ[1], 'dev', a);
+    addPart(
+      'Compute die (Si)',
+      (a === 'dia' ? 'Thinned to ~200 µm (from ~775 µm)' : 'Full thickness ~775 µm') + ' · TSMC N3P · ≈ 26 × 33 mm (reticle-size) · k ≈ 130 W/m·K',
+      mat.si, x0, x1, h.si[0] + 0.015, h.si[1], DZ[0], DZ[1], 'dev', a
+    );
+    if (a === 'dia') {
+      addPart('Bond layer', 'Metal (e.g. Au/Cu) or direct bond, 1–3 µm · replaces TIM1 and the lid', mat.bond, x0, x1, h.bond[0], h.bond[1], DZ[0], DZ[1], 'dia', a);
+      addPart('CVD diamond spreader', 'Polycrystalline CVD diamond · ~575 µm · k ≈ 1000–2200 W/m·K · one plate per die, top flush with HBM4', mat.dia, x0, x1, h.dia[0], h.dia[1], DZ[0], DZ[1], 'dia', a);
+    }
+  }
+
+  // 8 × HBM4 12-high stacks
+  for (const [x0, x1] of HX) {
+    for (let i = 0; i < 4; i++) {
+      const z0 = HZ0 + i * (HW + HG), z1 = z0 + HW;
+      let yy = h.hbm[0];
+      const info = 'HBM4 12-high · ~775 µm · ≈ 11 × 10.5 mm footprint (assumed) · 36 GB';
+      addPart('HBM4 base (logic) die', '~60 µm · ' + info, mat.hbmBase, x0, x1, yy, yy + 0.06, z0, z1, 'dev', a);
+      yy += 0.06;
+      for (let k = 0; k < 12; k++) {
+        addPart('HBM4 bond / underfill', 'Hybrid or micro-bump bond line between DRAM dies, ~5 µm', mat.hbmGap, x0, x1, yy, yy + 0.005, z0, z1, 'dev', a);
+        yy += 0.005;
+        addPart('HBM4 DRAM core die ' + (k + 1), '~45 µm · ' + info, mat.hbmCore, x0, x1, yy, yy + 0.045, z0, z1, 'dev', a);
+        yy += 0.045;
+      }
+      addPart('HBM4 top die', 'Thicker top silicon brings the stack to ~775 µm · ' + info, mat.hbmCore, x0, x1, yy, h.hbm[1], z0, z1, 'dev', a);
+    }
+  }
+
+  // epoxy mold compound (EMC)
+  const my = [h.hbm[0], h.hbm[1]];
+  const mi = 'Epoxy mold compound, k ≈ 1 W/m·K: fills the gaps and acts as a thermal break between dies and HBM';
+  const mr = [
+    [INT[0], -38.05, INT[2], INT[3]], [38.05, INT[1], INT[2], INT[3]],
+    [-27.05, -26.25, INT[2], INT[3]], [26.25, 27.05, INT[2], INT[3]],
+    [-0.25, 0.25, INT[2], INT[3]],
+    [-26.25, 26.25, DZ[1], INT[3]], [-26.25, 26.25, INT[2], DZ[0]]
+  ];
+  for (const [x0, x1] of HX) {
+    mr.push([x0, x1, INT[2], HZ0], [x0, x1, -HZ0, INT[3]]);
+    for (let i = 0; i < 3; i++) {
+      const z = HZ0 + (i + 1) * HW + i * HG;
+      mr.push([x0, x1, z, z + HG]);
+    }
+  }
+  for (const [x0, x1, z0, z1] of mr) {
+    addPart('Mold compound', mi, mat.mold, x0, x1, my[0], my[1], z0, z1, 'dev', a);
+  }
+
+  // layers of the lidded baseline only
+  if (a === 'lid') {
+    addPart('TIM1 (indium solder)', '~100 µm · R″ ≈ 0.02 K·cm²/W including contacts', mat.ind, INT[0], INT[1], h.tim1[0], h.tim1[1], INT[2], INT[3], 'tim1', a);
+    addPart('Integrated heat spreader (lid)', 'Nickel-plated copper · ~3 mm · k ≈ 390 W/m·K', mat.lid, -45, 45, h.lid[0], h.lid[1], -30, 30, 'lid', a);
+    for (const [x0, x1, z0, z1] of [[-45, -42.5, -30, 30], [42.5, 45, -30, 30], [-42.5, 42.5, -30, -27.5], [-42.5, 42.5, 27.5, 30]]) {
+      addPart('Lid foot', 'Lid skirt glued to the substrate with adhesive', mat.lid, x0, x1, h.sub[1], h.lid[0], z0, z1, 'lid', a);
+    }
+  }
+
+  addPart(
+    'TIM2 (liquid metal)',
+    '~50 µm liquid metal or thin solder · R″ ≈ 0.03 K·cm²/W',
+    mat.lm, a === 'lid' ? -45 : INT[0], a === 'lid' ? 45 : INT[1], h.tim2[0], h.tim2[1], a === 'lid' ? -30 : INT[2], a === 'lid' ? 30 : INT[3], 'tim2', a
+  );
+
+  // cold plate: separate base, walls and cover for MMC and the baseline
+  for (const cpTag of ['mmc', 'conv']) {
+    const hc = H[a + '_' + cpTag];
+    const isMMC = cpTag === 'mmc';
+    addPart(
+      'Cold-plate base',
+      'Oxygen-free copper, 1.0 mm · k ≈ 390 W/m·K · fins skived from the same block',
+      mat.plate, CP[0], CP[1], hc.cpb[0], hc.cpb[1], CP[2], CP[3], 'cpb', a, cpTag
+    );
+
+    // copper side walls around the fin chamber
+    for (const [x0, x1, z0, z1] of [
+      [CP[0], CH[0], CP[2], CP[3]], [CH[1], CP[1], CP[2], CP[3]],
+      [CH[0], CH[1], CP[2], CH[2]], [CH[0], CH[1], CH[3], CP[3]]
+    ]) {
+      addPart(
+        'Fin-chamber wall',
+        isMMC ? '0.5 mm tall, enclosing 250 skived 0.1 mm fins' : '1.5 mm tall, enclosing 100 skived 0.2 mm baseline fins',
+        mat.plate, x0, x1, hc.cpc[0], hc.cpc[1], z0, z1, 'cpc', a, cpTag
+      );
+    }
+
+    // coolant filling the fin chamber
+    addPart(
+      isMMC ? 'Coolant in 0.1 mm channels' : 'Coolant in 0.3 mm channels',
+      isMMC
+        ? 'Water flows a short distance along 0.1 mm × 0.5 mm channels: fed down from an inlet manifold, it leaves up through the neighbouring outlet manifold'
+        : 'Water flows from the centre to both ends along 0.3 mm × 1.5 mm channels, 41 mm each way',
+      mat.coolMix, CH[0], CH[1], hc.cpc[0], hc.cpc[1], CH[2], CH[3], 'cpc', a, cpTag
+    );
+
+    // manifold-layer walls plus supply and return headers (MMC only)
+    if (isMMC) {
+      for (const [x0, x1, z0, z1] of [
+        [CP[0], CH[0], CP[2], CP[3]], [CH[1], CP[1], CP[2], CP[3]],
+        [CH[0], CH[1], CP[2], CH[2]], [CH[0], CH[1], CH[3], CP[3]]
+      ]) {
+        addPart('Manifold-layer wall', 'Copper wall of the 1.8 mm manifold layer, brazed between the fin tips and the cover', mat.plate, x0, x1, hc.man[0], hc.man[1], z0, z1, 'man', a, 'mmc');
+      }
+      // supply header along the back edge (z = -25 .. -22.5)
+      addPart('Supply header', 'Runs along x at the back of the plate and feeds cold water to every inlet manifold slot', mat.coolIn, CH[0], CH[1], hc.man[0], hc.man[1], -25, -22.5, 'man', a, 'mmc');
+      // return header along the front edge (z = 22.5 .. 25)
+      addPart('Return header', 'Runs along x at the front of the plate and collects warm water from every outlet manifold slot', mat.coolOut, CH[0], CH[1], hc.man[0], hc.man[1], 22.5, 25, 'man', a, 'mmc');
+    }
+
+    addPart(
+      isMMC ? 'MMC cover' : 'Baseline cover',
+      isMMC
+        ? '0.8 mm copper cover; inlet and outlet on opposite corners (Z-type) over the manifold layer'
+        : '0.8 mm copper cover; one centre inlet and two end outlets',
+      mat.cover, CP[0], CP[1], hc.cov[0], hc.cov[1], CP[2], CP[3], 'cov', a, cpTag
+    );
+  }
+}
+
+/* ==================== 5. Instanced meshes: BGA, fins, manifold layer ==================== */
+// BGA balls
+const ballGeo = new THREE.SphereGeometry(0.5, 12, 8);
+const balls = [];
+for (let x = -47.5; x <= 47.5; x += 1) {
+  for (let z = -32.5; z <= 32.5; z += 1) balls.push([x, z]);
+}
+const ballMesh = new THREE.InstancedMesh(ballGeo, mat.ball, balls.length);
+ballMesh.castShadow = true;
+ballMesh.receiveShadow = true;
+ballMesh.userData = { name: 'BGA solder balls', info: `SAC solder, ~0.6 mm, 1.0 mm pitch · ${balls.length} balls` };
+scene.add(ballMesh);
+
+// MMC fins: 0.1 mm thick, 0.1 mm gap (0.2 mm pitch), 0.5 mm tall -> 250 fins
+const finsMMC = [];
+for (let z = CH[2] + 0.1; z < CH[3] - 0.05; z += 0.2) finsMMC.push(z);
+const finMeshMMC = new THREE.InstancedMesh(BOX, mat.fin, finsMMC.length);
+finMeshMMC.castShadow = true;
+finMeshMMC.userData = {
+  name: 'Skived copper micro-fins (MMC)',
+  info: `0.10 mm fins · 0.10 mm channels (0.20 mm pitch) · 0.50 mm tall · ${finsMMC.length} fins · hydraulic diameter Dh = 166.7 µm`
+};
+scene.add(finMeshMMC);
+
+// baseline fins: 0.2 mm thick, 0.3 mm gap (0.5 mm pitch), 1.5 mm tall -> 100 fins
+const finsConv = [];
+for (let z = CH[2] + 0.25; z < CH[3] - 0.05; z += 0.5) finsConv.push(z);
+const finMeshConv = new THREE.InstancedMesh(BOX, mat.fin, finsConv.length);
+finMeshConv.castShadow = true;
+finMeshConv.userData = {
+  name: 'Skived copper fins (baseline)',
+  info: `0.20 mm fins · 0.30 mm channels (0.50 mm pitch) · 1.50 mm tall · ${finsConv.length} fins · Dh = 500 µm`
+};
+scene.add(finMeshConv);
+
+// manifold layer as instanced meshes (updates live for M = 2..16)
+const MAX_MAN_INST = 80;
+const manWallMesh = new THREE.InstancedMesh(BOX, mat.manWall, MAX_MAN_INST);
+manWallMesh.castShadow = true;
+manWallMesh.receiveShadow = true;
+manWallMesh.userData = {
+  name: 'Manifold baffle walls',
+  info: 'Run across the fins and sit on the fin tips, separating inlet from outlet manifolds so the water must pass through a short length of channel'
+};
+scene.add(manWallMesh);
+
+const manInMesh = new THREE.InstancedMesh(BOX, mat.coolIn, MAX_MAN_INST);
+manInMesh.userData = {
+  name: 'Inlet manifold slots',
+  info: 'Fed from the supply header; send cold water down into the 0.1 mm channels, where it splits towards the two neighbouring outlet manifolds'
+};
+scene.add(manInMesh);
+
+const manOutMesh = new THREE.InstancedMesh(BOX, mat.coolOut, MAX_MAN_INST);
+manOutMesh.userData = {
+  name: 'Outlet manifold slots',
+  info: 'Collect the warmed water after its short pass through the channels and carry it along z to the return header; short paths cut pressure drop and even out die temperature'
+};
+scene.add(manOutMesh);
+
+const manDamMesh = new THREE.InstancedMesh(BOX, mat.manDam, MAX_MAN_INST * 2);
+manDamMesh.castShadow = true;
+manDamMesh.userData = {
+  name: 'Zoning flow dams',
+  info: 'In zoned MMC mode these block the unheated mold border, so most of the flow goes to the two compute dies and a smaller share to the 8 HBM4 stacks, with little bypass'
+};
+scene.add(manDamMesh);
+
+/* ==================== 6. Fittings (MMC: two ports, Z-type; baseline: three ports) ==================== */
+const portGrpMMC = new THREE.Group();
+const portGrpConv = new THREE.Group();
+scene.add(portGrpMMC, portGrpConv);
+
+function makePort(parent, x, z, label, info, ringMat, scale = 1) {
+  const g = new THREE.Group();
+  const hex = new THREE.Mesh(new THREE.CylinderGeometry(5.2 * scale, 5.2 * scale, 2.8, 6), mat.brass);
+  hex.position.y = 1.4;
+  const collar = new THREE.Mesh(new THREE.CylinderGeometry(4.2 * scale, 4.2 * scale, 1.0, 24), ringMat);
+  collar.position.y = 3.1;
+  const barb = new THREE.Mesh(new THREE.CylinderGeometry(3.0 * scale, 3.0 * scale, 8.5, 28), mat.brass);
+  barb.position.y = 7.4;
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(3.2 * scale, 0.45 * scale, 10, 28), mat.brass);
+  ring.rotation.x = Math.PI / 2;
+  ring.position.y = 8.8;
+  const hose = new THREE.Mesh(new THREE.CylinderGeometry(4.2 * scale, 4.2 * scale, 8.5, 28, 1, true), mat.hose);
+  hose.position.y = 13.0;
+  for (const m of [hex, collar, barb, ring, hose]) {
+    m.castShadow = true;
+    m.userData = { name: label, info };
+    g.add(m);
+  }
+  g.position.set(x, 0, z);
+  g.userData.zPos = z;
+  parent.add(g);
+  return g;
+}
+
+const portsMMC = [
+  makePort(portGrpMMC, -33, -21.2, 'Coolant inlet (MMC)', 'G1/4 hose-barb fitting into the supply header, which feeds all inlet manifolds in parallel', mat.ringIn, 0.92),
+  makePort(portGrpMMC, 33, 21.2, 'Coolant outlet (MMC)', 'G1/4 hose-barb fitting on the return header; the diagonal Z-type layout balances pressure across the manifold branches', mat.ringOut, 0.92)
+];
+
+const portsConv = [
+  makePort(portGrpConv, 0, 0, 'Coolant inlet (baseline)', 'G1/4 fitting at the centre; flow splits towards both ends', mat.ringIn, 1.0),
+  makePort(portGrpConv, -37, 0, 'Coolant outlet, left (baseline)', 'G1/4 fitting collecting the left 41 mm half', mat.ringOut, 1.0),
+  makePort(portGrpConv, 37, 0, 'Coolant outlet, right (baseline)', 'G1/4 fitting collecting the right 41 mm half', mat.ringOut, 1.0)
+];
+
+/* ==================== 7. Particles: manifold flow paths and die heat flow ==================== */
+function makeDotTex() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 64;
+  const ctx = c.getContext('2d');
+  const g = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+  g.addColorStop(0, 'rgba(255,255,255,1)');
+  g.addColorStop(0.45, 'rgba(255,255,255,0.65)');
+  g.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 64, 64);
+  return new THREE.CanvasTexture(c);
+}
+const DOT_TEX = makeDotTex();
+
+function makePoints(n, size, depthTest, useVertexColors, fixedColor = '#ff8a3c') {
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
+  if (useVertexColors) {
+    g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
+  }
+  const m = new THREE.PointsMaterial({
+    color: useVertexColors ? '#ffffff' : fixedColor,
+    vertexColors: useVertexColors,
+    size,
+    sizeAttenuation: true,
+    transparent: true,
+    opacity: 0.92,
+    depthTest,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    map: DOT_TEX
+  });
+  const p = new THREE.Points(g, m);
+  p.frustumCulled = false;
+  scene.add(p);
+  return p;
+}
+
+const NC = 2800, NH = 900;
+const coolP = makePoints(NC, 0.58, true, true);
+const heatP = makePoints(NH, 0.72, false, false, '#ff8a3c');
+
+// coolant particles: MMC (down from manifold -> short pass along channel -> up to outlet) or baseline (centre to both ends)
+const cs = [];
+function resetCoolParticle(p, randomPhase = false) {
+  p.phase = randomPhase ? Math.random() : 0; // 0..1 progress along the path
+  p.seg = (Math.random() * 2 * S.M) | 0;     // which manifold path
+  // zoned MMC: put most particles over the dies and HBM to show where the flow goes
+  if (S.cpMode === 'mmc_zoned' && Math.random() < 0.85) {
+    const u = Math.random();
+    if (u < 0.84) {
+      // over the compute dies, z in [-16.5, 16.5]
+      p.z = (Math.random() * 2 - 1) * 16.5;
+      p.zone = 'die';
+    } else {
+      // over the HBM
+      p.z = (Math.random() * 2 - 1) * 21.5;
+      p.zone = 'hbm';
+    }
+  } else {
+    p.z = (Math.random() * 2 - 1) * 22.0;
+    p.zone = 'all';
+  }
+  // snap to the nearest channel centre
+  if (S.cpMode !== 'conv') {
+    const idx = Math.max(0, Math.min(finsMMC.length - 2, Math.round((p.z - CH[2]) / 0.2)));
+    p.z = finsMMC[idx] + 0.1;
+  } else {
+    const idx = Math.max(0, Math.min(finsConv.length - 2, Math.round((p.z - CH[2]) / 0.5)));
+    p.z = finsConv[idx] + 0.25;
+  }
+  p.spd = 0.45 + Math.random() * 0.45;
+  p.f = Math.random();
+  return p;
+}
+for (let i = 0; i < NC; i++) cs.push(resetCoolParticle({}, true));
+
+const HS_VIS = [[-19, 4], [-9, -6], [9, 5], [19, -4], [-14, 10], [15, 9]];
+const hs = [];
+function gauss() { return Math.sqrt(-2 * Math.log(Math.random() + 1e-9)) * Math.cos(2 * Math.PI * Math.random()); }
+function newHeat(p, age = 0) {
+  const s = HS_VIS[(Math.random() * HS_VIS.length) | 0];
+  p.x0 = s[0] + (Math.random() - 0.5) * 2;
+  p.z0 = s[1] + (Math.random() - 0.5) * 2;
+  p.a = age;
+  p.ang = Math.random() * Math.PI * 2;
+  p.r = Math.abs(gauss());
+  p.sp = 0.25 + Math.random() * 0.2;
+  return p;
+}
+for (let i = 0; i < NH; i++) hs.push(newHeat({}, Math.random()));
+
+/* ==================== 8. Floating labels ==================== */
+const LBL = [
+  ['Cold-plate cover', () => [32, curH().cov[1], 27], 'cov'],
+  ['Manifold layer (1.8 mm)', () => [-24, curH().man?.[1], 25], 'man', null, 'mmc'],
+  ['Skived micro-fins (0.1/0.1/0.5 mm)', () => [26, curH().cpc[1], 25], 'cpc', null, 'mmc'],
+  ['Baseline fins (0.2/0.3/1.5 mm)', () => [26, curH().cpc[1], 25], 'cpc', null, 'conv'],
+  ['TIM2', () => [-36, curH().tim2[1], 23.5], 'tim2'],
+  ['CVD diamond (per die)', () => [13, curH().dia?.[1], 16.5], 'dia', 'dia'],
+  ['Compute die ×2', () => [-13, curH().si[1], 16.5], 'dev'],
+  ['HBM4 ×8, 12-high', () => [32.5, curH().hbm[1], HZ0 + 4 * HW + 3 * HG], 'dev'],
+  ['Mold compound', () => [0, curH().hbm[1], 20], 'dev'],
+  ['CoWoS-L interposer', () => [-33, curH().int[1], 23.5], 'int'],
+  ['Organic substrate', () => [40, curH().sub[1], 33], 'sub'],
+  ['BGA', () => [-46, 0.6, 33], 'ball'],
+  ['Lid (IHS)', () => [20, curH().lid?.[1], 30], 'lid', 'lid'],
+  ['TIM1 (indium)', () => [-20, curH().tim1?.[1], 23.5], 'tim1', 'lid'],
+];
+const lblEls = LBL.map(l => {
+  const d = document.createElement('div');
+  d.className = 'lbl';
+  d.textContent = l[0];
+  document.body.appendChild(d);
+  return d;
+});
+
+/* ==================== 9. Steady 3D conduction coupled to a manifold thermal–hydraulic model ==================== */
+// water properties at the working temperature
+function waterProps(Tc) {
+  const TK = Tc + 273.15;
+  const mu = 2.414e-5 * Math.pow(10, 247.8 / (TK - 140)); // Pa·s (within ~1% of NIST)
+  const rho = 999.8 - 0.065 * Tc - 0.0038 * Tc * Tc;       // kg/m³
+  const cp = 4182;                                         // J/(kg·K)
+  const kf = 0.569 + 0.00188 * Tc - 7.5e-6 * Tc * Tc;      // W/(m·K)
+  const Pr = mu * cp / kf;
+  return { rho, cp, kf, mu, Pr };
+}
+
+// Shah & London laminar Poiseuille number and fully developed Nusselt number for rectangular ducts
+function rectDuctCorrelations(wc, hf) {
+  const g = Math.min(wc, hf) / Math.max(wc, hf); // aspect ratio <= 1
+  const g2 = g * g, g3 = g2 * g, g4 = g3 * g, g5 = g4 * g;
+  const Po = 96 * (1 - 1.3553 * g + 1.9467 * g2 - 1.7012 * g3 + 0.9564 * g4 - 0.2537 * g5);
+  const NuFd = 8.235 * (1 - 2.0421 * g + 3.0853 * g2 - 2.4765 * g3 + 1.0578 * g4 - 0.1861 * g5);
+  return { Po, NuFd };
+}
+
+// channel heat transfer h_eff and pressure drop for a local channel velocity u_c
+function channelThermalMetrics(u_c, geom, wp) {
+  const { wc, tf, hf, Dh, Leff, Po, NuFd, impBoost } = geom;
+  const Re = Math.max(0.5, wp.rho * u_c * Dh / wp.mu);
+  const xStar = Leff / (Dh * Re * wp.Pr);
+  // developing-flow Nusselt number (Muzychka & Yovanovich form) times an enhancement for the 90° MMC turn
+  const NuDev = Math.pow(Math.pow(NuFd, 3) + Math.pow(1.5 * Math.pow(xStar, -1 / 3), 3), 1 / 3);
+  const Nu = NuDev * impBoost;
+  const h = Nu * wp.kf / Dh;
+  const m = Math.sqrt(2 * h / (390 * tf));
+  const mH = m * hf;
+  const eta = mH > 1e-4 ? Math.tanh(mH) / mH : 1;
+  const heff = h * (wc + 2 * eta * hf) / (wc + tf);
+  // Shah apparent friction factor for the developing region
+  const Lplus = Leff / (Dh * Re);
+  const fAppRe = Math.sqrt(Math.pow(3.44 / Math.sqrt(Lplus), 2) + Po * Po);
+  const dPch = (fAppRe * wp.mu * u_c * Leff) / (2 * Dh * Dh);
+  return { Re, Nu, h, eta, heff, dPch };
+}
+
+function makeSolver(cfg) {
+  const { dx } = cfg; // m (0.6 mm grid)
+  const X0 = -42, X1 = 42, Z0 = -27, Z1 = 27;
+  const nx = Math.round((X1 - X0) / (dx * 1e3));
+  const nz = Math.round((Z1 - Z0) / (dx * 1e3));
+  const nc = nx * nz;
+  const cx = i => X0 + (i + 0.5) * dx * 1e3;
+  const cz = j => Z0 + (j + 0.5) * dx * 1e3;
+
+  // region per cell: 0 none, 1 mold, 2 die, 3 HBM4
+  const reg = new Uint8Array(nc);
+  const dieId = new Int8Array(nc).fill(-1);
+  const hbmId = new Int8Array(nc).fill(-1);
+  const inCH = new Uint8Array(nc);
+
+  // zone mask for zoned manifold flow: dies + 1.2 mm margin, HBM + ~1 mm margin
+  const zoneType = new Uint8Array(nc); // 0 outside chamber, 1 mold border, 2 HBM zone, 3 die zone
+
+  for (let j = 0; j < nz; j++) {
+    for (let i = 0; i < nx; i++) {
+      const x = cx(i), z = cz(j), c = j * nx + i;
+      if (x > CH[0] && x < CH[1] && z > CH[2] && z < CH[3]) {
+        inCH[c] = 1;
+        zoneType[c] = 1;
+        if (Math.abs(x) <= 27.2 && Math.abs(z) <= 17.6) zoneType[c] = 3;
+        else if (Math.abs(x) >= 27.2 && Math.abs(x) <= 39.2 && Math.abs(z) <= 22.8) zoneType[c] = 2;
+      }
+      if (x < INT[0] || x > INT[1] || z < INT[2] || z > INT[3]) continue;
+      reg[c] = 1;
+      DIE.forEach(([a, b], d) => {
+        if (x > a && x < b && z > DZ[0] && z < DZ[1]) {
+          reg[c] = 2;
+          dieId[c] = d;
+        }
+      });
+      HX.forEach(([a, b], h) => {
+        for (let s = 0; s < 4; s++) {
+          const z0 = HZ0 + s * (HW + HG);
+          if (x > a && x < b && z > z0 && z < z0 + HW) {
+            reg[c] = 3;
+            hbmId[c] = h * 4 + s;
+          }
+        }
+      });
+    }
+  }
+
+  return { nx, nz, nc, reg, dieId, hbmId, inCH, zoneType, cx, cz, solve };
+
+  function solve(arch, cpMode, p, T0, Tf0) {
+    const wp = waterProps(p.Tin + 6);
+    const Qm3s = p.flow / 60000;
+    const mcpTot = Qm3s * wp.rho * wp.cp; // total heat-capacity rate, W/K
+    const isMMC = cpMode !== 'conv';
+    const M = isMMC ? p.M : 1;
+    const nSeg = 2 * M;
+
+    // 1. cold-plate geometry and flow paths
+    const wc = isMMC ? 1.0e-4 : 3.0e-4;   // 0.1 mm vs 0.3 mm
+    const tf = isMMC ? 1.0e-4 : 2.0e-4;   // 0.1 mm vs 0.2 mm
+    const hf = isMMC ? 5.0e-4 : 1.5e-3;   // 0.5 mm vs 1.5 mm
+    const pitch = wc + tf;                // 0.2 mm vs 0.5 mm
+    const Dh = 2 * wc * hf / (wc + hf);
+    const Lch = (CH[1] - CH[0]) * 1e-3;   // 82 mm
+    const Wch = (CH[3] - CH[2]) * 1e-3;   // 50 mm
+    const Lseg = Lch / nSeg;
+    const Leff = isMMC ? Lseg * 0.86 : Lseg;
+    const { Po, NuFd } = rectDuctCorrelations(wc, hf);
+    // h multiplier (default 1.0). Earlier versions applied a fixed 1.12 'MMC turn' enhancement; a calibration of the same
+    // Shah & London + developing-flow closure against measured MMC data (van Erp 2020 via Zhang & Guo 2022) gave 0.9-1.0.
+    const geom = { wc, tf, hf, pitch, Dh, Lseg, Leff, Po, NuFd, impBoost: p.hMul ?? 1.0 };
+
+    // split the chamber into nSeg paths along x; list each path's grid columns from inlet to outlet
+    const chCols = [];
+    for (let i = 0; i < nx; i++) {
+      const x = cx(i);
+      if (x > CH[0] && x < CH[1]) chCols.push(i);
+    }
+    const chRows = [];
+    for (let j = 0; j < nz; j++) {
+      const z = cz(j);
+      if (z > CH[2] && z < CH[3]) chRows.push(j);
+    }
+
+    const segCols = Array.from({ length: nSeg }, () => []);
+    const segWmm = (CH[1] - CH[0]) / nSeg;
+    for (const i of chCols) {
+      const s = Math.min(nSeg - 1, Math.max(0, Math.floor((cx(i) - CH[0]) / segWmm)));
+      segCols[s].push(i);
+    }
+    // flow direction of each path:
+    // baseline (nSeg=2): s=0 runs from the centre to the left (-x, descending columns), s=1 to the right
+    // MMC (nSeg=2M): even paths flow left from the inlet on their right (-x); odd paths flow right from the inlet on their left (+x)
+    for (let s = 0; s < nSeg; s++) {
+      if (s % 2 === 0) segCols[s].reverse();
+    }
+
+    // 2. flow share and local h_eff for each (path s, row j)
+    const nR = chRows.length;
+    const flowW = new Float64Array(nSeg * nR);
+    let wSum = 0;
+    for (let s = 0; s < nSeg; s++) {
+      const cols = segCols[s];
+      for (let rIdx = 0; rIdx < nR; rIdx++) {
+        const j = chRows[rIdx];
+        let w = 1.0;
+        if (cpMode === 'mmc_zoned') {
+          // throttle each path according to the heated zones it covers
+          let nDie = 0, nHbm = 0, nTot = cols.length || 1;
+          for (const i of cols) {
+            const zt = zoneType[j * nx + i];
+            if (zt === 3) nDie++;
+            else if (zt === 2) nHbm++;
+          }
+          const fDie = nDie / nTot;
+          const fHbm = nHbm / nTot;
+          // die zone fully open, HBM zone partly open, mold border almost closed (small leakage)
+          // zoning effectiveness e: 1 = full design intent, 0 = no better than a uniform plate
+          const e = p.zoneEff ?? 1.0;
+          w = (1 - e) + e * (0.04 + 0.96 * fDie + 0.24 * fHbm);
+        }
+        flowW[s * nR + rIdx] = w;
+        wSum += w;
+      }
+    }
+
+    const CsegRow = new Float64Array(nSeg * nR); // heat-capacity rate per (s, row), W/K
+    const heffCell = new Float64Array(nc);
+    const AcPerRow = (dx / pitch) * (wc * hf);   // total channel cross-section within one grid row, m²
+
+    let dieHeffSum = 0, dieEtaSum = 0, dieUcSum = 0, dieReSum = 0, dieDPchSum = 0, dieCellCnt = 0;
+    let dieFlowShare = 0, hbmFlowShare = 0;
+
+    for (let s = 0; s < nSeg; s++) {
+      const cols = segCols[s];
+      for (let rIdx = 0; rIdx < nR; rIdx++) {
+        const j = chRows[rIdx];
+        const frac = flowW[s * nR + rIdx] / wSum;
+        const cFlow = mcpTot * frac;
+        CsegRow[s * nR + rIdx] = cFlow;
+        const qRow = Qm3s * frac;
+        const u_c = qRow / AcPerRow;
+        const mRes = channelThermalMetrics(u_c, geom, wp);
+
+        let hasDie = false, hasHbm = false;
+        for (const i of cols) {
+          const c = j * nx + i;
+          heffCell[c] = mRes.heff;
+          if (reg[c] === 2) {
+            hasDie = true;
+            dieHeffSum += mRes.heff;
+            dieEtaSum += mRes.eta;
+            dieUcSum += u_c;
+            dieReSum += mRes.Re;
+            dieDPchSum += mRes.dPch;
+            dieCellCnt++;
+          } else if (reg[c] === 3) {
+            hasHbm = true;
+          }
+        }
+        if (hasDie) dieFlowShare += frac;
+        else if (hasHbm) hbmFlowShare += frac;
+      }
+    }
+
+    const heffDie = dieHeffSum / (dieCellCnt || 1);
+    const etaDie = dieEtaSum / (dieCellCnt || 1);
+    const ucDie = dieUcSum / (dieCellCnt || 1);
+    const ReDie = dieReSum / (dieCellCnt || 1);
+    const dPch = dieDPchSum / (dieCellCnt || 1);
+
+    // 3. manifold and fitting pressure drop
+    let dPman = 0;
+    const dPort = 6.4e-3; // G1/4 hose barb, 6.4 mm bore
+    const uPort = Qm3s / (Math.PI * dPort * dPort / 4);
+    const dPport = 0.5 * wp.rho * uPort * uPort * (isMMC ? 2.2 : 2.6);
+
+    if (isMMC) {
+      // slot width ~36% of the path length (leaving room for the baffle), depth MAN_H = 1.8 mm
+      const wSlot = Math.max(0.45e-3, Math.min(2.6e-3, Lseg * 0.36));
+      const hMan = MAN_H * 1e-3;
+      const DhMan = 2 * wSlot * hMan / (wSlot + hMan);
+      // zoned: slots over the dies carry more flow, taken as ~1.35 × the mean
+      const slotFactor = cpMode === 'mmc_zoned' ? 1.35 : 1.0;
+      const qSlot = (Qm3s / M) * slotFactor;
+      const uMan = qSlot / (wSlot * hMan);
+      const ReMan = Math.max(10, wp.rho * uMan * DhMan / wp.mu);
+      const fMan = ReMan < 2300 ? 64 / ReMan : 0.3164 * Math.pow(ReMan, -0.25);
+      const activeSpan = cpMode === 'mmc_zoned' ? 0.036 : Wch;
+      const uVert = qSlot / (wSlot * activeSpan);
+      // friction along z with flow tapering (factor 1/3) plus 90° turns, contractions and expansions
+      dPman = 0.5 * wp.rho * uMan * uMan * (1.5 + fMan * (Wch / DhMan) / 3) + 0.5 * wp.rho * uVert * uVert * 2.2;
+    } else {
+      // baseline: turning loss at the centre slot
+      const uSlotConv = Qm3s / (3.0e-3 * Wch);
+      dPman = 0.5 * wp.rho * uSlotConv * uSlotConv * 1.8;
+    }
+    const dPtot = dPch + dPman + dPport;
+    const pumpW = Qm3s * dPtot;
+
+    // 4. assemble the 3D finite-volume conduction matrix
+    const MAT = { si: [130, 130], dia: [p.kd, p.kd], hbm: [120, 15], mold: [1, 1], cu: [390, 390] };
+    const L = [];
+    const addLay = fn => {
+      const t = new Float64Array(nc), kl = new Float64Array(nc), kv = new Float64Array(nc);
+      for (let c = 0; c < nc; c++) {
+        const r = fn(c);
+        if (r) { t[c] = r[0]; kl[c] = MAT[r[1]][0]; kv[c] = MAT[r[1]][1]; }
+      }
+      L.push({ t, kl, kv });
+    };
+    const Rint = [];
+    const inside = c => reg[c] > 0;
+
+    if (arch === 'dia') {
+      addLay(c => reg[c] === 2 ? [2e-4, 'si'] : reg[c] === 3 ? [3.875e-4, 'hbm'] : reg[c] === 1 ? [3.875e-4, 'mold'] : null);
+      addLay(c => reg[c] === 2 ? [5.75e-4, 'dia'] : reg[c] === 3 ? [3.875e-4, 'hbm'] : reg[c] === 1 ? [3.875e-4, 'mold'] : null);
+      Rint.push(Float64Array.from({ length: nc }, (_, c) => reg[c] === 2 ? p.Rb : 0));
+      Rint.push(Float64Array.from({ length: nc }, (_, c) => inside(c) ? p.Rt2 : Infinity));
+    } else {
+      addLay(c => reg[c] === 2 ? [7.75e-4, 'si'] : reg[c] === 3 ? [7.75e-4, 'hbm'] : reg[c] === 1 ? [7.75e-4, 'mold'] : null);
+      Rint.push(Float64Array.from({ length: nc }, (_, c) => inside(c) ? p.Rt1 : Infinity));
+      for (let k = 0; k < 3; k++) {
+        addLay(() => [1e-3, 'cu']);
+        Rint.push(new Float64Array(nc).fill(k < 2 ? 0 : p.Rt2));
+      }
+    }
+    // 1.0 mm Cu base as two 0.5 mm layers to resolve lateral spreading
+    addLay(() => [5e-4, 'cu']);
+    Rint.push(new Float64Array(nc));
+    addLay(() => [5e-4, 'cu']);
+
+    const nl = L.length, N = nl * nc, A = dx * dx;
+    const q = new Float64Array(N);
+    for (let c = 0; c < nc; c++) q[c] = p.qmap[c];
+
+    const diag = new Float64Array(N), gE = new Float64Array(N), gN = new Float64Array(N), gU = new Float64Array(N), gC = new Float64Array(N);
+    for (let l = 0; l < nl; l++) {
+      const { t, kl } = L[l];
+      for (let j = 0; j < nz; j++) {
+        for (let i = 0; i < nx; i++) {
+          const c = j * nx + i, n = l * nc + c;
+          if (!t[c]) continue;
+          if (i < nx - 1 && t[c + 1]) {
+            const a = kl[c] * t[c], b = kl[c + 1] * t[c + 1];
+            gE[n] = 2 * a * b / (a + b);
+          }
+          if (j < nz - 1 && t[c + nx]) {
+            const a = kl[c] * t[c], b = kl[c + nx] * t[c + nx];
+            gN[n] = 2 * a * b / (a + b);
+          }
+          if (l < nl - 1 && L[l + 1].t[c] && isFinite(Rint[l][c])) {
+            gU[n] = A / (t[c] / (2 * L[l].kv[c]) + Rint[l][c] + L[l + 1].t[c] / (2 * L[l + 1].kv[c]));
+          }
+        }
+      }
+    }
+    const top = (nl - 1) * nc;
+    for (let c = 0; c < nc; c++) {
+      if (inCH[c]) gC[top + c] = heffCell[c] * A;
+    }
+    for (let n = 0; n < N; n++) {
+      diag[n] += gE[n] + gN[n] + gU[n] + gC[n];
+      if (gE[n]) diag[n + 1] += gE[n];
+      if (gN[n]) diag[n + nx] += gN[n];
+      if (gU[n]) diag[n + nc] += gU[n];
+    }
+    const active = new Uint8Array(N);
+    for (let n = 0; n < N; n++) active[n] = diag[n] > 0 ? 1 : 0;
+
+    // 5. coolant temperature along each channel (exact exponential update, stable at any flow)
+    const Tf = new Float64Array(nc).fill(p.Tin);
+    if (Tf0 && Tf0.length === nc) for (let c = 0; c < nc; c++) if (inCH[c] && isFinite(Tf0[c])) Tf[c] = Tf0[c];
+    const TfNew = new Float64Array(nc).fill(p.Tin);
+    let tfMax = p.Tin, tfOutMean = p.Tin;
+
+    const updateFluid = (TwArr, relax) => {
+      let outWeighted = 0, outMax = p.Tin;
+      for (let s = 0; s < nSeg; s++) {
+        const cols = segCols[s];
+        for (let rIdx = 0; rIdx < nR; rIdx++) {
+          const j = chRows[rIdx];
+          const C = CsegRow[s * nR + rIdx];
+          let tIn = p.Tin;
+          for (let k = 0; k < cols.length; k++) {
+            const c = j * nx + cols[k];
+            const g = gC[top + c];
+            const Tw = TwArr[top + c];
+            if (g > 0 && C > 0) {
+              const u = g / C;
+              const expM = Math.exp(-u);
+              const tOut = tIn + (1 - expM) * (Tw - tIn);
+              // cell-mean fluid temperature so that g*(Tw - tBar) == C*(tOut - tIn) exactly
+              const beta = u > 1e-5 ? (1 - expM) / u : (1 - 0.5 * u);
+              const tBar = (1 - beta) * Tw + beta * tIn;
+              TfNew[c] = tBar;
+              tIn = tOut;
+              if (tOut > outMax) outMax = tOut;
+            } else {
+              TfNew[c] = tIn;
+            }
+          }
+          outWeighted += C * tIn;
+        }
+      }
+      tfOutMean = outWeighted / mcpTot;
+      tfMax = outMax;
+      for (let c = 0; c < nc; c++) {
+        if (inCH[c]) Tf[c] = relax * TfNew[c] + (1 - relax) * Tf[c];
+        else Tf[c] = NaN;
+      }
+    };
+
+    // 6. Jacobi-preconditioned conjugate gradient, coupled to the coolant update
+    const x = T0 && T0.length === N ? Float64Array.from(T0) : new Float64Array(N).fill(p.Tin + 18);
+    const b = new Float64Array(N), r = new Float64Array(N), z = new Float64Array(N), pp = new Float64Array(N), Ap = new Float64Array(N);
+
+    const mul = (v, o) => {
+      for (let n = 0; n < N; n++) o[n] = diag[n] * v[n];
+      for (let n = 0; n < N; n++) {
+        let g = gE[n];
+        if (g) { o[n] -= g * v[n + 1]; o[n + 1] -= g * v[n]; }
+        g = gN[n];
+        if (g) { o[n] -= g * v[n + nx]; o[n + nx] -= g * v[n]; }
+        g = gU[n];
+        if (g) { o[n] -= g * v[n + nc]; o[n + nc] -= g * v[n]; }
+      }
+    };
+
+    // Outer loop: conduction solve, then coolant march. Until v2 (Dec 2026) this ran a fixed 6 outer iterations with
+    // relaxation 0.65, which stopped with only ~82% of the heat in the coolant (hottest junction ~2 K and HBM ~4 K low).
+    // It now runs until the coolant energy balance closes to 0.3% (and at least 4 iterations), up to 60.
+    const Qsrc = q.reduce((a, v) => a + v, 0);
+    let iters = 0, outerDone = 0, eBal = 0;
+    for (let outer = 0; outer < 60; outer++) {
+      for (let n = 0; n < N; n++) {
+        const g = gC[n];
+        b[n] = q[n] + (g ? g * Tf[n - top] : 0);
+      }
+      mul(x, Ap);
+      let rz = 0, bn = 0;
+      for (let n = 0; n < N; n++) {
+        if (!active[n]) { r[n] = z[n] = pp[n] = 0; continue; }
+        r[n] = b[n] - Ap[n];
+        z[n] = r[n] / diag[n];
+        pp[n] = z[n];
+        rz += r[n] * z[n];
+        bn += b[n] * b[n];
+      }
+      const tol = (outer < 4 ? 1e-8 : 1e-10) * bn;
+      for (let k = 0; k < 3500; k++) {
+        mul(pp, Ap);
+        let pAp = 0;
+        for (let n = 0; n < N; n++) pAp += pp[n] * Ap[n];
+        if (pAp <= 1e-24) break;
+        const al = rz / pAp;
+        let rr = 0;
+        for (let n = 0; n < N; n++) {
+          x[n] += al * pp[n];
+          r[n] -= al * Ap[n];
+          rr += r[n] * r[n];
+        }
+        iters++;
+        if (rr < tol) break;
+        let rz2 = 0;
+        for (let n = 0; n < N; n++) {
+          if (!active[n]) continue;
+          z[n] = r[n] / diag[n];
+          rz2 += r[n] * z[n];
+        }
+        const be = rz2 / rz;
+        rz = rz2;
+        for (let n = 0; n < N; n++) pp[n] = z[n] + be * pp[n];
+      }
+      updateFluid(x, 1.0);
+      outerDone = outer + 1;
+      eBal = mcpTot * (tfOutMean - p.Tin) / Qsrc;
+      if (outer >= 3 && Math.abs(1 - eBal) < 0.003) break;
+    }
+
+    // 7. temperature fields and key results
+    const L0 = L[0];
+    const Tj = new Float64Array(nc), Tsp = new Float64Array(nc), Tb = new Float64Array(nc);
+    const spl = arch === 'dia' ? 1 : nl - 3;
+    for (let c = 0; c < nc; c++) {
+      Tj[c] = reg[c] >= 2 ? x[c] + (reg[c] === 2 ? (q[c] / A) * L0.t[c] / (2 * L0.kv[c]) : 0) : NaN;
+      Tsp[c] = (arch === 'dia' ? reg[c] === 2 : true) && L[spl].t[c] ? x[spl * nc + c] : NaN;
+      Tb[c] = x[top + c];
+    }
+
+    let jmax = -1e9, jc = -1, hmax = -1e9, spmax = -1e9, bmax = -1e9;
+    for (let c = 0; c < nc; c++) {
+      if (reg[c] === 2 && Tj[c] > jmax) { jmax = Tj[c]; jc = c; }
+      if (reg[c] === 3 && Tj[c] > hmax) hmax = Tj[c];
+      if (Tsp[c] > spmax) spmax = Tsp[c];
+      if (Tb[c] > bmax) bmax = Tb[c];
+    }
+
+    return {
+      x, Tj, Tsp, Tb, Tf: Float64Array.from(Tf),
+      jmax, jc, hmax, spmax, bmax,
+      Tout: tfOutMean, TfMax: tfMax,
+      heff: heffDie, eta: etaDie, uc: ucDie, Re: ReDie,
+      dPch, dPman, dPport, dPtot, pumpW,
+      dieFlowShare, hbmFlowShare,
+      Lseg: Lseg * 1e3, Dh: Dh * 1e6,
+      iters, N, outer: outerDone, eBal
+    };
+  }
+}
+
+// power map: two compute dies (6 Gaussian hotspots each, lower-power PHY edge) plus 8 × HBM4
+function buildPowerMap(SOL, p) {
+  const { nx, nz, nc, reg, dieId, hbmId, cx, cz } = SOL;
+  const q = new Float64Array(nc);
+  const dxmm = 84 / nx, Acm = (dxmm / 10) ** 2;
+  const Phbm = p.Phbm, Pdie = (p.P - 8 * Phbm) / 2;
+  const HS = [[-19, 4], [-9, -6], [-21, -9], [-13, 9], [-6, 3], [-17, -2]];
+  const sig = 0.8;
+  const hotW = p.peak * 2 * Math.PI * (sig / 10) ** 2;
+  const wsum = [0, 0];
+  const w = new Float64Array(nc);
+  const hcount = new Float64Array(8);
+  for (let c = 0; c < nc; c++) if (reg[c] === 3) hcount[hbmId[c]]++;
+  for (let c = 0; c < nc; c++) {
+    if (reg[c] !== 2) continue;
+    const x = cx(c % nx), d = dieId[c];
+    const edge = d === 0 ? x - (-26.25) : 26.25 - x;
+    w[c] = edge < 3 ? 0.45 : 1.0;
+    wsum[d] += w[c];
+  }
+  for (let c = 0; c < nc; c++) {
+    if (reg[c] === 2) {
+      const d = dieId[c], x = cx(c % nx), z = cz((c / nx) | 0);
+      let hs = 0;
+      for (const [hx, hz] of HS) {
+        const X = d === 0 ? hx : -hx, Z = d === 0 ? hz : -hz;
+        let s = 0;
+        for (let a = -1; a <= 1; a++) {
+          for (let b = -1; b <= 1; b++) {
+            const dx = x + a * dxmm / 3 - X, dz = z + b * dxmm / 3 - Z;
+            s += Math.exp(-(dx * dx + dz * dz) / (2 * sig * sig));
+          }
+        }
+        hs += p.peak * (s / 9) * Acm;
+      }
+      q[c] = hs + Math.max(0, Pdie - HS.length * hotW) * w[c] / wsum[d];
+    } else if (reg[c] === 3) {
+      q[c] = Phbm / hcount[hbmId[c]];
+    }
+  }
+  return q;
+}
+
+/* ==================== 10. Temperature maps and solve scheduling ==================== */
+const SOL = makeSolver({ dx: 6e-4 });
+const TP = { P: 2300, peak: 770, Tin: 45, flow: 2.0, kd: 1500, hMul: 1.0, zoneEff: 1.0, map: 'off' };
+const RES = {}; // key: `${arch}_${cpMode}`
+let solveTok = 0;
+const clipZ = new THREE.Plane(new THREE.Vector3(0, 0, -1), 1e9);
+
+function turbo(t) {
+  t = Math.max(0, Math.min(1, t));
+  const r = 34.61 + t * (1172.33 - t * (10793.56 - t * (33300.12 - t * (38394.49 - t * 14825.05))));
+  const g = 23.31 + t * (557.33 + t * (1225.33 - t * (3574.96 - t * (1073.77 + t * 707.56))));
+  const b = 27.2 + t * (3211.1 - t * (15327.97 - t * (27814 - t * (22569.18 - t * 6838.66))));
+  return [r, g, b].map(v => Math.max(0, Math.min(255, v | 0)));
+}
+
+function makeMapPlane() {
+  const cv = document.createElement('canvas');
+  cv.width = SOL.nx;
+  cv.height = SOL.nz;
+  const tex = new THREE.CanvasTexture(cv);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.magFilter = THREE.LinearFilter;
+  tex.minFilter = THREE.LinearFilter;
+  const m = new THREE.Mesh(
+    new THREE.PlaneGeometry(84, 54),
+    new THREE.MeshBasicMaterial({
+      map: tex, transparent: true, side: THREE.DoubleSide, toneMapped: false,
+      clippingPlanes: [clipZ], polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4
+    })
+  );
+  m.rotation.x = -Math.PI / 2;
+  m.visible = false;
+  m.renderOrder = 2;
+  m.userData = { map: true, cv, tex, vals: null };
+  scene.add(m);
+  return m;
+}
+const MP = { die: makeMapPlane(), hbm: makeMapPlane(), sp: makeMapPlane(), cb: makeMapPlane(), tf: makeMapPlane() };
+
+function paintMap(pl, vals, mask, lo, hi) {
+  const { cv, tex } = pl.userData;
+  const g = cv.getContext('2d');
+  const im = g.createImageData(SOL.nx, SOL.nz);
+  for (let c = 0; c < SOL.nc; c++) {
+    const v = vals[c], o = c * 4;
+    if (!mask(c) || !isFinite(v)) { im.data[o + 3] = 0; continue; }
+    const [r, gg, b] = turbo((v - lo) / (hi - lo || 1));
+    im.data[o] = r; im.data[o + 1] = gg; im.data[o + 2] = b; im.data[o + 3] = 255;
+  }
+  g.putImageData(im, 0, 0);
+  tex.needsUpdate = true;
+  pl.userData.vals = vals;
+  pl.userData.mask = mask;
+}
+
+function getSolverParams() {
+  const p = {
+    P: TP.P, Phbm: 30, peak: TP.peak, Tin: TP.Tin, flow: TP.flow, kd: TP.kd,
+    M: S.M, Rb: 2e-7, Rt1: 2e-6, Rt2: 3e-6, hMul: TP.hMul, zoneEff: TP.zoneEff
+  };
+  p.qmap = buildPowerMap(SOL, p);
+  return p;
+}
+
+function runSolve() {
+  const tok = ++solveTok;
+  $('#solnote').textContent = 'Solving this design and its comparisons…';
+  const p = getSolverParams();
+  const curKey = `${S.arch}_${S.cpMode}`;
+  const altArchKey = `${S.arch === 'dia' ? 'lid' : 'dia'}_${S.cpMode}`;
+  const convKey = `${S.arch}_conv`;
+  const zonedKey = `${S.arch}_mmc_zoned`;
+
+  // solve in order: 1) current view 2) other cold plate on the same package 3) other package
+  const queue = [
+    [S.arch, S.cpMode],
+    [S.arch, S.cpMode === 'conv' ? 'mmc_zoned' : 'conv'],
+    [S.arch === 'dia' ? 'lid' : 'dia', S.cpMode]
+  ];
+
+  const runNext = idx => {
+    if (tok !== solveTok || idx >= queue.length) return;
+    setTimeout(() => {
+      if (tok !== solveTok) return;
+      const [a, cm] = queue[idx];
+      const key = `${a}_${cm}`;
+      const t0 = performance.now();
+      const prev = RES[key] ? RES[key].x : null;
+      const res = SOL.solve(a, cm, p, prev, RES[key] ? RES[key].Tf : null);
+      res.ms = performance.now() - t0;
+      res.p = p;
+      RES[key] = res;
+      if (key === curKey) showMap();
+      renderResults();
+      tables();
+      runNext(idx + 1);
+    }, 25);
+  };
+  runNext(0);
+}
+
+function renderResults() {
+  const curKey = `${S.arch}_${S.cpMode}`;
+  const r = RES[curKey];
+  if (!r) return;
+
+  const cmpCpMode = S.cpMode === 'conv' ? 'mmc_zoned' : 'conv';
+  const rCp = RES[`${S.arch}_${cmpCpMode}`];
+  const altArch = S.arch === 'dia' ? 'lid' : 'dia';
+  const rArch = RES[`${altArch}_${S.cpMode}`];
+
+  const rows = [
+    ['T<sub>j,max</sub> (die front side)', `${r.jmax.toFixed(1)} °C`],
+    ['HBM4 max', `${r.hmax.toFixed(1)} °C`],
+    ['Cold-plate base max', `${r.bmax.toFixed(1)} °C`],
+    ['Coolant outlet, mean / local peak', `${r.Tout.toFixed(1)} / ${r.TfMax.toFixed(1)} °C`],
+    ['h<sub>eff</sub> over the dies (fin efficiency)', `${(r.heff / 1000).toFixed(1)} kW/m²K (${(r.eta * 100).toFixed(0)}%)`],
+    ['Channel velocity u<sub>c</sub> / Re', `${r.uc.toFixed(2)} m/s · Re=${r.Re.toFixed(0)}`],
+    ['Cold-plate ΔP (channels + manifold/fittings)', `${(r.dPtot / 1000).toFixed(2)} kPa (${(r.dPch / 1000).toFixed(2)}+${((r.dPman + r.dPport) / 1000).toFixed(2)})`],
+    ['Pumping power P<sub>pump</sub>', `${r.pumpW.toFixed(2)} W`]
+  ];
+
+  let html = rows.map(([k, v]) => `<tr><td>${k}</td><td class="n">${v}</td></tr>`).join('');
+
+  if (rCp) {
+    const dTj = r.jmax - rCp.jmax;
+    const dHbm = r.hmax - rCp.hmax;
+    const label = cmpCpMode === 'conv' ? 'vs centre-fed baseline (0.2/0.3/1.5 mm)' : 'vs zoned MMC (0.1/0.1/0.5 mm)';
+    const cls = dTj < -0.5 ? '#4ade80' : (dTj > 0.5 ? '#ff8a4c' : '#58d1f0');
+    html += `<tr class="tot"><td>${label}</td><td class="n" style="color:${cls}">ΔTj ${dTj > 0 ? '+' : ''}${dTj.toFixed(1)} K · ΔHBM ${dHbm > 0 ? '+' : ''}${dHbm.toFixed(1)} K</td></tr>`;
+  }
+  if (rArch) {
+    const dTj = rArch.jmax - r.jmax;
+    const nm = altArch === 'lid' ? 'Lidded baseline (IHS): T<sub>j,max</sub>' : 'Chip-on-diamond: T<sub>j,max</sub>';
+    html += `<tr class="tot"><td>${nm}</td><td class="n" style="color:${altArch === 'lid' ? '#ff8a4c' : '#58d1f0'}">${rArch.jmax.toFixed(1)} °C (${dTj > 0 ? '+' : ''}${dTj.toFixed(1)} K)</td></tr>`;
+  }
+  $('#res').innerHTML = html;
+
+  // summary card for the selected cold plate
+  let evalHtml = '';
+  if (S.cpMode === 'mmc_zoned') {
+    const dpStatus = r.dPtot < 15000 ? `<span class="kpi-good">${(r.dPtot / 1000).toFixed(2)} kPa (low)</span>` : `<span class="kpi-warn">${(r.dPtot / 1000).toFixed(2)} kPa (high)</span>`;
+    evalHtml = `<b>Zoned MMC (M = ${S.M}, ${2 * S.M} parallel paths)</b><br>` +
+      `• 0.1 mm fins, 0.1 mm channels and 0.5 mm height give a hydraulic diameter of <b>166.7 µm</b>; fin efficiency stays at <b>${(r.eta * 100).toFixed(1)}%</b> and h<sub>eff</sub> reaches <span class="kpi-good">${(r.heff / 1000).toFixed(0)} kW/m²K</span>.<br>` +
+      `• Each pass is only <b>${r.Lseg.toFixed(1)} mm</b> long, so the channels drop just <b>${(r.dPch / 1000).toFixed(2)} kPa</b>; cold-plate total ${dpStatus}.<br>` +
+      `• Zoning sends <b>${(r.dieFlowShare * 100).toFixed(0)}%</b> of the flow over the two compute dies and feeds the HBM4 separately, so no stream is preheated by another.`;
+  } else if (S.cpMode === 'mmc_uni') {
+    evalHtml = `<b>Uniform MMC (no throttling)</b><br>` +
+      `• Strong channel heat transfer (h<sub>eff</sub> ≈ ${(r.heff / 1000).toFixed(0)} kW/m²K) at a total pressure drop of only <b>${(r.dPtot / 1000).toFixed(2)} kPa</b>.<br>` +
+      `• <span class="kpi-warn">Bypass:</span> the dies cover only ~42% of the chamber, so much of the water passes over the unheated mold border, and the coolant over the dies reaches <b>${r.TfMax.toFixed(1)} °C</b>. Try zoned MMC or more flow.`;
+  } else {
+    evalHtml = `<b>Centre-fed baseline (0.2/0.3/1.5 mm)</b><br>` +
+      `• Long 41 mm channels limit h<sub>eff</sub> to <b>${(r.heff / 1000).toFixed(0)} kW/m²K</b>, and water warmed by the compute dies flows on over the outer HBM4, which runs warmer (<b>${r.hmax.toFixed(1)} °C</b>).`;
+  }
+  $('#evalSummary').innerHTML = evalHtml;
+  $('#solnote').textContent = `${(r.N / 1000).toFixed(0)}k nodes on a 0.6 mm grid, PCG ${r.iters} iterations in ${r.outer} coolant passes (energy balance ${(r.eBal * 100).toFixed(1)}%), ${r.ms.toFixed(0)} ms. Bottom (substrate) side adiabatic.`;
+}
+
+function showMap() {
+  const r = RES[`${S.arch}_${S.cpMode}`];
+  for (const k in MP) MP[k].visible = false;
+  $('#legend').style.display = 'none';
+  $('#maxLbl').style.display = 'none';
+  if (TP.map === 'off' || !r) return;
+
+  const reg = SOL.reg;
+  let lo = 1e9, hi = -1e9, title = '';
+  const rng = (v, m) => {
+    for (let c = 0; c < SOL.nc; c++) {
+      if (m(c) && isFinite(v[c])) { lo = Math.min(lo, v[c]); hi = Math.max(hi, v[c]); }
+    }
+  };
+
+  if (TP.map === 'tj') {
+    rng(r.Tj, c => reg[c] >= 2);
+    paintMap(MP.die, r.Tj, c => reg[c] === 2, lo, hi);
+    paintMap(MP.hbm, r.Tj, c => reg[c] === 3, lo, hi);
+    MP.die.visible = MP.hbm.visible = true;
+    title = 'Junction temperature, die front side and HBM4';
+  } else if (TP.map === 'sp') {
+    const m = S.arch === 'dia' ? (c => reg[c] === 2) : (() => true);
+    rng(r.Tsp, m);
+    paintMap(MP.sp, r.Tsp, m, lo, hi);
+    MP.sp.visible = true;
+    title = S.arch === 'dia' ? 'Diamond spreader temperature (mid-plane)' : 'Lid temperature (top third)';
+  } else if (TP.map === 'cb') {
+    rng(r.Tb, () => true);
+    paintMap(MP.cb, r.Tb, () => true, lo, hi);
+    MP.cb.visible = true;
+    title = 'Cold-plate base, fin side';
+  } else if (TP.map === 'tf') {
+    rng(r.Tf, c => SOL.inCH[c] === 1);
+    paintMap(MP.tf, r.Tf, c => SOL.inCH[c] === 1, lo, hi);
+    MP.tf.visible = true;
+    title = 'Coolant temperature in the channels';
+  }
+
+  $('#lgT').textContent = title;
+  $('#lgMin').textContent = lo.toFixed(1) + ' °C';
+  $('#lgMid').textContent = ((lo + hi) / 2).toFixed(1) + ' °C';
+  $('#lgMax').textContent = hi.toFixed(1) + ' °C';
+  $('#lgBar').style.background = 'linear-gradient(90deg,' + Array.from({ length: 11 }, (_, i) => `rgb(${turbo(i / 10).join(',')})`).join(',') + ')';
+  $('#legend').style.display = 'block';
+  placeMaps();
+}
+
+function placeMaps() {
+  const h = curH();
+  const d = S.arch === 'dia';
+  clipZ.constant = S.Z >= 33.9 ? 1e9 : S.Z;
+  MP.die.position.y = Y(h.si[1], 'dev') + 0.03;
+  MP.hbm.position.y = Y(h.hbm[1], 'dev') + 0.03;
+  MP.sp.position.y = d ? Y(h.dia[1], 'dia') + 0.03 : Y(h.lid[1], 'lid') + 0.03;
+  MP.cb.position.y = Y(h.cpb[1], 'cpb') + 0.03;
+  MP.tf.position.y = Y(h.cpc[1], 'cpc') + 0.03;
+}
+
+/* ==================== 11. Layout and live manifold update ==================== */
+const tmpM = new THREE.Matrix4(), tq = new THREE.Quaternion(), tv = new THREE.Vector3(), ts = new THREE.Vector3();
+
+function setInst(mesh, idx, x0, x1, y0, y1, z0, z1, zc) {
+  if (z0 >= zc || x1 <= x0 || y1 <= y0) {
+    ts.set(0, 0, 0);
+    tv.set(0, -999, 0);
+  } else {
+    const zb = Math.min(z1, zc);
+    tv.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + zb) / 2);
+    ts.set(x1 - x0, Math.max(y1 - y0, 1e-4), Math.max(zb - z0, 1e-4));
+  }
+  tmpM.compose(tv, tq, ts);
+  mesh.setMatrixAt(idx, tmpM);
+}
+
+function layout() {
+  const zc = S.Z >= 33.9 ? 1e9 : S.Z;
+  const isMMC = S.cpMode !== 'conv';
+  const cpTagNow = isMMC ? 'mmc' : 'conv';
+  const h = curH();
+
+  // box parts
+  for (const p of parts) {
+    const [x0, x1, y0, y1, z0, z1] = p.b;
+    const matchCp = p.cpTag === 'any' || p.cpTag === cpTagNow;
+    const vis = p.arch === S.arch && matchCp && z0 < zc && (p.grp !== 'cp' || S.cp) && !S.hide.has(p.layer);
+    p.mesh.visible = vis;
+    if (!vis) continue;
+    const zb = Math.min(z1, zc);
+    const ya = Y(y0, p.layer), yb = Y(y1, p.layer);
+    p.mesh.position.set((x0 + x1) / 2, (ya + yb) / 2, (z0 + zb) / 2);
+    p.mesh.scale.set(x1 - x0, Math.max(yb - ya, 1e-4), zb - z0);
+  }
+
+  // BGA balls
+  balls.forEach(([x, z], i) => {
+    const show = z - 0.3 < zc;
+    tv.set(x, Y(0.3, 'ball'), z);
+    ts.set(0.6, show ? 0.6 * S.V : 0, show ? 0.6 : 0);
+    tmpM.compose(tv, tq, ts);
+    ballMesh.setMatrixAt(i, tmpM);
+  });
+  ballMesh.instanceMatrix.needsUpdate = true;
+
+  // fins
+  const showFins = S.cp && !S.hide.has('cpc');
+  finMeshMMC.visible = showFins && isMMC;
+  finMeshConv.visible = showFins && !isMMC;
+
+  if (finMeshMMC.visible) {
+    const ya = Y(h.cpc[0], 'cpc'), yb = Y(h.cpc[1], 'cpc');
+    finsMMC.forEach((z, i) => {
+      const za = z - 0.05, zb = Math.min(z + 0.05, zc);
+      const show = za < zc;
+      tv.set(0, (ya + yb) / 2, (za + zb) / 2);
+      ts.set(CH[1] - CH[0], show ? yb - ya : 0, show ? Math.max(zb - za, 1e-4) : 0);
+      tmpM.compose(tv, tq, ts);
+      finMeshMMC.setMatrixAt(i, tmpM);
+    });
+    finMeshMMC.instanceMatrix.needsUpdate = true;
+  }
+
+  if (finMeshConv.visible) {
+    const ya = Y(h.cpc[0], 'cpc'), yb = Y(h.cpc[1], 'cpc');
+    finsConv.forEach((z, i) => {
+      const za = z - 0.10, zb = Math.min(z + 0.10, zc);
+      const show = za < zc;
+      tv.set(0, (ya + yb) / 2, (za + zb) / 2);
+      ts.set(CH[1] - CH[0], show ? yb - ya : 0, show ? Math.max(zb - za, 1e-4) : 0);
+      tmpM.compose(tv, tq, ts);
+      finMeshConv.setMatrixAt(i, tmpM);
+    });
+    finMeshConv.instanceMatrix.needsUpdate = true;
+  }
+
+  // manifold layer (MMC only)
+  const showMan = S.cp && isMMC && !S.hide.has('man');
+  manWallMesh.visible = showMan;
+  manInMesh.visible = showMan;
+  manOutMesh.visible = showMan;
+  manDamMesh.visible = showMan && S.cpMode === 'mmc_zoned';
+
+  if (showMan) {
+    const ya = Y(h.man[0], 'man'), yb = Y(h.man[1], 'man');
+    const Lch = CH[1] - CH[0]; // 82 mm
+    const M = S.M;
+    const segW = Lch / (2 * M);
+    const slotW = Math.max(0.5, Math.min(2.6, segW * 0.38));
+    const wallW = Math.max(0.35, segW - slotW);
+
+    let iIn = 0, iOut = 0, iWall = 0, iDam = 0;
+
+    // M inlet slots at x_in = CH[0] + (2m + 1) * segW, open to the supply header (z = -22.5 .. +21.5)
+    for (let m = 0; m < M; m++) {
+      const xc = CH[0] + (2 * m + 1) * segW;
+      const x0 = xc - slotW / 2, x1 = xc + slotW / 2;
+      // end wall sealing the slot from the return header (z = 21.5 .. 22.5)
+      setInst(manWallMesh, iWall++, x0, x1, ya, yb, 21.3, 22.5, zc);
+
+      if (S.cpMode === 'mmc_zoned') {
+        const isDieX = Math.abs(xc) <= 27.2;
+        const zLim = isDieX ? 17.5 : 21.3;
+        setInst(manInMesh, iIn++, x0, x1, ya, yb, -22.5, zLim, zc);
+        if (isDieX) {
+          // dam over the mold border beyond the dies
+          setInst(manDamMesh, iDam++, x0, x1, ya, yb, zLim, 21.3, zc);
+        }
+      } else {
+        setInst(manInMesh, iIn++, x0, x1, ya, yb, -22.5, 21.3, zc);
+      }
+    }
+
+    // M+1 outlet slots at x_out = CH[0] + 2m * segW, open to the return header (z = -21.3 .. +22.5)
+    for (let m = 0; m <= M; m++) {
+      const xc = CH[0] + 2 * m * segW;
+      const x0 = Math.max(CH[0], xc - slotW / 2);
+      const x1 = Math.min(CH[1], xc + slotW / 2);
+      // end wall sealing the slot from the supply header (z = -22.5 .. -21.3)
+      setInst(manWallMesh, iWall++, x0, x1, ya, yb, -22.5, -21.3, zc);
+
+      if (S.cpMode === 'mmc_zoned') {
+        const isDieX = Math.abs(xc) <= 27.2;
+        const zMin = isDieX ? -17.5 : -21.3;
+        setInst(manOutMesh, iOut++, x0, x1, ya, yb, zMin, 22.5, zc);
+        if (isDieX) {
+          setInst(manDamMesh, iDam++, x0, x1, ya, yb, -21.3, zMin, zc);
+        }
+      } else {
+        setInst(manOutMesh, iOut++, x0, x1, ya, yb, -21.3, 22.5, zc);
+      }
+    }
+
+    // 2M baffles between inlet and outlet slots force the water down into the 0.5 mm channels
+    for (let s = 0; s < 2 * M; s++) {
+      const xc = CH[0] + (s + 0.5) * segW;
+      setInst(manWallMesh, iWall++, xc - wallW / 2, xc + wallW / 2, ya, yb, -22.5, 22.5, zc);
+    }
+
+    manInMesh.count = iIn;
+    manOutMesh.count = iOut;
+    manWallMesh.count = iWall;
+    manDamMesh.count = iDam;
+    manInMesh.instanceMatrix.needsUpdate = true;
+    manOutMesh.instanceMatrix.needsUpdate = true;
+    manWallMesh.instanceMatrix.needsUpdate = true;
+    manDamMesh.instanceMatrix.needsUpdate = true;
+  }
+
+  // fittings
+  const ty = Y(h.cov[1], 'cov');
+  const showCov = S.cp && !S.hide.has('cov');
+  portGrpMMC.visible = showCov && isMMC;
+  portGrpConv.visible = showCov && !isMMC;
+  portsMMC.forEach(g => { g.position.y = ty; g.visible = g.userData.zPos - 4 < zc; });
+  portsConv.forEach(g => { g.position.y = ty; g.visible = zc > 5; });
+
+  // X-ray cover
+  mat.cover.opacity = S.xr ? 0.16 : 1.0;
+  mat.cover.depthWrite = !S.xr;
+  mat.cover.needsUpdate = true;
+
+  // readouts and spec summary
+  $('#Vo').textContent = S.V === 1 ? '1:1' : '×' + S.V;
+  $('#Eo').textContent = S.E.toFixed(2);
+  $('#Zo').textContent = zc > 1e8 ? 'off' : S.Z.toFixed(1) + ' mm';
+  $('#Mo').textContent = `${S.M} (${2 * S.M} paths)`;
+  $('#manRow').classList.toggle('disabled', !isMMC);
+
+  if (isMMC) {
+    const Lseg = (82 / (2 * S.M)).toFixed(2);
+    $('#cpSpec').innerHTML =
+      `<b>Fins:</b> 0.10 mm thick · 0.10 mm channels · 0.50 mm tall (250 channels, D<sub>h</sub> = 167 µm)<br>` +
+      `<b>Manifold:</b> ${S.M} inlet / ${S.M + 1} outlet interdigitated slots · ${2 * S.M} short parallel paths (L<sub>seg</sub> = ${Lseg} mm)`;
+  } else {
+    $('#cpSpec').innerHTML =
+      `<b>Baseline fins:</b> 0.20 mm thick · 0.30 mm channels · 1.50 mm tall (100 channels, D<sub>h</sub> = 500 µm)<br>` +
+      `<b>Flow:</b> one centre inlet, splitting to both ends (41.0 mm each way)`;
+  }
+
+  tables();
+  placeMaps();
+  if (RES[`${S.arch}_${S.cpMode}`]) {
+    showMap();
+    renderResults();
+  }
+}
+
+/* ==================== 12. Stack and 1-D resistance tables ==================== */
+function tables() {
+  const d = S.arch === 'dia';
+  const isMMC = S.cpMode !== 'conv';
+  const r = RES[`${S.arch}_${S.cpMode}`];
+
+  const baseRows = d ? [
+    ['#7a5536', 'Active layer + BEOL (heat source)', '15 µm'],
+    ['#3d4350', 'Si die, thinned', '200 µm'],
+    ['#e0b84f', 'Bond layer', '1–3 µm'],
+    ['#c8d2da', 'CVD diamond spreader', '575 µm'],
+    ['#cfd3da', 'TIM2, liquid metal', '50 µm'],
+  ] : [
+    ['#7a5536', 'Active layer + BEOL (heat source)', '15 µm'],
+    ['#3d4350', 'Si die, full thickness', '775 µm'],
+    ['#b3b7bf', 'TIM1, indium solder', '100 µm'],
+    ['#c9ccd0', 'Ni-plated Cu lid', '3.0 mm'],
+    ['#cfd3da', 'TIM2, liquid metal', '50 µm'],
+  ];
+
+  const cpRows = isMMC ? [
+    ['#c4753f', 'Cu cold-plate base', '1.0 mm'],
+    ['#d48752', 'Skived micro-fins (0.1/0.1/0.5 mm)', '0.5 mm'],
+    ['#8f9db0', `Manifold layer (${S.M} inlet slots)`, '1.8 mm'],
+    ['#bb7444', 'Cover', '0.8 mm'],
+  ] : [
+    ['#c4753f', 'Cu cold-plate base', '1.0 mm'],
+    ['#2f9be6', 'Baseline fins + coolant (0.2/0.3/1.5 mm)', '1.5 mm'],
+    ['#bb7444', 'Cover', '0.8 mm'],
+  ];
+
+  $('#stack').innerHTML = [...baseRows, ...cpRows]
+    .map(row => `<tr><td><span class="sw" style="background:${row[0]}"></span>${row[1]}</td><td class="n">${row[2]}</td></tr>`)
+    .join('');
+
+  // 1-D resistances, including the base and channel convection 1/h_eff
+  const rConv = r ? (1e4 / r.heff) : (isMMC ? 0.080 : 0.215); // K·cm²/W
+  const rBase = 1e-3 / 390 * 1e4; // 0.0256 K·cm²/W
+  const R = d ? [
+    ['Si die (200 µm)', 0.0154],
+    ['Bond', 0.0020],
+    ['CVD diamond (575 µm)', 5.75e-4 / TP.kd * 1e4],
+    ['TIM2', 0.0300],
+    ['Cu base (1.0 mm)', rBase],
+    [isMMC ? 'MMC channel convection (1/h_eff)' : 'Baseline fin convection (1/h_eff)', rConv]
+  ] : [
+    ['Si die (775 µm)', 0.0596],
+    ['TIM1 (indium)', 0.0200],
+    ['Cu lid (3.0 mm)', 0.0769],
+    ['TIM2', 0.0300],
+    ['Cu base (1.0 mm)', rBase],
+    [isMMC ? 'MMC channel convection (1/h_eff)' : 'Baseline fin convection (1/h_eff)', rConv]
+  ];
+
+  const tot = R.reduce((s, v) => s + v[1], 0);
+  $('#rtab').innerHTML =
+    '<tr><th>Layer</th><th class="n">K·cm²/W</th></tr>' +
+    R.map(([k, v]) => `<tr><td>${k}</td><td class="n">${v.toFixed(3)}</td></tr>`).join('') +
+    `<tr class="tot"><td>Total R″ · ΔT at 134 W/cm²</td><td class="n" style="color:${isMMC && d ? '#4ade80' : (d ? '#58d1f0' : '#ff8a4c')}">${tot.toFixed(3)} · ${(tot * 134).toFixed(1)} K</td></tr>`;
+}
+
+/* ==================== 13. UI events ==================== */
+document.querySelectorAll('#arch button').forEach(b => {
+  b.onclick = () => {
+    S.arch = b.dataset.v;
+    document.querySelectorAll('#arch button').forEach(x => x.classList.toggle('on', x === b));
+    layout();
+    runSolve();
+  };
+});
+
+document.querySelectorAll('#cpMode button').forEach(b => {
+  b.onclick = () => {
+    S.cpMode = b.dataset.v;
+    document.querySelectorAll('#cpMode button').forEach(x => x.classList.toggle('on', x === b));
+    for (let i = 0; i < NC; i++) resetCoolParticle(cs[i], true);
+    layout();
+    runSolve();
+  };
+});
+
+$('#M').oninput = e => {
+  S.M = +e.target.value;
+  for (let i = 0; i < NC; i++) resetCoolParticle(cs[i], true);
+  layout();
+  clearTimeout(deb);
+  deb = setTimeout(runSolve, 140);
+};
+
+for (const k of ['V', 'E', 'Z']) {
+  $('#' + k).oninput = e => { S[k] = +e.target.value; layout(); };
+}
+for (const k of ['xr', 'cp', 'flow', 'heat', 'lab', 'rot']) {
+  $('#' + k).onchange = e => {
+    S[k] = e.target.checked;
+    controls.autoRotate = S.rot;
+    layout();
+  };
+}
+$('#toggle').onclick = () => $('#panel').classList.toggle('open');
+
+function setMap(v) {
+  TP.map = v;
+  document.querySelectorAll('#map button').forEach(x => x.classList.toggle('on', x.dataset.v === v));
+  S.hide = new Set(
+    v === 'tj' ? ['dia', 'tim1', 'lid', 'tim2', 'cpb', 'cpc', 'man', 'cov']
+    : v === 'sp' ? ['tim2', 'cpb', 'cpc', 'man', 'cov']
+    : v === 'cb' ? ['cpc', 'man', 'cov']
+    : v === 'tf' ? ['man', 'cov']
+    : []
+  );
+  if (v !== 'off') {
+    if (S.E < 0.3) setSlider('E', 0.45);
+    S.heat = false;
+    $('#heat').checked = false;
+  }
+  layout();
+  showMap();
+}
+document.querySelectorAll('#map button').forEach(b => b.onclick = () => setMap(b.dataset.v));
+
+const TPin = {
+  P: ['P', v => v + ' W'],
+  pk: ['peak', v => v + ' W/cm²'],
+  Ti: ['Tin', v => v + ' °C'],
+  Fl: ['flow', v => v.toFixed(1) + ' L/min'],
+  kd: ['kd', v => v + ' W/mK'],
+  hm: ['hMul', v => '×' + v.toFixed(2)],
+  ze: ['zoneEff', v => (v * 100).toFixed(0) + '%']
+};
+let deb = null;
+for (const id in TPin) {
+  const [k, fmt] = TPin[id];
+  const el = $('#' + id), o = $('#' + id + 'o');
+  o.textContent = fmt(+el.value);
+  el.oninput = () => {
+    TP[k] = +el.value;
+    o.textContent = fmt(TP[k]);
+    clearTimeout(deb);
+    deb = setTimeout(runSolve, 160);
+  };
+}
+
+let camAnim = null;
+function sideX() { return innerWidth > 860 ? Math.min(26, 366 / innerWidth * 62) : 0; }
+function setSlider(k, v) { S[k] = v; $('#' + k).value = v; layout(); }
+
+function setCam(kind) {
+  const h = curH();
+  let p, t;
+  if (kind === 'iso') {
+    setSlider('Z', 34);
+    const yc = Y(h.hbm[1], 'dev');
+    p = [108 + sideX(), 98, 128];
+    t = [sideX(), yc * 0.9, 0];
+  } else if (kind === 'sec') {
+    setSlider('V', 5.5);
+    setSlider('Z', 0);
+    setSlider('E', 0);
+    const yc = Y(curH().cpc[0], 'cpc');
+    p = [sideX(), yc + 10, 168];
+    t = [sideX(), yc - 2, -2];
+  } else if (kind === 'mmc') {
+    setSlider('V', 8);
+    setSlider('Z', 6);
+    setSlider('E', 0.22);
+    S.xr = true;
+    $('#xr').checked = true;
+    layout();
+    const ym = Y(curH().cpc[1], 'cpc');
+    p = [26 + sideX() * 0.3, ym + 26, 48];
+    t = [6, ym + 4, 2];
+  } else if (kind === 'top') {
+    setSlider('Z', 34);
+    p = [0, 175, 0.01];
+    t = [0, 0, 0];
+  } else if (kind === 'hbm') {
+    setSlider('E', 0);
+    setSlider('Z', -5);
+    setSlider('V', 10);
+    const y0 = Y(curH().hbm[0], 'dev'), y1 = Y(curH().hbm[1], 'dev');
+    p = [27, y1 + 5, 34];
+    t = [27, (y0 + y1) / 2 - 1, -5];
+  }
+  camAnim = { p0: camera.position.clone(), t0: controls.target.clone(), p1: new THREE.Vector3(...p), t1: new THREE.Vector3(...t), k: 0 };
+}
+document.querySelectorAll('[data-cam]').forEach(b => b.onclick = () => setCam(b.dataset.cam));
+
+/* ==================== 14. Hover picking ==================== */
+const ray = new THREE.Raycaster(), mouse = new THREE.Vector2();
+let hoverXY = null;
+canvas.addEventListener('pointermove', e => { hoverXY = [e.clientX, e.clientY]; });
+canvas.addEventListener('pointerleave', () => { hoverXY = null; $('#tip').style.display = 'none'; });
+
+function doHover() {
+  if (!hoverXY) return;
+  mouse.set(hoverXY[0] / innerWidth * 2 - 1, -(hoverXY[1] / innerHeight) * 2 + 1);
+  ray.setFromCamera(mouse, camera);
+
+  // temperature maps first
+  const mapHit = ray.intersectObjects(Object.values(MP).filter(m => m.visible), false)[0];
+  const objs = [
+    ...parts.filter(p => p.mesh.visible && !(S.xr && p.layer === 'cov')).map(p => p.mesh),
+    ballMesh,
+    ...(finMeshMMC.visible ? [finMeshMMC] : []),
+    ...(finMeshConv.visible ? [finMeshConv] : []),
+    ...(manWallMesh.visible ? [manWallMesh, manInMesh, manOutMesh] : []),
+    ...(manDamMesh.visible ? [manDamMesh] : []),
+    ...(portGrpMMC.visible ? portGrpMMC.children.flatMap(g => g.visible ? g.children : []) : []),
+    ...(portGrpConv.visible ? portGrpConv.children.flatMap(g => g.visible ? g.children : []) : [])
+  ];
+  const hit0 = ray.intersectObjects(objs, false)[0];
+
+  const tip = $('#tip');
+  if (mapHit && (!hit0 || mapHit.distance <= hit0.distance + 0.08)) {
+    const u = mapHit.uv;
+    const i = Math.min(SOL.nx - 1, (u.x * SOL.nx) | 0);
+    const j = Math.min(SOL.nz - 1, ((1 - u.y) * SOL.nz) | 0);
+    const c = j * SOL.nx + i;
+    const v = mapHit.object.userData.vals[c];
+    if (isFinite(v) && mapHit.object.userData.mask(c)) {
+      const names = { tj: 'Junction / HBM', sp: 'Spreader', cb: 'Cold-plate base', tf: 'Coolant in channels' };
+      tip.innerHTML = `<b>${v.toFixed(1)} °C</b><span>${names[TP.map]} at x = ${SOL.cx(i).toFixed(1)} mm, z = ${SOL.cz(j).toFixed(1)} mm</span>`;
+      tip.style.display = 'block';
+      tip.style.left = Math.min(hoverXY[0] + 16, innerWidth - 330) + 'px';
+      tip.style.top = Math.min(hoverXY[1] + 16, innerHeight - 90) + 'px';
+      return;
+    }
+  }
+
+  if (!hit0) { tip.style.display = 'none'; return; }
+  const u = hit0.object.userData;
+  tip.innerHTML = `<b>${u.name}</b><span>${u.info}</span>`;
+  tip.style.display = 'block';
+  tip.style.left = Math.min(hoverXY[0] + 16, innerWidth - 330) + 'px';
+  tip.style.top = Math.min(hoverXY[1] + 16, innerHeight - 90) + 'px';
+}
+
+/* ==================== 15. Animation: MMC down–across–up flow paths ==================== */
+const clock = new THREE.Clock();
+let fr = 0;
+const pv = new THREE.Vector3();
+
+function stepParticles(dt) {
+  const h = curH(), zc = S.Z >= 33.9 ? 1e9 : S.Z;
+  const isMMC = S.cpMode !== 'conv';
+  const still = S.E < 0.08; // flow paths stay readable when closed or slightly exploded
+
+  coolP.visible = S.flow && S.cp && !S.hide.has('cpc');
+  if (coolP.visible) {
+    const pos = coolP.geometry.attributes.position.array;
+    const col = coolP.geometry.attributes.color.array;
+    const yC0 = h.cpc[0], yC1 = h.cpc[1];
+    const segW = (CH[1] - CH[0]) / (2 * S.M);
+
+    for (let i = 0; i < NC; i++) {
+      const p = cs[i];
+      p.phase += dt * p.spd * (isMMC ? 0.9 : 0.35);
+      if (p.phase >= 1) resetCoolParticle(p, false);
+
+      let x = 0, y = 0, z = p.z, heatT = p.phase;
+      if (isMMC) {
+        const s = p.seg % (2 * S.M);
+        const goLeft = (s % 2 === 0);
+        const xIn = CH[0] + (goLeft ? (s + 1) : s) * segW;
+        const xOut = CH[0] + (goLeft ? s : (s + 1)) * segW;
+        const yManTop = Y(h.man[1] - 0.15, 'man');
+        const yManBot = Y(h.man[0] + 0.05, 'man');
+        const yChMid = Y(yC0 + 0.08 + p.f * (yC1 - yC0 - 0.16), 'cpc');
+
+        // phase 0–0.24: down from the inlet slot into the channel
+        // phase 0.24–0.76: along the 0.1 mm channel, picking up heat
+        // phase 0.76–1: up into the neighbouring outlet slot
+        if (p.phase < 0.24) {
+          const u = p.phase / 0.24;
+          x = xIn + (p.f - 0.5) * segW * 0.18;
+          y = yManTop + (yChMid - yManTop) * u;
+          heatT = u * 0.12;
+        } else if (p.phase < 0.76) {
+          const u = (p.phase - 0.24) / 0.52;
+          x = xIn + (xOut - xIn) * u;
+          y = yChMid;
+          heatT = 0.12 + u * 0.76;
+        } else {
+          const u = (p.phase - 0.76) / 0.24;
+          x = xOut + (p.f - 0.5) * segW * 0.18;
+          y = yChMid + (yManTop - yChMid) * u;
+          heatT = 0.88 + u * 0.12;
+        }
+        // when exploded, keep the channel part of the path in the fin layer
+        if (!still && p.phase >= 0.24 && p.phase < 0.76) y = yChMid;
+      } else {
+        // baseline: centre to both ends
+        const sgn = (p.seg % 2 === 0) ? 1 : -1;
+        x = sgn * (0.6 + p.phase * 39.8);
+        y = Y(yC0 + 0.12 + p.f * (yC1 - yC0 - 0.24), 'cpc');
+        heatT = p.phase;
+      }
+
+      // colour from cold cyan (#38bdf8) to warm orange (#fb923c)
+      col[i * 3] = 0.22 + heatT * 0.76;
+      col[i * 3 + 1] = 0.75 - heatT * 0.22;
+      col[i * 3 + 2] = 0.98 - heatT * 0.74;
+
+      pos[i * 3] = x;
+      pos[i * 3 + 1] = y;
+      pos[i * 3 + 2] = z < zc ? z : 1e6;
+    }
+    coolP.geometry.attributes.position.needsUpdate = true;
+    coolP.geometry.attributes.color.needsUpdate = true;
+  }
+
+  // heat particles rising from the dies
+  heatP.visible = S.heat && S.E < 0.05;
+  if (heatP.visible) {
+    const a = heatP.geometry.attributes.position.array;
+    const d = S.arch === 'dia';
+    const seg = d
+      ? [[h.si[0], h.si[1], 0.4], [h.dia[0], h.dia[1], 5.5], [h.tim2[0], h.cpb[1], 7.8]]
+      : [[h.si[0], h.si[1], 1.4], [h.tim1[0], h.lid[1], 8.0], [h.tim2[0], h.cpb[1], 10.0]];
+    const ytop = h.cpb[1];
+    for (let i = 0; i < NH; i++) {
+      const p = hs[i];
+      p.a += dt * p.sp;
+      if (p.a > 1) newHeat(p);
+      const yT = h.si[0] + p.a * (ytop - h.si[0]);
+      let r = 0;
+      for (const [ya, yb, R] of seg) {
+        if (yT > ya) r = R * Math.min(1, (yT - ya) / (yb - ya));
+      }
+      const rr = p.r * r * 0.6;
+      const x = p.x0 + Math.cos(p.ang) * rr;
+      const z = p.z0 + Math.sin(p.ang) * rr;
+      const lay = yT <= h.si[1] ? 'dev' : (d
+        ? (yT <= h.dia[1] ? 'dia' : yT <= h.tim2[1] ? 'tim2' : 'cpb')
+        : (yT <= h.tim1[1] ? 'tim1' : yT <= h.lid[1] ? 'lid' : yT <= h.tim2[1] ? 'tim2' : 'cpb'));
+      a[i * 3] = x;
+      a[i * 3 + 1] = Y(yT, lay);
+      a[i * 3 + 2] = z < zc ? z : 1e6;
+    }
+    heatP.geometry.attributes.position.needsUpdate = true;
+  }
+}
+
+function updateLabels() {
+  const show = S.lab;
+  const isMMC = S.cpMode !== 'conv';
+  LBL.forEach((l, i) => {
+    const el = lblEls[i];
+    const [text, posFn, layer, archReq, cpReq] = l;
+    const isCpLayer = layer === 'cpb' || layer === 'cpc' || layer === 'man' || layer === 'cov';
+    if (
+      !show ||
+      (archReq && archReq !== S.arch) ||
+      (cpReq === 'mmc' && !isMMC) ||
+      (cpReq === 'conv' && isMMC) ||
+      (isCpLayer && !S.cp) ||
+      S.hide.has(layer)
+    ) {
+      el.style.display = 'none';
+      return;
+    }
+    const pt = posFn();
+    if (pt[1] == null) { el.style.display = 'none'; return; }
+    pv.set(pt[0], Y(pt[1], layer), Math.min(pt[2], S.Z >= 33.9 ? 1e9 : S.Z));
+    pv.project(camera);
+    if (pv.z > 1) { el.style.display = 'none'; return; }
+    const sx = (pv.x + 1) / 2 * innerWidth;
+    if (innerWidth > 860 && sx > innerWidth - 390) { el.style.display = 'none'; return; }
+    el.style.display = 'block';
+    el.style.left = sx + 'px';
+    el.style.top = ((1 - pv.y) / 2 * innerHeight) + 'px';
+  });
+}
+
+function updateMaxLabel() {
+  const el = $('#maxLbl');
+  const r = RES[`${S.arch}_${S.cpMode}`];
+  if (TP.map !== 'tj' || !r || r.jc < 0) { el.style.display = 'none'; return; }
+  const i = r.jc % SOL.nx, j = (r.jc / SOL.nx) | 0, z = SOL.cz(j);
+  if (z > (S.Z >= 33.9 ? 1e9 : S.Z)) { el.style.display = 'none'; return; }
+  pv.set(SOL.cx(i), MP.die.position.y, z);
+  pv.project(camera);
+  el.style.display = 'block';
+  el.textContent = `Tj,max ${r.jmax.toFixed(1)} °C`;
+  el.style.left = ((pv.x + 1) / 2 * innerWidth) + 'px';
+  el.style.top = ((1 - pv.y) / 2 * innerHeight) + 'px';
+}
+
+function resize() {
+  renderer.setSize(innerWidth, innerHeight, false);
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+}
+addEventListener('resize', resize);
+
+// pause rendering while the embedding page has scrolled this frame out of view
+let twinVisible = true;
+addEventListener('message', e => { if (e.origin === location.origin && e.data && 'twinVisible' in e.data) twinVisible = !!e.data.twinVisible; });
+function loop() {
+  if (!twinVisible) { clock.getDelta(); requestAnimationFrame(loop); return; }
+  const dt = Math.min(clock.getDelta(), 0.05);
+  if (camAnim) {
+    camAnim.k = Math.min(1, camAnim.k + dt * 1.7);
+    const e = 1 - Math.pow(1 - camAnim.k, 3);
+    camera.position.lerpVectors(camAnim.p0, camAnim.p1, e);
+    controls.target.lerpVectors(camAnim.t0, camAnim.t1, e);
+    if (camAnim.k >= 1) camAnim = null;
+  }
+  controls.update();
+  stepParticles(dt);
+  if ((fr++ & 3) === 0) doHover();
+  renderer.render(scene, camera);
+  updateLabels();
+  updateMaxLabel();
+  requestAnimationFrame(loop);
+}
+
+window.onload = function () {
+  resize();
+  camera.position.set(108 + sideX(), 98, 128);
+  controls.target.set(sideX(), 10, 0);
+  layout();
+  runSolve();
+  loop();
+};
+</script>
+</body>
+</html>
