@@ -310,7 +310,7 @@ function mount(root) {
     { key: "ecsa", name: "Catalyst (ECSA) loss", group: "material", p: (P, s) => ({ i0ref: P.i0ref * (1 - 0.8 * s) }), what: (s) => `active Pt area −${(80 * s).toFixed(0)} %`, review: "HF unchanged, mid-frequency R_ct up" },
     { key: "corr", name: "Carbon corrosion", group: "material", p: (P, s) => ({ i0ref: P.i0ref * (1 - 0.5 * s), Rfilm: P.Rfilm * (1 + 1.5 * s), Rel: P.Rel * (1 + 0.5 * s), CdlC: P.CdlC * (1 - 0.5 * s) }), what: (s) => `Pt area −${(50 * s).toFixed(0)} %, O₂ film resistance +${(150 * s).toFixed(0)} %, contact +${(50 * s).toFixed(0)} %, C_dl −${(50 * s).toFixed(0)} %`, review: "HF, mid- and low-frequency resistance all up" },
     { key: "starv", name: "Air starvation", group: "operating", p: (P, s) => ({ lamAir: P.lamAir * (1 - 0.45 * s) }), what: (s, P) => `air stoichiometry ${(P.lamAir * (1 - 0.45 * s)).toFixed(2)}`, review: "low-frequency arc grows or deforms" },
-    { key: "co", name: "CO poisoning (anode)", group: "operating", p: (P, s) => ({ thetaCO: 0.95 * s }), what: (s) => `${(95 * s).toFixed(0)} % of anode Pt sites blocked`, review: "charge-transfer resistance up, above ~100 Hz only" },
+    { key: "co", name: "CO poisoning (anode)", group: "operating", p: (P, s) => ({ thetaCO: 0.7 * s }), what: (s) => `CO on ${(70 * s).toFixed(0)} % of the anode Pt`, review: "charge-transfer resistance up, above ~100 Hz only" },
     { key: "cool", name: "Coolant flow loss", group: "thermal", p: (P, s) => ({ Ccool: P.Ccool * (1 - 0.8 * s) }), what: (s) => `coolant flow −${(80 * s).toFixed(0)} %`, review: "not covered" },
     { key: "contact", name: "Plate/GDL thermal contact loss", group: "thermal", p: (P, s) => ({ RcTh: P.RcTh * (1 + 4 * s) }), what: (s) => `contact resistance ×${(1 + 4 * s).toFixed(1)}`, review: "not covered" },
   ];
@@ -1315,7 +1315,7 @@ function dvShape(pb, pf) {
   if (curv > 0.2 * ref && curv > 2e-3) return { ...out, label: "steepens at high current: mass transport", detail: `${nums} The loss grows faster than linearly near the limiting current, the signature of reactant transport (GDL, acid film or channel) in [7] §7.6.2.5.` };
   if (curv < -0.2 * ref && curv < -2e-3) return { ...out, label: "rises then levels off: kinetic, saturating", detail: `${nums} A loss that climbs at low current and then flattens follows Butler–Volmer kinetics with a small exchange current, here the anode; it is neither the flat line nor the ohmic ramp of [7] §7.6.2.5.` };
   if (Math.abs(a) > 0.5 * Math.abs(mid[1])) return { ...out, label: "flat: activation loss (catalyst area)", detail: `${nums} A loss that hardly changes with current is what [7] §7.6.2.5 reads as lost electrochemical surface area: with Tafel kinetics a smaller exchange current shifts the whole curve down by the same amount.` };
-  return { ...out, label: "straight through the origin: ohmic", detail: `${nums} A loss proportional to current is what [7] §7.6.2.5 reads as a rise in membrane or contact resistance.` };
+  return { ...out, label: "straight through the origin: ohmic", detail: `${nums} A loss proportional to current is what [7] §7.6.2.5 reads as a rise in membrane or contact resistance. If the HFR has not moved, the resistance sits in an electrode instead, as with CO on the anode.` };
 }
 function extrap(arr, key) {
   const n = arr.length;

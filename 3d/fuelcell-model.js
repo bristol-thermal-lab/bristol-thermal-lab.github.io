@@ -67,10 +67,9 @@ export const DEFAULTS = {
   SrevA: 0, // anode share of the reaction entropy, J/(mol K): 0 = all reversible heat at the cathode (Burheim et al. 2011);
   //           Kjelstrup et al. (2013) report 67 J/(mol K) for the hydrogen electrode in a low-temperature cell
   sigGdl: 1250, // through-plane electronic conductivity of the GDLs, S/m (carbon paper, ~80 mΩ cm)
-  thetaCO: 0, // fraction of anode Pt sites blocked by CO (fault studies); HOR needs two free sites, i0a ∝ (1 − θ)²
-  RCO: 0.059, // anode resistance added by CO on a reformate feed, ohm cm²: loss = i RCO [1/(1 − θ)² − 1]. The form follows
+  thetaCO: 0, // CO coverage of the anode Pt (fault studies); a reformate feed (anode) sets it from the local gas instead
+  RCO: 0.059, // anode resistance added by CO ohm cm²: loss = i RCO [1/(1 − θ)² − 1]. The form follows
   //              Dhar et al. (1987), Eq. 3; the size is fitted to the 1 % CO curve of Huang et al. (2024) at 160 °C, 0.1–0.6 A/cm².
-  //              Applied to the reformate anode only (thetaCO fault studies keep the plain site-blocking term)
   anode: null, // dry anode feed mole fractions, e.g. methanol reformate { H2, CO2, CO, H2O, CH4, MeOH }; null = pure H2 at p.
   //              With a feed given, p_H2 falls along the channel as H2 is used (CO and the rest pass through), and θ_CO
   //              follows the local CO/H2 ratio and anode temperature (thetaCODhar), overriding thetaCO.
@@ -378,11 +377,11 @@ export function thetaCODhar(T, ratio) {
   return Math.min(0.99, Math.max(0, 19.9 * Math.exp(-7.69e-3 * T) + 0.085 * Math.log(ratio)));
 }
 
-// anode overpotential (V). Reformate feed (co = true): Butler–Volmer HOR on the CO-free surface plus a CO resistance, so the loss
-// grows in proportion to current as measured. Otherwise (fault studies) CO only blocks sites and lowers the exchange current.
-function etaAnode(P, i, T, h, theta, co) {
-  const i0 = P.i0a * h * (co ? 1 : (1 - theta) ** 2); // first order in H2 (Tafel–Volmer)
-  return ((RG * T) / F) * Math.asinh(i / (2 * i0)) + (co ? i * P.RCO * (1 / (1 - theta) ** 2 - 1) : 0);
+// CO resistance of the anode (ohm cm²) at coverage theta, and the anode overpotential (V): Butler–Volmer HOR on the CO-free
+// surface plus that resistance, so the CO loss grows in proportion to current as measured
+const rCO = (P, theta) => P.RCO * (1 / (1 - theta) ** 2 - 1);
+function etaAnode(P, i, T, h, theta) {
+  return ((RG * T) / F) * Math.asinh(i / (2 * P.i0a * h)) + i * rCO(P, theta); // h = p_H2/p: first order in H2 (Tafel–Volmer)
 }
 
 // local voltage for current density i at local state s (temperatures and partial pressures)
@@ -393,7 +392,7 @@ function localV(P, i, s) {
   const i0 = P.i0ref * Math.exp((-P.EaORR / RG) * (1 / s.Tcc - 1 / 433.15)) * (pO2cl / 0.21);
   const etaC = ((RG * s.Tcc) / (P.alphaC * F)) * Math.log((i + P.iX) / i0);
   const thetaCO = s.thetaCO ?? P.thetaCO;
-  const etaA = etaAnode(P, i, s.Tca, (s.pH2 ?? P.p) / P.p, thetaCO, s.thetaCO !== undefined);
+  const etaA = etaAnode(P, i, s.Tca, (s.pH2 ?? P.p) / P.p, thetaCO);
   const Rm = (P.Lmem * 100) / sigma(P, s.Tm, s.pH2O); // ohm cm²
   const Rp = rProt(P, s.Tcc), etaPc = etaP((RG * s.Tcc) / (P.alphaC * F), Rp, i, P.iX);
   const E = eRev(s.Tcc, s.pH2, s.pO2, s.pH2O);
@@ -424,7 +423,7 @@ export function ribChannel(res, j, opts = {}) {
     if (!(pcl > 0)) return NaN;
     const i0 = P.i0ref * Math.exp((-P.EaORR / RG) * (1 / Tc - 1 / 433.15)) * (pcl / 0.21), th = g.thetaCO ?? 0;
     return eRev(Tc, g.pH2, g.pO2, g.pH2O) - bC * Math.log((i + P.iX) / i0) - etaP(bC, rProt(P, Tc), i, P.iX)
-      - etaAnode(P, i, Ta, g.pH2 / P.p, th, !!P.anode) - i * ((P.Lmem * 100) / sigma(P, Tm, g.pH2O) + P.Rel);
+      - etaAnode(P, i, Ta, g.pH2 / P.p, th) - i * ((P.Lmem * 100) / sigma(P, Tm, g.pH2O) + P.Rel);
   };
   const face = (i, k) => { let s = 0; const r = o.G[k]; for (let q = 0; q < nx; q++) s += r[q] * i[q]; return c0 - (s * kF) / D; };
   // start from the distribution at the limiting current, which is feasible at any lower current
@@ -1002,8 +1001,8 @@ function linearise(res) {
     const dT = 0.01, Kt = (g.pO2 / iLim(P, Tgc + dT, g.pO2) - g.pO2 / iLim(P, Tgc - dT, g.pO2)) / (2 * dT);
     const Rct = bC / (i + P.iX), betaP = -bC / g.pO2cl, Rmt = -betaP * K;
     const betaT = g.etaC / g.Tcc - P.EaORR / (P.alphaC * F * g.Tcc);
-    const i0a = P.i0a * (1 - P.thetaCO) ** 2;
-    const x = i / (2 * i0a), RctA = (RG * g.Tca) / F / (2 * i0a * Math.sqrt(1 + x * x));
+    const x = i / (2 * P.i0a), Rco = rCO(P, g.thetaCO ?? 0); // the CO resistance sits in the reaction, across the anode double layer
+    const RctA = (RG * g.Tca) / F / (2 * P.i0a * Math.sqrt(1 + x * x)) + Rco;
     const ET = DS / (2 * F) + (RG / (2 * F)) * Math.log((P.p * Math.sqrt(g.pO2)) / Math.max(g.pH2O, 1e-6));
     const Ep = (RG * g.Tcc) / (4 * F * g.pO2), Ew = -(RG * g.Tcc) / (2 * F * Math.max(g.pH2O, 1e-6));
     const Rmem = (T, pw) => (P.Lmem * 100) / sigma(P, T, pw);
@@ -1020,7 +1019,7 @@ function linearise(res) {
       gdlA: 2e4 * i * Rg, gdlC: 2e4 * i * Rg, contactA: 1e4 * i * (P.Rel - 2 * Rg), contactC: 1e4 * i * (P.Rel - 2 * Rg),
     };
     const r = kr * i, xj = g.pO2 / P.p, wj = g.pH2O / P.p, xOut = 2 * xj - xPrev, wOut = 2 * wj - wPrev;
-    const out = { i, Rct, Rmt, Rp, dgdT, betaP, betaT, Kt, RctA, etaA: g.etaA, Tca: g.Tca, ET, Ep, Ew, dRm, dRmp, Rohm: g.Rm + P.Rel, Sq: sourceVector(mesh, dq),
+    const out = { i, Rct, Rmt, Rp, dgdT, betaP, betaT, Kt, RctA, etaAkin: g.etaA - i * Rco, Tca: g.Tca, ET, Ep, Ew, dRm, dRmp, Rohm: g.Rm + P.Rel, Sq: sourceVector(mesh, dq),
       // heat released per unit change of the local O2 and H2O mole fractions at fixed current (quasi-static):
       // q_clC contains −E i and +η_c i, with ∂E/∂x_O2 = Ep p, ∂η_c/∂x_O2 = βp p, ∂E/∂x_H2O = Ew p
       Sx: sourceVector(mesh, { clC: -1e4 * i * P.p * (Ep - betaP), contactA: 0, contactC: 0 }), Sw: sourceVector(mesh, { clC: -1e4 * i * P.p * Ew, mem: 1e4 * i * i * P.p * dRmp, contactA: 0, contactC: 0 }),
@@ -1059,7 +1058,7 @@ export function impedance(res, freqs, opts = {}) {
       const Zel = cadd(cadd(tlm(cdiv(Zf, D), tlmOn ? L.Rp : 0), cdiv(cx(L.RctA), Da)), cx(L.Rohm));
       const cTcc = csub(cx(L.ET - (tlmOn ? L.dgdT : 0)), cdiv(cx(L.betaT), D));
       const cTgc = cdiv(cx(L.betaP * L.i * L.Kt), D);
-      const cTca = csc(cdiv(cx(1), Da), -L.etaA / L.Tca);
+      const cTca = csc(cdiv(cx(1), Da), -L.etaAkin / L.Tca);
       const cTm = cx(-L.i * L.dRm);
       const cp = csc(csub(cx(L.Ep), cdiv(cx(L.betaP), D)), P.p), cw = cx((L.Ew - L.i * L.dRmp) * P.p);
       // thermal responses to di (source) and to the coolant temperature

@@ -367,10 +367,10 @@ Every fault is a change of model parameters scaled by a severity from 0 to 1:
 - **Catalyst (ECSA) loss:** the ORR exchange current density falls.
 - **Carbon corrosion of the cathode:** a smaller part of the active area is lost, the O₂ transport resistance of the acid film rises, the contact resistance rises and the double-layer capacitance falls.
 - **Air starvation:** the air stoichiometry falls.
-- **CO poisoning of the anode:** CO blocks a fraction θ of the Pt sites. Hydrogen oxidation needs two free sites, so the anode exchange current density scales with (1 − θ)².
+- **CO poisoning of the anode:** CO covers a fraction θ of the Pt. Hydrogen oxidation needs two free sites, so the anode gains a resistance proportional to 1/(1 − θ)² − 1. Its size is fitted to a measured CO loss on the [methanol reformate page]({{ '/reformate-htpem/' | relative_url }}). Half severity (θ = 0.35) corresponds to about 1.4 % CO in hydrogen at 160 °C, and full severity (θ = 0.7) to about 9 % at 130 °C.
 - **Coolant flow loss and degraded plate/GDL thermal contact:** these two thermal faults are not in the review, but the thermal network makes them visible.
 
-The parameter changes are illustrative and not fitted to aged cells. What the model gives is the direction and relative size of each fingerprint.
+Apart from the size of the CO resistance, the parameter changes are illustrative and not fitted to aged cells. What the model gives is the direction and relative size of each fingerprint.
 Two published ageing studies show how far real cells go on these scales:
 - **Acid loss.** A commercial 10-cell stack aged by start–stop cycles and long standby lost 28–29 % of the mass of its electrode assemblies, attributed mainly to acid, and its ohmic resistance rose by 94 % [23]. In the model that is the top of the severity scale (HFR up 98 %).
 - **ECSA loss.** After 17,800 h at 150 °C, 58 % of the platinum area was left, for an estimated loss of 24 mV [20] (§8.6). The model gives 27 mV for the same area loss, at a severity of about 50 %.
@@ -382,25 +382,25 @@ How the fingerprints compare with the review's table:
 - **Matches.**
   - Acid loss moves the HFR, so the whole spectrum shifts right.
   - Air starvation enlarges the low-frequency channel arc.
-  - CO poisoning grows the electrode arc on its high-frequency side, so the arc's peak frequency rises.
   - Carbon corrosion raises the resistance at every frequency.
+- **CO poisoning.** CO enlarges the electrode arc and leaves the HFR unchanged, so the charge-transfer resistance rises as in the review. The frequencies differ. The review places the change above about 100 Hz, whereas in the model most of it lies below about 300 Hz and reaches down to DC. At high severity the peak of the arc moves to lower frequency. The position depends on the double-layer capacitance of the anode, which is assumed equal to that of the cathode.
 - **ECSA loss.** In the model, ECSA loss on its own barely changes the spectrum. With Tafel kinetics the charge-transfer resistance is the Tafel slope divided by the current, whatever the exchange current density. So losing active area costs voltage at the same current but leaves R_ct almost unchanged; only the small temperature change moves it. The growth of R_ct reported for degraded catalysts therefore points to other mechanisms that come with it, such as a higher proton resistance or worse O₂ transport in a corroded catalyst layer. At a fixed current, EIS alone may miss pure ECSA loss, but the voltage-loss curve below shows it clearly.
 - **Thermal faults.** They leave the HFR and the electrode and channel arcs almost unchanged. Their signature is a larger low-frequency inductive loop, the thermal contribution, together with a hotter cell. This gives a way to detect cooling problems from the electrical spectrum.
 
 The voltage-loss chart adds a second, cheaper diagnosis that needs only two polarisation curves: ΔV = V<sub>healthy</sub> − V<sub>faulted</sub>, plotted against current density [7] (§7.6.2.5).
 Its shape points to the kind of loss:
 - **Flat line:** lost catalyst area.
-- **Straight line through the origin:** higher resistance.
+- **Straight line through the origin:** higher resistance, in the membrane, the contacts or the anode.
 - **Steepening near the limiting current:** mass transport.
 
 The chart draws a straight line through the low- and mid-current points and reads the shape from where the high-current end falls against it. The last column of the matrix gives the result for every fault. In the model:
 - **ECSA loss** gives the flat line (about 25 mV at every current), although its impedance barely moves.
 - **Acid loss** gives the ohmic ramp.
 - **Carbon corrosion and air starvation** both steepen at high current.
-- **CO poisoning** fits none of the three. Its loss climbs at low current and then levels off, because the anode follows Butler–Volmer kinetics with a small exchange current.
+- **CO poisoning** also gives a straight line through the origin, because its loss is proportional to current. The curve alone cannot tell it from acid loss. The impedance can: acid loss raises the HFR, whereas CO leaves the HFR unchanged and enlarges the electrode arc. Measured CO losses rise faster than in proportion to current once they are large, which the model leaves out.
 - **Thermal faults** change the voltage by less than 3 mV. They show up only in the temperatures and the impedance.
 
-The two diagnoses complement each other: the polarisation curve separates ECSA loss from the rest, and the spectrum separates the thermal faults and tells corrosion from starvation by the HFR.
+The two diagnoses complement each other: the polarisation curve separates ECSA loss from the rest, and the spectrum separates the thermal faults and tells corrosion from starvation, and acid loss from CO poisoning, by the HFR.
 
 {% include section.html %}
 
