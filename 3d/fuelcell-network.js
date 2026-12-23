@@ -759,7 +759,7 @@ function mount(root) {
 
   // decay over thousands of hours (separate host)
   const ageHost = document.getElementById("fuelcell-age"), Y = {};
-  const ag = { cyc: 10, m0: 36, dVc: "purge", n: 11 };
+  const ag = { cyc: 10, m0: 36, dVc: "purge", n: 3 };
   const agDV = { none: 200e-6, purge: 26e-6 }; // V per start-stop at 0.2 A/cm²: Schmidt & Baurmeister 2008; stack with inert anode purge and cathode oxygen consumption, 15 min on / 10 min off, in [21]
   if (ageHost) {
     ageHost.innerHTML = "";
@@ -774,7 +774,7 @@ function mount(root) {
       inp.addEventListener("input", () => { ag[k] = parseFloat(inp.value); show(); scheduleAge(); });
       show(); u.appendChild(l);
     }
-    for (const [key, opts] of [["dVc", [["purge", "Anode purged and cathode oxygen used up at each stop (26 µV)"], ["none", "Stops without protection (200 µV)"]]], ["n", [[11, "Pt growth as measured in hot acid (d¹¹ ∝ t)"], [3, "Classical ripening (d³ ∝ t)"]]]]) {
+    for (const [key, opts] of [["dVc", [["purge", "Anode purged and cathode oxygen used up at each stop (26 µV)"], ["none", "Stops without protection (200 µV)"]]], ["n", [[3, "Pt growth as in the long test (d³ ∝ t)"], [11, "Fast start, then slow (d¹¹ ∝ t)"]]]]) {
       const seg = el("div"); seg.style.cssText = "grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px";
       for (const [v, lab] of opts) {
         const b = el("button", "fn-chip", lab); b.type = "button"; b.setAttribute("aria-pressed", ag[key] === v);
@@ -786,7 +786,7 @@ function mount(root) {
     ageHost.appendChild(u);
     Y.readout = el("div", "fn-readout"); ageHost.appendChild(Y.readout);
     const g = el("div", "fn-grid"); ageHost.appendChild(g);
-    Y.V = chartCard(g, "Cell voltage over time"); Y.loss = chartCard(g, "What the loss is made of, aged as in the 17,800 h test");
+    Y.V = chartCard(g, "Cell voltage over time"); Y.loss = chartCard(g, "What the loss is made of, aged as in the long test");
     Y.state = chartCard(g, "Platinum size and acid left");
     const c = card("Milestones"); Y.table = el("div", "fn-table"); c.body.appendChild(Y.table); g.appendChild(c.el);
   }
@@ -809,16 +809,16 @@ function mount(root) {
   function renderAge() {
     if (!ageHost || waiting.age || !aKey) return;
     if (!age) { Y.readout.innerHTML = `<span><em>Status</em><b>beyond the limiting current</b></span>`; Y.table.innerHTML = ""; return; }
-    const T = theme(), { aged, best, tKnee, V0, END } = age, stop = aged[aged.length - 1].t, cut = tKnee < END, kh = (t) => t / 1000;
+    const T = theme(), { aged, best, tKnee, V0, END } = age, stop = aged[aged.length - 1].t, kh = (t) => t / 1000;
     const lerp = (pts, t, f) => { if (t > stop) return null; const k = Math.max(1, pts.findIndex((q) => q.t >= t)), a = pts[k - 1], b = pts[k], x = (t - a.t) / (b.t - a.t); return f(a) + x * (f(b) - f(a)); };
     const cross = (pts) => { const k = pts.findIndex((q) => q.V < 0.9 * V0); if (k < 1) return null; const a = pts[k - 1], b = pts[k]; return a.t + ((a.V - 0.9 * V0) / (a.V - b.V)) * (b.t - a.t); };
     const h = (t) => (Math.round(t / 100) * 100).toLocaleString("en-GB"), ten = (pts) => { const t = cross(pts); return t ? h(t) + " h" : "after " + h(stop) + " h"; };
     const at = (t) => { const a = lerp(aged, t, (q) => q.V), b = lerp(best, t, (q) => q.V); return a === null ? "past the turn" : `${a.toFixed(3)}–${b.toFixed(3)} V`; };
-    Y.readout.innerHTML = [["Fresh cell", V0.toFixed(3) + " V"], ["After 10,000 h", at(10000)], ["10 % loss, aged as tested", ten(aged)], ["10 % loss, best reported", ten(best)], ["Acid half gone (rapid decay)", h(tKnee) + " h"]].map(([k, v]) => `<span><em>${k}</em><b>${v}</b></span>`).join("");
-    const x = { min: 0, max: END / 1000, label: "operating time (1000 h)" }, turn = cut ? [{ x: kh(tKnee), color: T.gray, label: "acid half gone" }] : [];
+    Y.readout.innerHTML = [["Fresh cell", V0.toFixed(3) + " V"], ["After 10,000 h", at(10000)], ["10 % loss, aged as tested", ten(aged)], ["10 % loss, best reported", ten(best)], ["Quarter of the acid gone (plain PBI turned here)", h(tKnee / 2) + " h"], ["Half gone (rapid decay)", h(tKnee) + " h"]].map(([k, v]) => `<span><em>${k}</em><b>${v}</b></span>`).join("");
+    const x = { min: 0, max: END / 1000, label: "operating time (1000 h)" }, turn = [[tKnee / 2, "¼ acid gone"], [tKnee, "½ gone"]].filter(([t]) => t < END).map(([t, label]) => ({ x: kh(t), color: T.gray, label }));
     const lo = aged.map((q) => [kh(q.t), q.V]), hi = best.map((q) => [kh(q.t), q.V]), vm = Math.min(...lo.map((q) => q[1]));
     drawChart(Y.V.cv, { x, y: { min: Math.floor((vm - 0.01) * 20) / 20, max: Math.ceil((V0 + 0.02) * 20) / 20, label: "V" }, areas: [{ top: hi, bot: lo, color: T.warm, alpha: 0.18 }], hlines: [{ y: 0.9 * V0, color: T.gray, dash: [4, 3] }], vlines: turn,
-      series: [{ pts: hi, color: T.primary, width: 2 }, { pts: lo, color: T.hot, width: 2 }], legend: [["best reported", T.primary], ["aged as in the 17,800 h test", T.hot], ["10 % loss", T.gray, [4, 3]]] });
+      series: [{ pts: hi, color: T.primary, width: 2 }, { pts: lo, color: T.hot, width: 2 }], legend: [["best reported", T.primary], ["aged as in the long test", T.hot], ["10 % loss", T.gray, [4, 3]]] });
     const L = [["Pt growth", "dPt", T.hot], ["acid loss", "dAcid", T.primary], ["unresolved", "dRest", T.gray], ["start-stops", "dCyc", T.warm]], mx = Math.max(10, ...aged.flatMap((q) => L.map((l) => q[l[1]] * 1e3)));
     drawChart(Y.loss.cv, { x, y: { min: 0, max: mx * 1.2, label: "mV lost" }, vlines: turn, series: L.map(([, k, c]) => ({ pts: aged.map((q) => [kh(q.t), q[k] * 1e3]), color: c, width: 2 })), legend: L.map(([n, , c]) => [n, c]) });
     const dm = Math.max(10, Math.ceil(aged[aged.length - 1].d + 0.5));

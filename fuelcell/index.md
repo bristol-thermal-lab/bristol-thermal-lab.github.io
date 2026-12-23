@@ -267,29 +267,43 @@ A cell fails well before the last of its acid is gone, so read these as relative
 
 This block puts the slow losses together and follows the cell voltage for up to 40,000 h of operation at constant current.
 
-- **Platinum growth.** Particles grow as dⁿ − d<sub>0</sub>ⁿ ∝ t, and the exchange current density falls with the surface area, as d<sub>0</sub>/d. Platinum on graphitised carbon in hot phosphoric acid lost area with an order of 11–13 and an activation energy of 88 kJ mol⁻¹ [29], which gives n ≈ 11: fast growth in the first thousand hours, then very slow. The second pair of buttons switches to classical ripening, n = 3.
-- **Acid loss.** The acid evaporates at the scaled rate of the previous block. The membrane conductivity falls as the acid left to the power 0.7, set by the resistance rise of a cell of Søndergaard et al. [27]. Those cells turned to rapid decay with about half of the doping acid left, so the model stops there.
+- **Platinum growth.** Particles grow as dⁿ − d<sub>0</sub>ⁿ ∝ t, and the exchange current density falls with the surface area, as d<sub>0</sub>/d. The sizes measured by Oono et al. set n = 3, classical ripening: from 3.8 to 4.1 nm in 1029 h at 150 °C [32], and from 4.6 to 7.9 nm in 17,860 h [25]. Platinum on graphitised carbon in hot phosphoric acid behaved differently, with a fast start and then very slow growth (n ≈ 11, 88 kJ mol⁻¹ [29]); the second pair of buttons switches to it. Both laws use 88 kJ mol⁻¹. With n = 3, the sizes after 1000 h at 150 and 190 °C [32] give 91.
+- **Acid loss.** The acid evaporates at the scaled rate of the previous block. The membrane conductivity falls as the acid left to the power 0.7, set by the resistance rise of a cell of Søndergaard et al. [27]. Those cells turned to rapid decay with about half of the doping acid left, so the model stops there. Plain PBI that is not cross-linked gives up earlier: see the test at three temperatures below.
 - **Start-stops.** Each one costs a fixed voltage: 200 µV without protection [28], or 26 µV in a stack that purged the anode with inert gas and used up the oxygen at the cathode at each stop ([21], Table 1; steady decay included). A nitrogen purge alone is not enough: a cell purged with nitrogen and left to cool to 25 °C every night lost about 600 µV per cycle, steady decay included [21]. Both are values at 0.2–0.25 A cm⁻². The damage is mainly to oxygen transport [28], so the loss at higher current will be larger.
-- **Unresolved losses.** The other losses, such as carbon corrosion and thinning of the catalyst layer, are lumped into one constant rate.
+- **Unresolved losses.** The other losses, such as acid leaving the catalyst layer and carbon corrosion, are lumped into one constant rate.
 
 The curves show two cells, because published steady decay rates differ by a factor of about six:
-- **Aged as in the 17,800 h test.** Oono et al. [25] ran cells at 150 °C and 0.2 A cm⁻². The cathode platinum grew from 4.6 to 7.9 nm and the voltage fell by about 4 µV h⁻¹ (as reviewed in [21]), or some 71 mV. The size change leaves 58 % of the area, the figure quoted in [20] (§8.6) for 17,800 h at 150 °C. In the model it costs 26 mV, against the 24 mV estimated there. **Platinum growth therefore explains little more than a third of the measured loss.** The remaining 45 mV set the unresolved rate, 2.5 µV h⁻¹. Part of it may belong to the membrane, which failed in this series after 14,000 h [30].
+- **Aged as in the long test.** Oono et al. [25, 32] ran cells with plain PBI membranes at 150 °C and 0.2 A cm⁻². The voltage peaked after about 500 h, fell slowly until about 14,000 h and then faster, to 68 mV below the peak at 17,860 h. The membrane explains the last part: it thinned from about 37 µm at 12,000 h to 21 µm at the end, and the hydrogen leak rose steeply. The curve here is therefore fitted only to the slow part, from 1000 to 14,000 h, where the cell lost 38 mV and the model gives 36 mV. **Platinum growth accounts for 20 mV of that, about half of the measured loss**, and acid loss for 3 mV. The other 13 mV set the unresolved rate, 1.0 µV h⁻¹. The split depends on the growth law: with n = 11 platinum takes 11 mV.
 - **Best reported.** Pingitore et al. [26] lost only 0.69 µV h⁻¹ over 17,500 h at 160 °C. The whole loss is put on platinum here, which then keeps 78 % of its area.
 
-At 0.4 A cm⁻² and 160 °C, with 10 stops per 1000 h protected in that way, the cell loses 16–59 mV in 10,000 h. A cell aged as in the long test passes 10 % loss after about 9,500 h; the best one does not reach it before half the acid is gone, at about 28,000 h. That point comes at 65,000 h at 0.2 A cm⁻² and at 5,200 h at 180 °C and 0.6 A cm⁻². With 40 unprotected stops per 1000 h the stops become the largest loss: 80 mV in 10,000 h.
+At 0.4 A cm⁻² and 160 °C, with 10 stops per 1000 h protected in that way, the cell loses 15–45 mV in 10,000 h. A cell aged as in the long test passes 10 % loss after about 14,300 h; the best one does not reach it before half the acid is gone, at about 28,000 h. That point comes at 65,000 h at 0.2 A cm⁻² and at 5,200 h at 180 °C and 0.6 A cm⁻². With 40 unprotected stops per 1000 h the stops become the largest loss: 80 mV in 10,000 h.
 
 Against tests that did not set the two curves. Where a test also supplied a constant, the table says so:
 
 | Test | Measured | Model, best to aged |
 |---|---|---|
-| Steady, 160 °C, 0.2 A cm⁻², 6000 h [28] | about 30 mV | 8–40 mV |
-| Same with 240 unprotected stops [28] (the loss per stop comes from this test) | about 66 mV | 56–88 mV |
-| 157 daily stops, 180 °C, 0.2 A cm⁻², 4000 h ([21], Table 1) | about 76 mV | 43–71 mV |
+| Steady, 160 °C, 0.2 A cm⁻², 6000 h [28] | about 30 mV | 6–27 mV |
+| Same with 240 unprotected stops [28] (the loss per stop comes from this test) | about 66 mV | 54–75 mV |
+| 157 daily stops, 180 °C, 0.2 A cm⁻², 4000 h ([21], Table 1) | about 76 mV | 41–66 mV |
 | Thin m-PBI membrane, 160 °C, 0.6 A cm⁻² [27]: turn to rapid decay (the half-inventory limit comes from this study) | 4200 h | 2500–3100 h |
-| Same cell: loss up to the turn (the conductivity law comes from its resistance) | 50 mV | 63–87 mV |
-| Reformate, 160 °C, 0.4 A cm⁻², 12,000 h [31] | about 112 mV | 15–63 mV |
+| Same cell: loss up to the turn (the conductivity law comes from its resistance) | 50 mV | 64–79 mV |
+| Reformate, 160 °C, 0.4 A cm⁻², 12,000 h [31] | about 112 mV | 14–47 mV |
+| Cross-linked AB-PBI, 150 °C, 0.2 A cm⁻², 1500 to 17,500 h [32] | 32 mV, mostly at two shutdowns | 11–41 mV |
+| Plain PBI, 170 °C, 0.2 A cm⁻², 500 to 4400 h [32] | 29 mV | 8–25 mV |
+| Plain PBI, 190 °C, 0.2 A cm⁻², 250 to 1000 h [32] | 19 mV, partly from a gas stoppage | 4–14 mV |
 
-The model covers the steady and start-stop tests in hydrogen within its band or close to it. It underrates the reformate test by nearly half even at the upper end, so fuel impurities or the higher load do harm that is missing here. For [27] the inventory is our estimate from the 40 µm membrane and its doping level (15.7 mg cm⁻²), with stoichiometries of 2 for hydrogen and 4–5 for air.
+The three cells with plain PBI also show when the membrane gives up. The time at which the model has lost a quarter of the acid follows the measured turn over a factor of fourteen in time:
+
+| Plain PBI, 0.2 A cm⁻² [25, 32] | Measured turn to faster decay | Model, a quarter of the acid gone | Model, half gone |
+|---|---|---|---|
+| 150 °C | about 14,000 h | 14,300 h | 28,500 h |
+| 170 °C | about 5000 h | 4400 h | 8900 h |
+| 190 °C | about 1000 h | 1500 h | 3100 h |
+
+The cross-linked AB-PBI cell ran for 17,500 h at 150 °C without such a turn, which fits the half-inventory limit. The charts mark both points.
+
+The aged curve is close to the steady hydrogen tests at 150–160 °C. At 170–190 °C and with daily stops at 180 °C the measured losses lie above the band by about 4–10 mV. The reformate test lost more than twice the upper end, so fuel impurities or the higher load do harm that is missing here. At 150 °C the measured resistance stayed flat up to 12,000 h, where the model lets it rise, while at 170 °C it rose faster than in the model.
+For [27] the inventory is our estimate from the 40 µm membrane and its doping level (15.7 mg cm⁻²), with stoichiometries of 2 for hydrogen and 4–5 for air. For [25, 32] it is 19 mg cm⁻², from the 78 % doping level, with stoichiometries of 3.7; the voltage losses and turning points of these tests are read from the published graphs.
 Treat the band as the spread between cells, not as a confidence interval. Load cycling, long periods at open circuit, liquid water, membrane failure and changes of the decay rate with cell voltage are not included.
 
 <div id="fuelcell-age"></div>
@@ -433,6 +447,7 @@ It is a calibrated engineering model for trends and design studies, not a valida
 29. P. Stonehart and J. Hochmuth, *Survey on Aging of Electrodes and Electrocatalysts in Phosphoric Acid Fuel Cells*, NASA contract DEN 3-176 (1981), citing Bett et al. for platinum on graphitised carbon.
 30. J. Zhang, D. Aili, S. Lu, Q. Li and S. P. Jiang, "Advancement toward polymer electrolyte membrane fuel cells at elevated temperatures", *Research* 2020 (2020) 9089405.
 31. H. A. Hjuler et al., "Durability studies on PBI based high temperature PEMFC", *ECS Transactions* 104 (8) (2021) 403–413.
+32. Y. Oono, "Study on cell performance and durability of high-temperature proton exchange membrane fuel cells", doctoral dissertation, December 2013, chapters 3 and 6.
 
 {% include section.html %}
 
