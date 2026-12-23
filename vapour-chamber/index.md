@@ -102,13 +102,19 @@ The feeding posts come from discretising the optimised area fraction: points are
 
 ## Performance (same copper powder mass, 2.5D model)
 
-| Design | Capillary-limit power | Capillary margin | Chip T<sub>max</sub> |
+| Design | In-plane capillary-limit power | In-plane capillary margin | Chip T<sub>max</sub> |
 |---|---|---|---|
 | Baseline: uniform 50 µm, porosity 0.5, 0.8 mm | 0.84 / 0.76 kW | 2.8 / 2.5 | 116.8 / 96.1 °C |
 | Zoned wick + 124 feeding posts (shown) | 4.96 / 3.51 kW | 16.5 / 11.7 | 135.9 / 96.6 °C |
 | Zoned wick + 20 feeding posts | 4.75 / 3.40 kW | 15.8 / 11.3 | 135.9 / 96.6 °C |
 
-In each cell the first value is for a conduction-only evaporator (a conservative upper bound on chip temperature) and the second uses a literature boiling resistance of 0.05 K cm² W⁻¹ over the chip footprint. The model covers in-plane liquid supply only. Boiling, vapour venting and dry-out inside the evaporator pad are not modelled and need to be calibrated by experiment.
+In each cell the first value is for a conduction-only evaporator (a conservative upper bound on chip temperature, provided the pad does not dry out) and the second uses a literature boiling resistance of 0.05 K cm² W⁻¹ over the chip footprint.
+
+### What these numbers do and do not show
+
+- **The margin is not the maximum power of the device.** It covers single-phase, in-plane liquid supply only. Boiling, vapour venting and dry-out inside the evaporator pad are not modelled, and they may set a lower limit.
+- **Whether the v0.2 pad can sustain 300 W cm⁻² is an open question.** Published results for a 1 cm² heat source vary widely: [sintered copper wicks tested on their own](https://doi.org/10.1016/j.ijheatmasstransfer.2021.121887) dried out at 83–191 W cm⁻², while a [complete vapour chamber with a plain sintered wick](https://doi.org/10.1016/j.ijheatmasstransfer.2023.125116) reached about 460 W cm⁻². We are revising the evaporator and plan to test it.
+- **The powder must be close to spherical.** The permeability relation assumes spheres. [Reported Kozeny–Carman factors](https://doi.org/10.2320/matertrans.M2009152) range from 250 for spherical to 3108 for dendritic copper powder; with the higher value, our estimated margin falls to about 1.
 
 {%
   include button.html
