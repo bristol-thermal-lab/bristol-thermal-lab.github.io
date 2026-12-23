@@ -68,9 +68,8 @@ export const DEFAULTS = {
   //           Kjelstrup et al. (2013) report 67 J/(mol K) for the hydrogen electrode in a low-temperature cell
   sigGdl: 1250, // through-plane electronic conductivity of the GDLs, S/m (carbon paper, ~80 mΩ cm)
   thetaCO: 0, // fraction of anode Pt sites blocked by CO (fault studies); HOR needs two free sites, i0a ∝ (1 − θ)²
-  EaCO: 74000, TrefCO: 427, // rise of the apparent HOR activation energy per unit CO coverage (J/mol) and the
-  //              temperature where it cancels (K): fitted to Dhar et al. (1987) poisoning losses at 0.2 A/cm², 130-190 °C;
-  //              Dhar's own Arrhenius plots give a rise of 37 kJ/mol at θ ≈ 0.5, i.e. ~74 kJ/mol per unit coverage.
+  RCO: 0.059, // anode resistance added by CO on a reformate feed, ohm cm²: loss = i RCO [1/(1 − θ)² − 1]. The form follows
+  //              Dhar et al. (1987), Eq. 3; the size is fitted to the 1 % CO curve of Huang et al. (2024) at 160 °C, 0.1–0.6 A/cm².
   //              Applied to the reformate anode only (thetaCO fault studies keep the plain site-blocking term)
   anode: null, // dry anode feed mole fractions, e.g. methanol reformate { H2, CO2, CO, H2O, CH4, MeOH }; null = pure H2 at p.
   //              With a feed given, p_H2 falls along the channel as H2 is used (CO and the rest pass through), and θ_CO
@@ -372,11 +371,18 @@ function iLim(P, T, pO2) {
   return (4 * F * c) / (rGas(P, T, true) + rFilm(P, T)) / 1e4; // A/cm²
 }
 
-// CO coverage of the anode Pt in hot H3PO4: Temkin isotherms of Dhar et al. (1987, J. Electrochem. Soc. 134, 3021) at
-// 130-190 °C in 100 wt% H3PO4, condensed by Nalbant et al. (2018, IJHE 43, 5939, Eq. 35), T in K: θ = 19.9 exp(−7.69e-3 T) + 0.085 ln(x_CO/x_H2)
+// CO coverage of the anode Pt in hot H3PO4: Temkin isotherm of Dhar et al. (1987, J. Electrochem. Soc. 134, 3021, Eq. 15) at
+// 130-190 °C in 100 wt% H3PO4, also used by Nalbant et al. (2018, IJHE 43, 5939, Eq. 35), T in K: θ = 19.9 exp(−7.69e-3 T) + 0.085 ln(x_CO/x_H2)
 export function thetaCODhar(T, ratio) {
   if (!(ratio > 0)) return 0;
   return Math.min(0.99, Math.max(0, 19.9 * Math.exp(-7.69e-3 * T) + 0.085 * Math.log(ratio)));
+}
+
+// anode overpotential (V). Reformate feed (co = true): Butler–Volmer HOR on the CO-free surface plus a CO resistance, so the loss
+// grows in proportion to current as measured. Otherwise (fault studies) CO only blocks sites and lowers the exchange current.
+function etaAnode(P, i, T, h, theta, co) {
+  const i0 = P.i0a * h * (co ? 1 : (1 - theta) ** 2); // first order in H2 (Tafel–Volmer)
+  return ((RG * T) / F) * Math.asinh(i / (2 * i0)) + (co ? i * P.RCO * (1 / (1 - theta) ** 2 - 1) : 0);
 }
 
 // local voltage for current density i at local state s (temperatures and partial pressures)
@@ -387,9 +393,7 @@ function localV(P, i, s) {
   const i0 = P.i0ref * Math.exp((-P.EaORR / RG) * (1 / s.Tcc - 1 / 433.15)) * (pO2cl / 0.21);
   const etaC = ((RG * s.Tcc) / (P.alphaC * F)) * Math.log((i + P.iX) / i0);
   const thetaCO = s.thetaCO ?? P.thetaCO;
-  const coT = s.thetaCO === undefined ? 1 : Math.exp(((-thetaCO * P.EaCO) / RG) * (1 / s.Tca - 1 / P.TrefCO));
-  const i0a = P.i0a * (1 - thetaCO) ** 2 * coT * ((s.pH2 ?? P.p) / P.p); // first order in H2 (Tafel–Volmer)
-  const etaA = ((RG * s.Tca) / F) * Math.asinh(i / (2 * i0a));
+  const etaA = etaAnode(P, i, s.Tca, (s.pH2 ?? P.p) / P.p, thetaCO, s.thetaCO !== undefined);
   const Rm = (P.Lmem * 100) / sigma(P, s.Tm, s.pH2O); // ohm cm²
   const Rp = rProt(P, s.Tcc), etaPc = etaP((RG * s.Tcc) / (P.alphaC * F), Rp, i, P.iX);
   const E = eRev(s.Tcc, s.pH2, s.pO2, s.pH2O);
@@ -419,10 +423,8 @@ export function ribChannel(res, j, opts = {}) {
     const pcl = ((c - rFilm(P, Tgc + dt) * i * kF) * RG * Tgc) / 101325;
     if (!(pcl > 0)) return NaN;
     const i0 = P.i0ref * Math.exp((-P.EaORR / RG) * (1 / Tc - 1 / 433.15)) * (pcl / 0.21), th = g.thetaCO ?? 0;
-    const coT = P.anode ? Math.exp(((-th * P.EaCO) / RG) * (1 / Ta - 1 / P.TrefCO)) : 1;
-    const i0a = P.i0a * (1 - th) ** 2 * coT * (g.pH2 / P.p);
     return eRev(Tc, g.pH2, g.pO2, g.pH2O) - bC * Math.log((i + P.iX) / i0) - etaP(bC, rProt(P, Tc), i, P.iX)
-      - ((RG * Ta) / F) * Math.asinh(i / (2 * i0a)) - i * ((P.Lmem * 100) / sigma(P, Tm, g.pH2O) + P.Rel);
+      - etaAnode(P, i, Ta, g.pH2 / P.p, th, !!P.anode) - i * ((P.Lmem * 100) / sigma(P, Tm, g.pH2O) + P.Rel);
   };
   const face = (i, k) => { let s = 0; const r = o.G[k]; for (let q = 0; q < nx; q++) s += r[q] * i[q]; return c0 - (s * kF) / D; };
   // start from the distribution at the limiting current, which is feasible at any lower current
