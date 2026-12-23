@@ -107,6 +107,8 @@ The feeding posts come from discretising the optimised area fraction: points are
 | Baseline: uniform 50 µm, porosity 0.5, 0.8 mm | 0.84 / 0.76 kW | 2.8 / 2.5 | 116.8 / 96.1 °C |
 | Zoned wick + 124 feeding posts (shown) | 4.96 / 3.51 kW | 16.5 / 11.7 | 135.9 / 96.6 °C |
 | Zoned wick + 20 feeding posts | 4.75 / 3.40 kW | 15.8 / 11.3 | 135.9 / 96.6 °C |
+| Control: uniform 50 µm, porosity 0.6, 1.0 mm + 20 posts | 1.86 / 1.57 kW | 6.2 / 5.2 | 133.7 / 96.5 °C |
+| Control: uniform 200 µm, porosity 0.6, 1.0 mm + 20 posts | 4.15 / 3.74 kW | 13.8 / 12.5 | 133.7 / 96.5 °C |
 
 In each cell the first value is for a conduction-only evaporator (a conservative upper bound on chip temperature, provided the pad does not dry out) and the second uses a literature boiling resistance of 0.05 K cm² W⁻¹ over the chip footprint.
 
@@ -114,6 +116,8 @@ In each cell the first value is for a conduction-only evaporator (a conservative
 
 - **The margin is not the maximum power of the device.** It covers single-phase, in-plane liquid supply only. Boiling, vapour venting and dry-out inside the evaporator pad are not modelled, and they may set a lower limit.
 - **Whether the v0.2 pad can sustain 300 W cm⁻² is an open question.** Published results for a 1 cm² heat source vary widely: [sintered copper wicks tested on their own](https://doi.org/10.1016/j.ijheatmasstransfer.2021.121887) dried out at 83–191 W cm⁻², while a [complete vapour chamber with a plain sintered wick](https://doi.org/10.1016/j.ijheatmasstransfer.2023.125116) reached about 460 W cm⁻². We are revising the evaporator and plan to test it.
+- **Not all of the gain over the baseline comes from zoning.** The zoned wick has porosity 0.6 and the baseline 0.5. The two controls have the same porosity, copper mass and 20 posts as the zoned wick. Against the 50 µm control the zoned wick carries 2.2–2.6 times as much; against the 200 µm control it is about equal (14 % higher in the first case, 9 % lower in the second). Coarse powder has a lower capillary pressure, so it leaves less reserve for tilt and for the pressure losses that this model omits.
+- **Porosity 0.6 is a design assumption, not a measured value.** Loosely packed spherical powder is usually denser, so reaching 0.6 may need a pore former. With the same geometry at porosity 0.5, the limit of the 20-post design falls to about 2.6 / 2.0 kW.
 - **The powder must be close to spherical.** The permeability relation assumes spheres. [Reported Kozeny–Carman factors](https://doi.org/10.2320/matertrans.M2009152) range from 250 for spherical to 3108 for dendritic copper powder; with the higher value, our estimated margin falls to about 1.
 
 {%

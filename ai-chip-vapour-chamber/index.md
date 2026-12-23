@@ -111,25 +111,29 @@ The design repeats the steps of our zoned-wick vapour chamber, extended to five 
 | Uniform wick: 50 µm, porosity 0.5, 0.8 mm, same pillars | 2.2 kW | 2.6 | 62 / 52 °C |
 | Zoned wick + 119 optimised feeding posts (shown) | 7.9 kW | 9.6 | 62 / 52 °C |
 | Zoned wick + 86 posts within 3.5 mm of the dies | 7.8 kW | 9.5 | 62 / 52 °C |
+| Control: uniform 50 µm, porosity 0.6, 1.0 mm, same pillars | 6.5 kW | 8.0 | 66 / 53 °C |
+| Control: uniform 100 µm, porosity 0.6, 1.0 mm, same pillars | 9.9 kW | 12.0 | 66 / 53 °C |
 
-The vapour temperature is 49 °C in all three. The temperatures are die-top values with the TIM; the junction is hotter by the die's own conduction resistance. Using a literature evaporator resistance of 0.05 K cm² W⁻¹ instead of wick conduction over the dies changes them by less than 0.2 K. The vapour pressure drop is below 20 Pa against a 12 kPa capillary pressure, so the liquid return sets the limit.
+All designs hold the same copper powder mass to within 5 %. The vapour temperature is 49 °C in all of them. The temperatures are die-top values with the TIM; the junction is hotter by the die's own conduction resistance. Using a literature evaporator resistance of 0.05 K cm² W⁻¹ instead of wick conduction over the dies changes the first three designs by less than 0.2 K and brings the two controls down to the same 62 / 52 °C. The vapour pressure drop is below 20 Pa against a 12 kPa capillary pressure, so the liquid return sets the limit.
 
 | Wick zone (porosity 0.6) | Powder | Thickness | Area |
 |---|---|---|---|
 | Evaporator pads and the step wall | <span class="av-sw" style="background:#dbe2e4"></span>50 µm | 0.6 mm on the pads, up to 2.6 mm along the step; mean 0.65 mm | 11.9 cm² |
 | Everything else | <span class="av-sw" style="background:#5f7686"></span>200 µm | 0.8–2.6 mm, mean 1.05 mm | 39.9 cm² |
 
-Three things stand out:
+Four things stand out:
 
 - **The optimiser grows arteries.** Thick 200 µm channels run from the support pillars straight to the SoC pocket, and a thick band forms along the step wall, so condensate reaches the 700 W die along short, wide paths. The HBM pads need almost nothing: at 30 W each they are fed from the walls and nearby pillars.
 - **Only two powders are needed.** Away from the dies the pressure deficit stays far below what even 200 µm powder can hold, so the 100 µm zone shrinks to almost nothing and was merged into the fine zone. That simplifies sintering to two powders.
-- **Most of the gain comes from zoning and arteries.** Keeping only the 86 posts closest to the dies loses about 1 % of the capillary limit, which makes the chamber easier to build.
+- **Most of the gain comes from porosity, not zoning.** The zoned wick has porosity 0.6 and the baseline 0.5. At porosity 0.6 a uniform 50 µm wick already reaches 6.5 kW, and a uniform 100 µm wick exceeds the zoned design. What the zoned design offers is a thin 0.6 mm pad, which keeps the SoC about 4 K cooler than the 1.0 mm uniform wicks if heat crosses the wick by conduction alone.
+- **Few posts are needed.** Keeping only the 86 posts closest to the dies loses about 1 % of the capillary limit, which makes the chamber easier to build.
 
-The temperatures hardly change because the pads are thin and highly conductive in both designs; the zoned wick instead raises the in-plane liquid-supply margin by about 3.6 times. This margin does not show that the SoC pad is safe from dry-out: boiling and vapour venting inside the pad can set a lower limit, which has not been assessed here.
+The zoned wick raises the in-plane liquid-supply margin about 3.6 times over the porosity-0.5 baseline, with almost no change in temperature. Re-optimised at porosity 0.5, it gains only about 1.4 times (3.1 kW against 2.2 kW). This margin does not show that the SoC pad is safe from dry-out: boiling and vapour venting inside the pad can set a lower limit, which has not been assessed here.
 
 ## Assumptions and limits
 
 - In-plane, single-phase liquid supply only. Boiling inside the SoC pad, vapour venting through the pad and the pressure drop in the condenser wick are not modelled. The capillary limit in the table is therefore not the maximum power of the device. The SoC pad is the main uncertainty, because it is large (23 × 23 mm), fed only from its edges and at low vapour pressure (49 °C), and it needs testing.
+- Porosity 0.6 is a design assumption, not a measured value. Loosely packed spherical powder is usually denser, so reaching 0.6 may need a pore former.
 - The permeability relation assumes near-spherical powder; irregular or dendritic powder would give a lower limit.
 - Uniform heat flux over each die; real GPUs have hot spots well above the 132 W cm⁻² average, which local evaporator resistance and spreading in the die would have to cover.
 - The support pillars are on a 12 mm grid and kept clear of the dies; their mechanical design against the vacuum load and clamping force is not checked here.
@@ -137,7 +141,7 @@ The temperatures hardly change because the pads are thin and highly conductive i
 
 ## Code
 
-The design script reproduces every number on this page and writes the data file the 3D model is drawn from.
+The design script reproduces every number on this page (the uniform-wick controls and the porosity-0.5 case with `--controls`) and writes the data file the 3D model is drawn from.
 
 {%
   include button.html
