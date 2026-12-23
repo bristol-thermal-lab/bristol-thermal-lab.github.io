@@ -70,7 +70,7 @@
   image: images/feature-hydrogen.svg
   subtitle: PI, with Dr Hongnan (Nancy) Zhang · Feb 2027 – Jun 2027 · Department for Transport TRIG 2026 (Cohort 19, Maritime Decarbonisation), delivered by Connected Places Catapult
   group: upcoming
-  description: "A validated, coupled multiphysics simulation framework for an air-cooled, methanol-reforming HT-PEM fuel cell power module for small marine craft. It tackles thermal integration of the endothermic reformer with the stack when air is the only coolant, and safe cold start, taking the module from TRL 3 to TRL 4. Related models: [fibre-optic sensing in a methanol reformer](/methanol-reforming/) and [methanol reformate in an HT-PEM cell](/reformate-htpem/)."
+  description: "A validated, coupled multiphysics simulation framework for an air-cooled, methanol-reforming HT-PEM fuel cell power module for small marine craft. It tackles thermal integration of the endothermic reformer with the stack when air is the only coolant, and safe cold start, taking the module from TRL 3 to TRL 4. Related models: [fibre-optic sensing in a methanol reformer](/methanol-reforming/), [methanol reformate in an HT-PEM cell](/reformate-htpem/) and [a methanol reformer during a load step](/reformer-transient/)."
   tags:
     - maritime
     - fuel cells

@@ -21,6 +21,7 @@ export default defineConfig({
         heatpipe: resolve(import.meta.dirname, "3d/heatpipe.js"),
         aivc: resolve(import.meta.dirname, "3d/aivc.js"),
         "reformate-htpem": resolve(import.meta.dirname, "3d/reformate-htpem.js"),
+        "reformer-transient": resolve(import.meta.dirname, "3d/reformer-transient.js"),
       },
       output: {
         entryFileNames: "[name].js",

@@ -150,7 +150,7 @@ Their empirical cell model also gives a higher voltage than ours when hot: about
 
 | Limit | Effect |
 |---|---|
-| $\theta_\mathrm{CO}$ is an equilibrium isotherm | No CO electro-oxidation at the anode, no transient CO build-up after a load step, no air bleed. These matter at high current density and in load changes. Bergmann et al. [2] model them dynamically. |
+| $\theta_\mathrm{CO}$ is an equilibrium isotherm | No CO electro-oxidation at the anode, no transient CO build-up after a load step, no air bleed. These matter at high current density and in load changes. The reformer side of a load change is on the [load-step page]({{ '/reformer-transient/' | relative_url }}). Bergmann et al. [2] model them dynamically. |
 | Methanol slip treated as an inert diluent | In practice methanol and its oxidation intermediates also adsorb on Pt, and methanol in the anode can harm the membrane-electrode assembly over time. |
 | Isotherm from half-cell data | Measured in 100 % H₃PO₄ on older Pt anodes at CO/H₂ of about 1–8 %. Below that it is extrapolated. Outside 130–190 °C the isotherm is extrapolated. |
 | CO loss fitted to one cell | $R_\mathrm{CO}$ comes from one cell with 1 % CO at 160 °C and a hydrogen stoichiometry of 1.35. At 160 °C a stack lost 2.4 times as much [9], and at 140 °C the gap can be wider. A higher CO content, or a stoichiometry near 1.1, is an extrapolation. |
