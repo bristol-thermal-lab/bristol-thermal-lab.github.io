@@ -1,1 +1,0 @@
-{"version":3,"sourceRoot":"","sources":["math.scss"],"names":[],"mappings":"AACA;EACE;EACA;EACA","sourcesContent":["// long display equations scroll inside their own box instead of widening the page on a phone\nmjx-container[display=\"true\"] {\n  max-width: 100%;\n  overflow-x: auto;\n  overflow-y: hidden;\n}\n"],"file":"math.css"}
