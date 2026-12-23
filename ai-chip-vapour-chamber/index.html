@@ -718,10 +718,22 @@ $$</p>
       <td>9.5</td>
       <td>62 / 52 °C</td>
     </tr>
+    <tr>
+      <td>Control: uniform 50 µm, porosity 0.6, 1.0 mm, same pillars</td>
+      <td>6.5 kW</td>
+      <td>8.0</td>
+      <td>66 / 53 °C</td>
+    </tr>
+    <tr>
+      <td>Control: uniform 100 µm, porosity 0.6, 1.0 mm, same pillars</td>
+      <td>9.9 kW</td>
+      <td>12.0</td>
+      <td>66 / 53 °C</td>
+    </tr>
   </tbody>
 </table>
 
-<p>The vapour temperature is 49 °C in all three. The temperatures are die-top values with the TIM; the junction is hotter by the die’s own conduction resistance. Using a literature evaporator resistance of 0.05 K cm² W⁻¹ instead of wick conduction over the dies changes them by less than 0.2 K. The vapour pressure drop is below 20 Pa against a 12 kPa capillary pressure, so the liquid return sets the limit.</p>
+<p>All designs hold the same copper powder mass to within 5 %. The vapour temperature is 49 °C in all of them. The temperatures are die-top values with the TIM; the junction is hotter by the die’s own conduction resistance. Using a literature evaporator resistance of 0.05 K cm² W⁻¹ instead of wick conduction over the dies changes the first three designs by less than 0.2 K and brings the two controls down to the same 62 / 52 °C. The vapour pressure drop is below 20 Pa against a 12 kPa capillary pressure, so the liquid return sets the limit.</p>
 
 <table>
   <thead>
@@ -750,7 +762,7 @@ $$</p>
   </tbody>
 </table>
 
-<p>Three things stand out:</p>
+<p>Four things stand out:</p>
 
 <ul>
   <li>
@@ -758,15 +770,18 @@ $$</p>
   <li>
 <strong>Only two powders are needed.</strong> Away from the dies the pressure deficit stays far below what even 200 µm powder can hold, so the 100 µm zone shrinks to almost nothing and was merged into the fine zone. That simplifies sintering to two powders.</li>
   <li>
-<strong>Most of the gain comes from zoning and arteries.</strong> Keeping only the 86 posts closest to the dies loses about 1 % of the capillary limit, which makes the chamber easier to build.</li>
+<strong>Most of the gain comes from porosity, not zoning.</strong> The zoned wick has porosity 0.6 and the baseline 0.5. At porosity 0.6 a uniform 50 µm wick already reaches 6.5 kW, and a uniform 100 µm wick exceeds the zoned design. What the zoned design offers is a thin 0.6 mm pad, which keeps the SoC about 4 K cooler than the 1.0 mm uniform wicks if heat crosses the wick by conduction alone.</li>
+  <li>
+<strong>Few posts are needed.</strong> Keeping only the 86 posts closest to the dies loses about 1 % of the capillary limit, which makes the chamber easier to build.</li>
 </ul>
 
-<p>The temperatures hardly change because the pads are thin and highly conductive in both designs; the zoned wick instead raises the in-plane liquid-supply margin by about 3.6 times. This margin does not show that the SoC pad is safe from dry-out: boiling and vapour venting inside the pad can set a lower limit, which has not been assessed here.</p>
+<p>The zoned wick raises the in-plane liquid-supply margin about 3.6 times over the porosity-0.5 baseline, with almost no change in temperature. Re-optimised at porosity 0.5, it gains only about 1.4 times (3.1 kW against 2.2 kW). This margin does not show that the SoC pad is safe from dry-out: boiling and vapour venting inside the pad can set a lower limit, which has not been assessed here.</p>
 
 <h2 id="assumptions-and-limits">Assumptions and limits</h2>
 
 <ul>
   <li>In-plane, single-phase liquid supply only. Boiling inside the SoC pad, vapour venting through the pad and the pressure drop in the condenser wick are not modelled. The capillary limit in the table is therefore not the maximum power of the device. The SoC pad is the main uncertainty, because it is large (23 × 23 mm), fed only from its edges and at low vapour pressure (49 °C), and it needs testing.</li>
+  <li>Porosity 0.6 is a design assumption, not a measured value. Loosely packed spherical powder is usually denser, so reaching 0.6 may need a pore former.</li>
   <li>The permeability relation assumes near-spherical powder; irregular or dendritic powder would give a lower limit.</li>
   <li>Uniform heat flux over each die; real GPUs have hot spots well above the 132 W cm⁻² average, which local evaporator resistance and spreading in the die would have to cover.</li>
   <li>The support pillars are on a 12 mm grid and kept clear of the dies; their mechanical design against the vacuum load and clamping force is not checked here.</li>
@@ -775,7 +790,7 @@ $$</p>
 
 <h2 id="code">Code</h2>
 
-<p>The design script reproduces every number on this page and writes the data file the 3D model is drawn from.</p>
+<p>The design script reproduces every number on this page (the uniform-wick controls and the porosity-0.5 case with <code class="language-plaintext highlighter-rouge">--controls</code>) and writes the data file the 3D model is drawn from.</p>
 
 <div class="button-wrapper">
     <a class="button" href="/tools/ai_vc_design.py" data-style="bare" aria-label="fa-solid fa-download">
