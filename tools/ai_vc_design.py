@@ -394,5 +394,28 @@ def main(out_json=None):
                     perf=results, zones=zone_stats)
         json.dump(data, open(out_json, "w"), separators=(",", ":"))
 
+def controls():
+    """Uniform-wick controls at the same copper mass, and the zoned design at
+    porosity 0.5, to separate the effect of porosity from that of zoning."""
+    global EPS_Z
+    pillars = pillar_sites()
+    B = baseline(pillars)
+    M = mass(B["t"], EPS_B)
+    for e in (0.5, 0.6):
+        t = 0.8e-3 * 0.5 / (1 - e)                       # same copper mass
+        for d in POWDERS:
+            des = dict(B, t=np.full((N, N), t), d=np.full((N, N), d), eps=e)
+            r, *_ = evaluate(des)
+            print(f"uniform eps {e} {t*1e3:.2f} mm {d*1e6:.0f} um: {r['q_cap']/1e3:.2f} kW, "
+                  f"margin {r['margin']:.2f}, SoC {r['T_soc']:.1f} C, Cu {mass(des['t'], e)/M:.2f}")
+    EPS_Z = 0.5
+    O = optimise(pillars, verbose=False)
+    pts = discretise_posts(O["phi"], pillars)
+    r, *_ = evaluate(dict(t=O["t"], d=O["d"], eps=EPS_Z, g=O["g"] + posts_feed(pts, O["gpost"])))
+    print(f"zoned, re-optimised at eps {EPS_Z}, {len(pts)} posts: {r['q_cap']/1e3:.2f} kW, margin {r['margin']:.2f}")
+
 if __name__ == "__main__":
-    main(sys.argv[1] if len(sys.argv) > 1 else None)
+    if "--controls" in sys.argv:
+        controls()
+    else:
+        main(sys.argv[1] if len(sys.argv) > 1 else None)
