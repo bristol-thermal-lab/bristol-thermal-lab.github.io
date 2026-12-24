@@ -59,9 +59,9 @@
 
 - title: "CMDC7: Ultra-light multi-fuel HT-PEM power system for maritime and port logistics decarbonisation"
   image: images/feature-hydrogen.svg
-  subtitle: PI, with Dr Hongnan (Nancy) Zhang · Apr 2027 – Mar 2028 · Innovate UK Clean Maritime Demonstration Competition, project 9456465
+  subtitle: Bristol PI, with Dr Hongnan (Nancy) Zhang · Apr 2027 – Mar 2028 · Innovate UK, UK SHORE Clean Maritime Demonstration Competition, project 9456465
   group: upcoming
-  description: "Feasibility study of a lightweight, multi-fuel HT-PEM fuel cell power system for vessels and port logistics. Related models: [HT-PEM fuel cell](/fuelcell/) and [methanol reformate in an HT-PEM cell](/reformate-htpem/)."
+  description: "A 12-month feasibility study of a lightweight HT-PEM fuel cell system for vessels and port equipment, led by Turbeon Power Systems with Newcastle Marine Services as maritime end-user. The system is designed to run at around 160 °C with direct air cooling, avoiding liquid radiators and humidifiers. An integrated reformer lets it use liquid methanol now and hydrogen later. Bristol provides the multiphysics and CFD modelling of the air-cooling system and the methanol reformer. Related models: [HT-PEM fuel cell](/fuelcell/), [methanol reformate in an HT-PEM cell](/reformate-htpem/) and [a methanol reformer during a load step](/reformer-transient/)."
   tags:
     - maritime
     - fuel cells
